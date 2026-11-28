@@ -261,6 +261,7 @@ wss.on('connection', (ws) => {
                     sendTo(ws, {
                         type: 'room-created',
                         code,
+                        count: room.clients.size,
                         doc: room.doc,
                         blocks: room.blocks,
                         strokes: room.strokes,
@@ -287,6 +288,7 @@ wss.on('connection', (ws) => {
                         const old = rooms.get(currentRoom);
                         old.clients.delete(ws);
                         if (old.clients.size === 0) rooms.delete(currentRoom);
+                        else broadcast(currentRoom, { type: 'user-left', count: old.clients.size });
                     }
 
                     currentRoom = code;
@@ -297,6 +299,7 @@ wss.on('connection', (ws) => {
                     sendTo(ws, {
                         type: 'room-joined',
                         code,
+                        count: room.clients.size,
                         doc: room.doc,
                         blocks: room.blocks,
                         strokes: room.strokes,
@@ -412,7 +415,9 @@ wss.on('connection', (ws) => {
                     const msg = {
                         id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
                         text: (data.text || '').trim().substring(0, 500),
-                        user: data.user || 'Anônimo',
+                        user: String(data.user || 'Anônimo').substring(0, 30),
+                        // Só serve para o cliente reconhecer as próprias mensagens
+                        userId: String(data.userId || '').substring(0, 32),
                         time: new Date().toISOString()
                     };
                     if (!msg.text) return;
@@ -432,6 +437,7 @@ wss.on('connection', (ws) => {
             const room = rooms.get(currentRoom);
             room.clients.delete(ws);
             // Keep room in memory even when empty so saved workspaces can be rejoined
+            broadcast(currentRoom, { type: 'user-left', count: room.clients.size });
             console.log(`👋 Saiu: ${currentRoom} (${room.clients.size})`);
         }
     });

@@ -43,7 +43,7 @@ Funciona sem login, com os dados no próprio navegador. Quem entra com o Google 
 - Clicar no card conclui ou reabre.
 
 ### Hub (`/hub/`)
-- Relógio com as tarefas do dia girando numa órbita, posicionadas pelo horário.
+- Mostrador do dia: o relógio no centro de uma órbita de 24 h, com o tempo que já passou, as tarefas do dia como pontos no horário e a próxima em destaque.
 - Calendário do mês marcando os dias com tarefas.
 - Lista das próximas tarefas (clicar conclui).
 - Anéis de Produtividade, Tempo de Foco, Concluídas e Prioridades (urgência alta ou extra).

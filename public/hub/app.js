@@ -1,13 +1,71 @@
 /* ============================================
-   hub/app.js — Hub completo
-   Relógio + Órbita + Calendário + Métricas + Atividade
+   hub/app.js — Hub de estudos
+   Mostrador do dia + calendário + progresso + atividade
+   Dados: TasksStorage (my_3d_tasks)
    ============================================ */
 
 'use strict';
 
+const HUB_MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+    'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const HUB_MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const HUB_WEEKDAYS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const HUB_DAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+// Estimativa usada pelo "Tempo de foco" e pelo painel de atividade (não há timer real)
+const MINUTES_PER_TASK = 30;
+
+// Mostrador: geometria no espaço do viewBox 840×440, elipse inclinada como os anéis de Saturno
+const DIAL = { cx: 420, cy: 220, rx: 250, ry: 150, tiltDeg: -14 };
+// No celular os rótulos somem, então o enquadramento aperta em volta do anel
+const DIAL_VIEWBOX = '0 0 840 440';
+const DIAL_VIEWBOX_COMPACT = '160 50 520 340';
+const DIAL_MAX_LABELS = 6;
+const DIAL_LABEL_GAP = 20;
+const DIAL_TITLE_MAX = 22;
+
+const HUB_ICONS = {
+    book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    review: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    exam: '<path d="M12 22h6a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v10"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10.4 12.6a2 2 0 1 1 3 3L8 21l-4 1 1-4Z"/>',
+    project: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+    exercise: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+    class: '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+    sport: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    task: '<circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    up: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+    down: '<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>',
+    flat: '<path d="M5 12h14"/>',
+};
+
+function hubIcon(name) {
+    return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HUB_ICONS[name]}</svg>`;
+}
+
+function minutesOf(time) {
+    const [h, m] = time.split(':').map(Number);
+    return h * 60 + m;
+}
+
+/** Ponto na elipse inclinada. frac 0..1 é a fração do dia (0 = meia-noite, no topo) */
+function dialPoint(frac, grow = 0) {
+    const phi = frac * 2 * Math.PI - Math.PI / 2;
+    const tilt = DIAL.tiltDeg * Math.PI / 180;
+    const x0 = (DIAL.rx + grow) * Math.cos(phi);
+    const y0 = (DIAL.ry + grow) * Math.sin(phi);
+    return {
+        x: DIAL.cx + x0 * Math.cos(tilt) - y0 * Math.sin(tilt),
+        y: DIAL.cy + x0 * Math.sin(tilt) + y0 * Math.cos(tilt),
+    };
+}
+
+function capitalize(text) {
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-    const dash = new Dashboard();
-    dash.init();
+    new Dashboard().init();
 });
 
 class Dashboard {
@@ -17,28 +75,27 @@ class Dashboard {
         this.calMonth = new Date().getMonth();
         this.today = new Date();
         this.today.setHours(0, 0, 0, 0);
+        this._lastMinute = -1;
+        this._dialDrawn = false;
+        this._compact = window.matchMedia('(max-width: 720px)');
     }
 
-    /* ============================================
-       INIT
-       ============================================ */
+    /* ============ INIT ============ */
 
-    async init() {
+    init() {
         this._cacheDom();
         this._loadData();
         this._startClock();
-        this._renderCalendar();
-        this._renderOrbit();
-        this._renderUpcoming();
-        this._renderMetricsRings();
-        this._renderActivityDashboard();
+        this._refreshAll();
         this._bindEvents();
     }
 
     _cacheDom() {
         this.clockTime = document.getElementById('clock-time');
+        this.clockSeconds = document.getElementById('clock-seconds');
         this.clockDate = document.getElementById('clock-date');
-        this.orbitContainer = document.getElementById('orbit-container');
+        this.dialSvg = document.getElementById('dial-svg');
+        this.dialNext = document.getElementById('dial-next');
         this.calMonthYear = document.getElementById('cal-month-year');
         this.calDays = document.getElementById('cal-days');
         this.upcomingList = document.getElementById('upcoming-list');
@@ -46,6 +103,7 @@ class Dashboard {
         this.progressDone = document.getElementById('progress-done');
         this.progressTotal = document.getElementById('progress-total');
         this.progressLabel = document.getElementById('progress-label');
+        this.progressFill = document.getElementById('progress-fill');
     }
 
     _loadData() {
@@ -63,16 +121,14 @@ class Dashboard {
     }
 
     _refreshAll() {
-        this._renderOrbit();
+        this._renderDial();
         this._renderUpcoming();
         this._renderCalendar();
         this._renderMetricsRings();
         this._renderActivityDashboard();
     }
 
-    /* ============================================
-       CLOCK
-       ============================================ */
+    /* ============ RELÓGIO ============ */
 
     _startClock() {
         this._tick();
@@ -81,83 +137,141 @@ class Dashboard {
 
     _tick() {
         const now = new Date();
-        const h = String(now.getHours()).padStart(2, '0');
-        const m = String(now.getMinutes()).padStart(2, '0');
-        const s = String(now.getSeconds()).padStart(2, '0');
-        this.clockTime.textContent = `${h}:${m}:${s}`;
-        const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
-                        'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-        this.clockDate.textContent = `${now.getDate()} de ${months[now.getMonth()]}`;
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        this.clockTime.textContent = `${hh}:${mm}`;
+        this.clockSeconds.textContent = String(now.getSeconds()).padStart(2, '0');
+        this.clockDate.textContent = `${capitalize(HUB_WEEKDAYS[now.getDay()])}, ${now.getDate()} de ${HUB_MONTHS[now.getMonth()]}`;
+
+        // O mostrador só muda de minuto em minuto
+        if (now.getMinutes() !== this._lastMinute) {
+            this._lastMinute = now.getMinutes();
+            if (this._dialDrawn) this._renderDial();
+        }
     }
 
-    /* ============================================
-       ORBIT (520×300 elliptical, tilted)
-       ============================================ */
+    /* ============ MOSTRADOR DO DIA ============ */
 
-    _renderOrbit() {
-        const existing = this.orbitContainer.querySelectorAll('.orbit-pill');
-        existing.forEach(p => p.remove());
-
+    _renderDial() {
         const now = new Date();
-        const nowMs = now.getHours() * 60 + now.getMinutes();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        const nowFrac = nowMin / 1440;
+        const tasks = this._tasksOn(Utils.toDateKey(now))
+            .filter(t => t.time)
+            .sort((a, b) => a.time.localeCompare(b.time));
+        const next = tasks.find(t => !t.done && minutesOf(t.time) >= nowMin) || null;
 
-        const todayTasks = this._tasksOn(Utils.toDateKey(now)).filter(t => !t.done && t.time);
+        let svg = `<ellipse class="dial-ring" cx="${DIAL.cx}" cy="${DIAL.cy}" rx="${DIAL.rx}" ry="${DIAL.ry}" transform="rotate(${DIAL.tiltDeg} ${DIAL.cx} ${DIAL.cy})"/>`;
+        svg += this._dialElapsedPath(nowFrac);
+        svg += this._dialTicks();
+        svg += this._dialTasks(tasks, next, nowMin);
 
-        if (todayTasks.length === 0) return;
+        const p = dialPoint(nowFrac);
+        svg += `<circle class="dial-now-halo" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="10"/>`;
+        svg += `<circle class="dial-now" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5"/>`;
 
-        todayTasks.sort((a, b) => a.time.localeCompare(b.time));
-
-        const cw = 520, ch = 300;
-        const rx = cw / 2 - 42, ry = ch / 2 - 42;
-        const cx = cw / 2, cy = ch / 2;
-
-        const timeToAngle = (ts) => {
-            if (!ts) return 0;
-            const [h, m] = ts.split(':').map(Number);
-            return ((h * 60 + m) / 1440) * 2 * Math.PI - Math.PI / 2;
-        };
-
-        let closestIdx = 0, closestDiff = Infinity;
-        todayTasks.forEach((t, i) => {
-            const [h, m] = t.time.split(':').map(Number);
-            const diff = Math.abs(h * 60 + m - nowMs);
-            if (diff < closestDiff) { closestDiff = diff; closestIdx = i; }
-        });
-
-        todayTasks.forEach((task, i) => {
-            const angle = timeToAngle(task.time);
-            const x = cx + rx * Math.cos(angle);
-            const y = cy + ry * Math.sin(angle);
-            const isNow = i === closestIdx && closestDiff < 120;
-
-            const pill = document.createElement('div');
-            pill.className = 'orbit-pill' + (isNow ? ' now' : '');
-            pill.style.top = y + 'px';
-            pill.style.left = x + 'px';
-            pill.title = task.title || 'Tarefa';
-
-            const icon = this._taskIcon(task.title || '');
-            const time = task.time.slice(0, 5);
-            pill.innerHTML = `<span class="orbit-pill-icon">${icon}</span><span class="orbit-pill-time">${time}</span><span>${this._esc((task.title || '').slice(0, 20))}</span>`;
-            pill.addEventListener('click', () => { window.location.href = '../tasks/'; });
-            this.orbitContainer.appendChild(pill);
-        });
+        this.dialSvg.setAttribute('viewBox', this._compact.matches ? DIAL_VIEWBOX_COMPACT : DIAL_VIEWBOX);
+        this.dialSvg.innerHTML = svg;
+        this._dialDrawn = true;
+        this._renderDialNext(tasks, next, nowMin);
     }
 
-    /* ============================================
-       CALENDAR
-       ============================================ */
+    _dialElapsedPath(nowFrac) {
+        const steps = Math.max(2, Math.round(nowFrac * 240));
+        let d = '';
+        for (let i = 0; i <= steps; i++) {
+            const p = dialPoint(nowFrac * i / steps);
+            d += `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+        }
+        const first = this._dialDrawn ? '' : ' is-first';
+        return `<path class="dial-elapsed${first}" d="${d}" pathLength="1"/>`;
+    }
+
+    _dialTicks() {
+        let out = '';
+        for (let h = 0; h < 24; h++) {
+            const major = h % 6 === 0;
+            const a = dialPoint(h / 24, major ? -6 : -3);
+            const b = dialPoint(h / 24, major ? 6 : 3);
+            out += `<line class="dial-tick${major ? ' dial-tick--major' : ''}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"/>`;
+            if (major) {
+                const t = dialPoint(h / 24, -22);
+                out += `<text class="dial-hour" x="${t.x.toFixed(1)}" y="${t.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle">${String(h).padStart(2, '0')}</text>`;
+            }
+        }
+        return out;
+    }
+
+    _dialTasks(tasks, next, nowMin) {
+        // Só as pendentes ganham rótulo: a próxima primeiro, depois as seguintes, depois as que já passaram
+        const pending = tasks.filter(t => !t.done);
+        const ahead = pending.filter(t => minutesOf(t.time) >= nowMin);
+        const behind = pending.filter(t => minutesOf(t.time) < nowMin);
+        const labelled = new Set([...ahead, ...behind].slice(0, DIAL_MAX_LABELS));
+        const labels = this._layoutDialLabels(tasks.filter(t => labelled.has(t)));
+
+        return tasks.map(task => {
+            const frac = minutesOf(task.time) / 1440;
+            const dot = dialPoint(frac);
+            const time = task.time.slice(0, 5);
+            const title = task.title || 'Sem título';
+            const cls = ['dial-task', task.done ? 'is-done' : '', task === next ? 'is-next' : ''].join(' ').trim();
+            const label = labels.get(task);
+
+            let inner = `<title>${time} ${this._esc(title)}</title>`;
+            if (label) {
+                const leaderStart = dialPoint(frac, 7);
+                inner += `<line class="dial-leader" x1="${leaderStart.x.toFixed(1)}" y1="${leaderStart.y.toFixed(1)}" x2="${label.x.toFixed(1)}" y2="${label.y.toFixed(1)}"/>`;
+            }
+            inner += `<circle class="dial-dot" cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="5"/>`;
+            if (label) {
+                const shortTitle = title.length > DIAL_TITLE_MAX ? title.slice(0, DIAL_TITLE_MAX - 1) + '…' : title;
+                const tx = label.x + (label.side === 'right' ? 6 : -6);
+                inner += `<text class="dial-label" x="${tx.toFixed(1)}" y="${label.y.toFixed(1)}" text-anchor="${label.side === 'right' ? 'start' : 'end'}" dominant-baseline="middle"><tspan class="dial-label-time">${time}</tspan>  ${this._esc(shortTitle)}</text>`;
+            }
+            return `<a class="${cls}" href="../tasks/" aria-label="${time} ${this._esc(title)}">${inner}</a>`;
+        }).join('');
+    }
+
+    /** Coloca os rótulos fora do anel e empurra para baixo os que ficariam encavalados */
+    _layoutDialLabels(tasks) {
+        const placed = tasks.map(task => {
+            const p = dialPoint(minutesOf(task.time) / 1440, 30);
+            return { task, x: p.x, y: p.y, side: p.x >= DIAL.cx ? 'right' : 'left' };
+        });
+        for (const side of ['left', 'right']) {
+            const group = placed.filter(l => l.side === side).sort((a, b) => a.y - b.y);
+            for (let i = 1; i < group.length; i++) {
+                if (group[i].y - group[i - 1].y < DIAL_LABEL_GAP) group[i].y = group[i - 1].y + DIAL_LABEL_GAP;
+            }
+        }
+        return new Map(placed.map(l => [l.task, l]));
+    }
+
+    _renderDialNext(tasks, next, nowMin) {
+        if (next) {
+            const diff = minutesOf(next.time) - nowMin;
+            const h = Math.floor(diff / 60), m = diff % 60;
+            const rel = diff === 0 ? 'agora' : `em ${h ? `${h} h ` : ''}${m ? `${m} min` : ''}`.trim();
+            this.dialNext.innerHTML = `<span class="ui-now-dot"></span><span>Próxima: <strong>${this._esc(next.title || 'Sem título')}</strong> às ${next.time.slice(0, 5)}, ${rel}</span>`;
+        } else if (tasks.length > 0 && tasks.every(t => t.done)) {
+            this.dialNext.textContent = 'Tudo o que tinha horário hoje está feito';
+        } else if (tasks.length > 0) {
+            this.dialNext.textContent = 'Nenhuma tarefa com horário pela frente hoje';
+        } else {
+            this.dialNext.textContent = 'Nenhuma tarefa com horário hoje';
+        }
+    }
+
+    /* ============ CALENDÁRIO ============ */
 
     _renderCalendar() {
-        const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
-                        'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-        this.calMonthYear.textContent = `${months[this.calMonth]} ${this.calYear}`;
+        this.calMonthYear.textContent = `${capitalize(HUB_MONTHS[this.calMonth])} ${this.calYear}`;
 
         const today = new Date();
-        const td = today.getDate(), tm = today.getMonth(), ty = today.getFullYear();
         const firstDay = new Date(this.calYear, this.calMonth, 1).getDay();
-        const dim = new Date(this.calYear, this.calMonth + 1, 0).getDate();
-        const dip = new Date(this.calYear, this.calMonth, 0).getDate();
+        const daysInMonth = new Date(this.calYear, this.calMonth + 1, 0).getDate();
+        const daysInPrev = new Date(this.calYear, this.calMonth, 0).getDate();
 
         const monthKey = `${this.calYear}-${String(this.calMonth + 1).padStart(2, '0')}`;
         const taskDates = new Set();
@@ -166,71 +280,74 @@ class Dashboard {
         });
 
         let html = '';
-        for (let i = firstDay - 1; i >= 0; i--) html += `<div class="cal-day other-month">${dip - i}</div>`;
-        for (let d = 1; d <= dim; d++) {
+        for (let i = firstDay - 1; i >= 0; i--) html += `<div class="cal-day other-month">${daysInPrev - i}</div>`;
+        for (let d = 1; d <= daysInMonth; d++) {
             let cls = 'cal-day';
-            if (d === td && this.calMonth === tm && this.calYear === ty) cls += ' today';
+            if (d === today.getDate() && this.calMonth === today.getMonth() && this.calYear === today.getFullYear()) cls += ' today';
             if (taskDates.has(d)) cls += ' has-tasks';
             html += `<div class="${cls}" data-day="${d}">${d}</div>`;
         }
-        const tc = firstDay + dim, rem = tc % 7 === 0 ? 0 : 7 - (tc % 7);
-        for (let i = 1; i <= rem; i++) html += `<div class="cal-day other-month">${i}</div>`;
+        const filled = firstDay + daysInMonth;
+        const rest = filled % 7 === 0 ? 0 : 7 - (filled % 7);
+        for (let i = 1; i <= rest; i++) html += `<div class="cal-day other-month">${i}</div>`;
 
         this.calDays.innerHTML = html;
         this.calDays.querySelectorAll('.cal-day:not(.other-month)').forEach(el => {
             el.addEventListener('click', () => {
                 this.calDays.querySelectorAll('.cal-day.selected').forEach(d => d.classList.remove('selected'));
                 el.classList.add('selected');
-                this._highlightDay(parseInt(el.dataset.day));
+                this._highlightDay(Number(el.dataset.day));
             });
         });
     }
 
     _highlightDay(day) {
-        const ds = `${this.calYear}-${String(this.calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const key = `${this.calYear}-${String(this.calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         this.upcomingList.querySelectorAll('.upcoming-item').forEach(item => {
-            if (item.dataset.date === ds) {
-                item.style.background = 'var(--hub-accent-soft)';
-                item.style.borderRadius = '8px';
-                setTimeout(() => { item.style.background = ''; }, 2500);
-            }
+            if (item.dataset.date !== key) return;
+            item.classList.add('is-highlight');
+            Utils.pulse(item);
+            setTimeout(() => item.classList.remove('is-highlight'), 2500);
         });
     }
 
-    /* ============================================
-       UPCOMING TASKS
-       ============================================ */
+    /* ============ PRÓXIMAS TAREFAS ============ */
 
     _renderUpcoming() {
+        const todayKey = Utils.toDateKey(new Date());
         const pending = this.tasks.filter(t => !t.done)
             .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'))
             .slice(0, 8);
 
-        if (pending.length === 0) {
-            this.upcomingList.innerHTML = '';
-            this.upcomingEmpty.classList.remove('hidden');
-            return;
-        }
-        this.upcomingEmpty.classList.add('hidden');
+        this.upcomingEmpty.hidden = pending.length > 0;
         this.upcomingList.innerHTML = pending.map(task => {
-            const title = task.title || 'Sem título';
-            const dd = task.date || '';
-            const ds = dd ? new Date(dd + 'T00:00:00').toLocaleDateString('pt-BR') : '';
-            return `<div class="upcoming-item" data-date="${dd}" data-id="${task.id||''}">
-                <div class="upcoming-check"></div>
-                <span class="flex-1 truncate">${this._esc(title)}</span>
-                ${ds ? `<span class="text-[0.7rem] text-[var(--hub-text-muted)] ml-auto flex-shrink-0">${ds}</span>` : ''}
+            const date = task.date || '';
+            let label = '';
+            if (date === todayKey) label = 'hoje';
+            else if (date) label = `${Number(date.slice(8, 10))} ${HUB_MONTHS_SHORT[Number(date.slice(5, 7)) - 1]}`;
+            return `<div class="upcoming-item" role="listitem" tabindex="0" data-date="${date}" data-id="${task.id || ''}">
+                <span class="upcoming-check">${hubIcon('check')}</span>
+                <span class="upcoming-title">${this._esc(task.title || 'Sem título')}</span>
+                <span class="upcoming-date">${label}</span>
             </div>`;
         }).join('');
 
         this.upcomingList.querySelectorAll('.upcoming-item').forEach(item => {
-            item.addEventListener('click', () => this._setDone(item.dataset.id, true));
+            const complete = () => {
+                if (item.classList.contains('is-done')) return;
+                item.classList.add('is-done');
+                Utils.pulse(item);
+                // Deixa o pulso confirmar antes de a lista se reorganizar
+                setTimeout(() => this._setDone(item.dataset.id, true), 320);
+            };
+            item.addEventListener('click', complete);
+            item.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); complete(); }
+            });
         });
     }
 
-    /* ============================================
-       METRICS RINGS (right sidebar)
-       ============================================ */
+    /* ============ PROGRESSO + ANÉIS ============ */
 
     _renderMetricsRings() {
         const todayTasks = this._tasksOn(Utils.toDateKey(this.today));
@@ -242,41 +359,38 @@ class Dashboard {
         const highPriority = this.tasks.filter(t => !t.done && (t.urgency === 'high' || t.urgency === 'extra')).length;
 
         let focusMin = 0;
-        try { focusMin = parseInt(localStorage.getItem('commentarium_focus_time')||'0',10)||0; } catch {}
-        if (!focusMin) focusMin = todayDone * 30;
+        try { focusMin = parseInt(localStorage.getItem('commentarium_focus_time') || '0', 10) || 0; } catch { focusMin = 0; }
+        if (!focusMin) focusMin = todayDone * MINUTES_PER_TASK;
 
         this.progressDone.textContent = allDone;
         this.progressTotal.textContent = allTotal;
-        this.progressLabel.textContent = allTotal > 0 ? `${allDone} de ${allTotal} tarefas` : 'Nenhuma tarefa';
+        this.progressLabel.textContent = allTotal > 0 ? 'tarefas concluídas no total' : 'Nenhuma tarefa ainda';
+        this.progressFill.style.setProperty('--progress', allTotal > 0 ? allDone / allTotal : 0);
 
-        const circ = 2 * Math.PI * 40;
-        const prodPct = todayTotal > 0 ? todayDone/todayTotal : 0;
-        this._setRing('ring-produtividade', circ, prodPct);
-        document.getElementById('val-produtividade').textContent = Math.round(prodPct*100) + '%';
+        const prodPct = todayTotal > 0 ? todayDone / todayTotal : 0;
+        this._setRing('ring-produtividade', prodPct);
+        document.getElementById('val-produtividade').textContent = `${Math.round(prodPct * 100)}%`;
 
         const focusH = focusMin / 60;
-        const focusPct = Math.min(focusH/8, 1);
-        this._setRing('ring-foco', circ, focusPct);
-        document.getElementById('val-foco').textContent = focusH.toFixed(1) + 'h';
+        this._setRing('ring-foco', Math.min(focusH / 8, 1));
+        document.getElementById('val-foco').textContent = `${focusH.toFixed(1).replace('.', ',')}h`;
 
-        this._setRing('ring-concluidas', circ, prodPct);
+        this._setRing('ring-concluidas', prodPct);
         document.getElementById('val-concluidas').textContent = todayDone;
 
-        const prioPct = allPending > 0 ? Math.min(highPriority/allPending, 1) : 0;
-        this._setRing('ring-prioridades', circ, prioPct);
+        this._setRing('ring-prioridades', allPending > 0 ? Math.min(highPriority / allPending, 1) : 0);
         document.getElementById('val-prioridades').textContent = highPriority;
     }
 
-    _setRing(id, circ, frac) {
+    _setRing(id, frac) {
         const ring = document.getElementById(id);
         if (!ring) return;
+        const circ = 2 * Math.PI * Number(ring.getAttribute('r'));
         ring.style.strokeDasharray = circ;
         ring.style.strokeDashoffset = circ * (1 - frac);
     }
 
-    /* ============================================
-       ACTIVITY DASHBOARD (below 3-col)
-       ============================================ */
+    /* ============ ATIVIDADE ============ */
 
     _renderActivityDashboard() {
         this._renderActivityMetrics();
@@ -285,187 +399,179 @@ class Dashboard {
         this._renderActivityList();
     }
 
-    /* Activity metric cards */
     _renderActivityMetrics() {
         const dms = 86400000;
         const doneOn = (date) => this._tasksOn(Utils.toDateKey(date)).filter(t => t.done).length;
 
-        const todayMins = doneOn(this.today) * 30;
-        const yestMins = doneOn(new Date(this.today.getTime() - dms)) * 30;
+        const todayMins = doneOn(this.today) * MINUTES_PER_TASK;
+        const yestMins = doneOn(new Date(this.today.getTime() - dms)) * MINUTES_PER_TASK;
 
         let wkTotal = 0, wkDays = 0;
         for (let i = 0; i < 7; i++) {
-            const dayTasks = this._tasksOn(Utils.toDateKey(new Date(this.today.getTime() - i*dms)));
-            if (dayTasks.length > 0) { wkTotal += dayTasks.filter(t=>t.done).length*30; wkDays++; }
+            const dayTasks = this._tasksOn(Utils.toDateKey(new Date(this.today.getTime() - i * dms)));
+            if (dayTasks.length > 0) { wkTotal += dayTasks.filter(t => t.done).length * MINUTES_PER_TASK; wkDays++; }
         }
-        const avgMins = wkDays > 0 ? wkTotal/wkDays : 0;
+        const avgMins = wkDays > 0 ? wkTotal / wkDays : 0;
         const trendMins = todayMins - yestMins;
-        const trendUp = trendMins >= 0;
 
         document.getElementById('metric-avg').textContent = this._fmtTime(avgMins);
         document.getElementById('metric-avg-range').textContent = this._weekRange();
         document.getElementById('metric-total').textContent = this._fmtTime(todayMins);
         document.getElementById('metric-date').textContent = this._fmtDate(this.today);
-        document.getElementById('metric-trend-icon').textContent = trendUp ? '↑' : '↓';
-        document.getElementById('metric-trend-icon').style.color = trendUp ? 'var(--hub-accent)' : 'var(--hub-text-muted)';
+        document.getElementById('metric-trend-icon').innerHTML = hubIcon(trendMins > 0 ? 'up' : trendMins < 0 ? 'down' : 'flat');
         document.getElementById('metric-trend').textContent = this._fmtTime(Math.abs(trendMins));
     }
 
-    /* Weekly bar chart */
     _renderBarChart() {
         const dms = 86400000;
-        const dayNames = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
-        const data = []; let maxVal = 1;
+        const data = [];
+        let maxVal = 1;
         for (let i = 6; i >= 0; i--) {
-            const day = new Date(this.today.getTime() - i*dms);
-            const v = this._tasksOn(Utils.toDateKey(day)).filter(t => t.done).length;
-            const dow = day.getDay();
-            data.push({ label: dayNames[dow], value: v, isToday: i===0 });
-            if (v > maxVal) maxVal = v;
+            const day = new Date(this.today.getTime() - i * dms);
+            const value = this._tasksOn(Utils.toDateKey(day)).filter(t => t.done).length;
+            data.push({ label: HUB_DAYS_SHORT[day.getDay()], value, isToday: i === 0 });
+            if (value > maxVal) maxVal = value;
         }
-        document.getElementById('bar-chart').innerHTML = data.map(d => {
-            const h = maxVal > 0 ? (d.value/maxVal)*100 : 0;
-            return `<div class="bar-wrap"><div class="bar-val">${d.value}</div><div class="bar-fill${d.isToday?' active':''}" style="height:${Math.max(h,3)}%"></div></div>`;
-        }).join('');
-        document.getElementById('bar-labels').innerHTML = data.map(d => `<div class="bar-label">${d.label}</div>`).join('');
+        // 85% no máximo para o número caber em cima da barra mais alta
+        document.getElementById('bar-chart').innerHTML = data.map(d => `
+            <div class="bar${d.isToday ? ' is-today' : ''}">
+                <span class="bar-val">${d.value}</span>
+                <div class="bar-fill" style="height:${(d.value / maxVal) * 85}%"></div>
+            </div>`).join('');
+        document.getElementById('bar-labels').innerHTML = data
+            .map(d => `<div class="bar-label${d.isToday ? ' is-today' : ''}">${d.label}</div>`).join('');
     }
 
-    /* Monthly heatmap */
     _renderHeatmap() {
-        const mNames = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
-                        'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
         const y = this.today.getFullYear(), m = this.today.getMonth();
-        document.getElementById('heatmap-month-title').textContent = mNames[m];
+        document.getElementById('heatmap-month-title').textContent = capitalize(HUB_MONTHS[m]);
 
-        const fd = new Date(y, m, 1).getDay(), dim = new Date(y, m+1, 0).getDate();
+        const firstDay = new Date(y, m, 1).getDay();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
         const monthKey = `${y}-${String(m + 1).padStart(2, '0')}`;
-        const amap = {};
+        const counts = {};
         this.tasks.forEach(t => {
             if (!t.date || !t.date.startsWith(monthKey)) return;
             const day = Number(t.date.slice(8, 10));
-            amap[day] = (amap[day] || 0) + 1;
+            counts[day] = (counts[day] || 0) + 1;
         });
-        const maxA = Math.max(1, ...Object.values(amap));
+        const maxCount = Math.max(1, ...Object.values(counts));
+
         const cells = [];
-        for (let i = 0; i < fd; i++) cells.push('<div class="hm-cell" style="background:transparent"></div>');
-        for (let d = 1; d <= dim; d++) {
-            const c = amap[d] || 0, int = c/maxA;
-            let bg;
-            if (c===0) bg = 'var(--hub-card)';
-            else if (int<=0.25) bg = 'rgba(249,188,96,0.25)';
-            else if (int<=0.5) bg = 'rgba(249,188,96,0.5)';
-            else if (int<=0.75) bg = 'rgba(249,188,96,0.75)';
-            else bg = 'var(--hub-accent)';
-            const isToday = d === this.today.getDate();
-            const s = `background:${bg}` + (isToday ? ';outline:2px solid var(--hub-accent);outline-offset:1px' : '');
-            cells.push(`<div class="hm-cell" style="${s}" title="${d} ${mNames[m]} — ${c} tarefas"></div>`);
+        for (let i = 0; i < firstDay; i++) cells.push('<div class="heat-cell is-pad"></div>');
+        for (let d = 1; d <= daysInMonth; d++) {
+            const c = counts[d] || 0;
+            const ratio = c / maxCount;
+            const level = c === 0 ? 0 : ratio <= 0.25 ? 1 : ratio <= 0.5 ? 2 : ratio <= 0.75 ? 3 : 4;
+            const today = d === this.today.getDate() ? ' is-today' : '';
+            cells.push(`<div class="heat-cell${today}" data-level="${level}" title="${d} de ${HUB_MONTHS[m]}: ${c} tarefa${c !== 1 ? 's' : ''}"></div>`);
         }
         document.getElementById('heatmap-grid').innerHTML = cells.join('');
     }
 
-    /* Activity list */
     _renderActivityList() {
         const todayTasks = this._tasksOn(Utils.toDateKey(this.today));
         const list = document.getElementById('activity-list');
-        const empty = document.getElementById('activity-empty');
-        if (todayTasks.length === 0) { list.innerHTML = ''; empty.style.display = 'block'; return; }
-        empty.style.display = 'none';
+        document.getElementById('activity-empty').hidden = todayTasks.length > 0;
 
-        list.innerHTML = todayTasks.map(task => {
-            const title = task.title || 'Sem título';
-            const icon = this._taskIcon(title);
-            const done = task.done, est = 30;
-            return `<div class="activity-row" data-id="${task.id||''}">
-                <div class="activity-icon">${icon}</div>
-                <div class="activity-info">
-                    <span class="activity-name">${this._esc(title)}</span>
-                    <div class="activity-bar-wrap"><div class="activity-bar-fill" style="width:${done?100:0}%"></div></div>
+        list.innerHTML = todayTasks.map(task => `
+            <div class="act-row${task.done ? ' is-done' : ''}" role="listitem" tabindex="0" data-id="${task.id || ''}">
+                <div class="act-icon">${hubIcon(this._taskIcon(task.title || ''))}</div>
+                <div class="act-info">
+                    <span class="act-name">${this._esc(task.title || 'Sem título')}</span>
+                    <div class="act-track"><div class="act-fill"></div></div>
                 </div>
-                <span class="activity-time">${done ? this._fmtTime(est) : '--'}</span>
-            </div>`;
-        }).join('');
+                <span class="act-time">${task.done ? this._fmtTime(MINUTES_PER_TASK) : '--'}</span>
+            </div>`).join('');
 
-        list.querySelectorAll('.activity-row').forEach(row => {
-            row.addEventListener('click', () => {
+        list.querySelectorAll('.act-row').forEach(row => {
+            const toggle = () => {
                 const task = this.tasks.find(t => t.id === row.dataset.id);
-                if (task) this._setDone(task.id, !task.done);
+                if (!task) return;
+                row.classList.toggle('is-done', !task.done);
+                Utils.pulse(row);
+                setTimeout(() => this._setDone(task.id, !task.done), 320);
+            };
+            row.addEventListener('click', toggle);
+            row.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
             });
         });
     }
 
-    /* ============================================
-       EVENTS
-       ============================================ */
+    /* ============ EVENTOS ============ */
 
     _bindEvents() {
         const dms = 86400000;
+        const shiftDay = (delta) => {
+            this.today = delta === 0 ? new Date() : new Date(this.today.getTime() + delta * dms);
+            this.today.setHours(0, 0, 0, 0);
+            this._refreshAll();
+        };
 
         window.addEventListener('tasks-synced', () => { this._loadData(); this._refreshAll(); });
+        this._compact.addEventListener('change', () => this._renderDial());
 
-        document.getElementById('cal-prev')?.addEventListener('click', () => {
-            this.calMonth--; if (this.calMonth < 0) { this.calMonth=11; this.calYear--; }
+        document.getElementById('cal-prev').addEventListener('click', () => {
+            this.calMonth--;
+            if (this.calMonth < 0) { this.calMonth = 11; this.calYear--; }
             this._renderCalendar();
         });
-        document.getElementById('cal-next')?.addEventListener('click', () => {
-            this.calMonth++; if (this.calMonth > 11) { this.calMonth=0; this.calYear++; }
+        document.getElementById('cal-next').addEventListener('click', () => {
+            this.calMonth++;
+            if (this.calMonth > 11) { this.calMonth = 0; this.calYear++; }
             this._renderCalendar();
         });
 
-        document.getElementById('btn-new-note')?.addEventListener('click', () => { window.location.href = '../notes/'; });
-        document.getElementById('btn-new-task')?.addEventListener('click', () => { window.location.href = '../tasks/'; });
-        document.getElementById('btn-new-workspace')?.addEventListener('click', () => { window.location.href = '../workspace/'; });
+        document.getElementById('btn-new-note').addEventListener('click', () => { window.location.href = '../notes/'; });
+        document.getElementById('btn-new-task').addEventListener('click', () => { window.location.href = '../tasks/'; });
+        document.getElementById('btn-new-workspace').addEventListener('click', () => { window.location.href = '../workspace/'; });
 
-        document.getElementById('metric-prev')?.addEventListener('click', () => { this._loadData(); this._refreshAll(); });
-        document.getElementById('metric-next')?.addEventListener('click', () => { this._loadData(); this._refreshAll(); });
-
-        document.getElementById('nav-prev')?.addEventListener('click', () => { this.today = new Date(this.today.getTime()-dms); this._refreshAll(); });
-        document.getElementById('nav-today')?.addEventListener('click', () => { this.today = new Date(); this.today.setHours(0,0,0,0); this._refreshAll(); });
-        document.getElementById('nav-next')?.addEventListener('click', () => { this.today = new Date(this.today.getTime()+dms); this._refreshAll(); });
+        document.getElementById('nav-prev').addEventListener('click', () => shiftDay(-1));
+        document.getElementById('nav-today').addEventListener('click', () => shiftDay(0));
+        document.getElementById('nav-next').addEventListener('click', () => shiftDay(1));
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowLeft' && !e.target.closest('input,textarea')) { e.preventDefault(); this.today = new Date(this.today.getTime()-dms); this._refreshAll(); }
-            if (e.key === 'ArrowRight' && !e.target.closest('input,textarea')) { e.preventDefault(); this.today = new Date(this.today.getTime()+dms); this._refreshAll(); }
+            if (e.target.closest('input, textarea, [contenteditable="true"]')) return;
+            if (e.key === 'ArrowLeft') { e.preventDefault(); shiftDay(-1); }
+            if (e.key === 'ArrowRight') { e.preventDefault(); shiftDay(1); }
         });
     }
 
-    /* ============================================
-       HELPERS
-       ============================================ */
+    /* ============ HELPERS ============ */
 
     _fmtTime(mins) {
-        const h = Math.floor(mins/60), m = Math.round(mins%60);
-        if (h===0 && m===0) return '0m';
-        if (h===0) return `${m}m`;
-        if (m===0) return `${h}h`;
+        const h = Math.floor(mins / 60), m = Math.round(mins % 60);
+        if (h === 0) return `${m}m`;
+        if (m === 0) return `${h}h`;
         return `${h}h ${m}m`;
     }
 
     _fmtDate(d) {
-        const mo = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-        return `${d.getDate()} ${mo[d.getMonth()]}`;
+        return `${d.getDate()} ${HUB_MONTHS_SHORT[d.getMonth()]}`;
     }
 
     _weekRange() {
-        const dms = 86400000;
-        const s = new Date(this.today.getTime() - 6*dms);
-        return `${this._fmtDate(s)} — ${this._fmtDate(this.today)}`;
+        const start = new Date(this.today.getTime() - 6 * 86400000);
+        return `${this._fmtDate(start)} a ${this._fmtDate(this.today)}`;
     }
 
     _taskIcon(title) {
-        const t = (title || '').toLowerCase();
-        if (t.includes('estud')||t.includes('ler')||t.includes('leitura')) return '📖';
-        if (t.includes('revis')) return '🔄';
-        if (t.includes('prova')||t.includes('teste')||t.includes('exame')) return '📝';
-        if (t.includes('projeto')||t.includes('trabalho')) return '📋';
-        if (t.includes('exerc')) return '✏️';
-        if (t.includes('reuni')||t.includes('aula')) return '🎓';
-        if (t.includes('correr')||t.includes('treino')||t.includes('caminhada')) return '🏃';
-        return '📌';
+        const t = title.toLowerCase();
+        if (t.includes('estud') || t.includes('ler') || t.includes('leitura')) return 'book';
+        if (t.includes('revis')) return 'review';
+        if (t.includes('prova') || t.includes('teste') || t.includes('exame')) return 'exam';
+        if (t.includes('projeto') || t.includes('trabalho')) return 'project';
+        if (t.includes('exerc')) return 'exercise';
+        if (t.includes('reuni') || t.includes('aula')) return 'class';
+        if (t.includes('correr') || t.includes('treino') || t.includes('caminhada')) return 'sport';
+        return 'task';
     }
 
+    // Escapa também aspas porque o texto vai para atributos (aria-label, title)
     _esc(text) {
         const div = document.createElement('div');
         div.textContent = text;
-        return div.innerHTML;
+        return div.innerHTML.replace(/"/g, '&quot;');
     }
 }

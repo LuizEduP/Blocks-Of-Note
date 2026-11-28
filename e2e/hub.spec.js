@@ -39,16 +39,30 @@ test.describe('Hub — dados das tarefas', () => {
         await expect(page.locator('#activity-list')).toContainText('Estudar para a prova');
     });
 
-    test('deve colocar tarefas com horário na órbita e contar prioridades', async ({ page }) => {
+    test('deve colocar tarefas com horário no mostrador e contar prioridades', async ({ page }) => {
         await seedTasks(page, [
             { title: 'Reunião de equipe', time: '23:59', urgency: 'high', done: false },
             { title: 'Revisar notas', time: '', urgency: 'low', done: false },
         ]);
 
-        await expect(page.locator('.orbit-pill')).toHaveCount(1);
-        await expect(page.locator('.orbit-pill')).toContainText('Reunião de equipe');
+        const marker = page.locator('.dial-task');
+        await expect(marker).toHaveCount(1);
+        await expect(marker).toHaveAttribute('aria-label', /Reunião de equipe/);
+        await expect(marker).toHaveClass(/is-next/);
+        await expect(page.locator('#dial-next')).toContainText('Reunião de equipe');
         await expect(page.locator('#val-prioridades')).toHaveText('1');
         await expect(page.locator('#progress-total')).toHaveText('2');
+    });
+
+    test('deve trocar de dia pelas setas do teclado', async ({ page }) => {
+        await seedTasks(page, []);
+        const today = await page.locator('#metric-date').textContent();
+
+        await page.keyboard.press('ArrowLeft');
+        await expect(page.locator('#metric-date')).not.toHaveText(today);
+
+        await page.click('#nav-today');
+        await expect(page.locator('#metric-date')).toHaveText(today);
     });
 
     test('deve concluir tarefa pela lista e salvar no TasksStorage', async ({ page }) => {

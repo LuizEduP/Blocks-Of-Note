@@ -34,7 +34,7 @@ A página está pela metade: o cliente Supabase nunca é ligado (usa `window.sup
 ## 🟡 Curto prazo
 
 - **"Tempo de Foco" do Hub é estimado**: nada grava `commentarium_focus_time`, então o valor é *tarefas concluídas × 30 min*. Ou criar um timer de foco, ou trocar o anel por outra métrica.
-- **Testes do Workspace e do Chat**: os E2E cobrem Notas, Tarefas, Hub e navbar. O quadro colaborativo (WebSocket) e o chat (Supabase) não têm testes.
+- **Testes do Chat**: os E2E cobrem Notas, Tarefas, Hub, Workspace e navbar. O chat entre amigos (`/chat/`, Supabase) não tem testes.
 - **Link "Mais detalhes" é um `<span>`**: não recebe foco pelo teclado; virar `<button>`.
 
 ---

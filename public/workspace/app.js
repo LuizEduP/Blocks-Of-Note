@@ -40,8 +40,14 @@ class Workspace {
         this._ctx = null;
         this._isDrawing = false;
         this._currentStroke = null;
-        this._drawColor = '#000000';
+        // Giz: variável do tema (resolvida na hora de desenhar) ou uma cor escolhida à mão
+        this._chalkVar = '--color-text';
+        this._customColor = null;
         this._drawSize = 3;
+
+        // Chat lateral
+        this._chatOpen = false;
+        this._unread = 0;
 
         // Panning
         this._isPanning = false;
@@ -77,6 +83,7 @@ class Workspace {
         var room = document.getElementById('room-screen');
         if (lobby) lobby.style.display = 'flex';
         if (room) room.style.display = 'none';
+        this.setChatOpen(false);
         this.roomCode = null;
         if (this.ws) {
             try { this.ws.close(); } catch (e) {}
@@ -164,8 +171,9 @@ class Workspace {
                 this.strokes = data.strokes || [];
                 this.messages = data.messages || [];
                 this.showRoom(data.code);
+                this.updateUsers(data.count);
                 this.redrawCanvas();
-                this.addSysMsg('Sala criada! Código: ' + data.code);
+                this.addSysMsg('Sala criada com o código ' + data.code);
                 break;
 
             case 'room-joined':
@@ -174,6 +182,7 @@ class Workspace {
                 this.strokes = data.strokes || [];
                 this.messages = data.messages || [];
                 this.showRoom(data.code);
+                this.updateUsers(data.count);
                 this.redrawCanvas();
                 this.addSysMsg('Você entrou na sala');
                 this.toast('Conectado à sala ' + data.code);
@@ -183,10 +192,16 @@ class Workspace {
                 this.messages.push(data.message);
                 this.renderChat();
                 this.scrollChat();
+                if (!this._chatOpen && data.message.userId !== this.userId) this.bumpUnread();
                 break;
 
             case 'user-joined':
                 this.addSysMsg('Alguém entrou');
+                this.updateUsers(data.count);
+                break;
+
+            case 'user-left':
+                this.addSysMsg('Alguém saiu');
                 this.updateUsers(data.count);
                 break;
 
@@ -267,11 +282,10 @@ class Workspace {
 
     createBlock(type, x, y, extra) {
         var id = 'b-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-        // Snap position to grid, but in world coordinates
-        var worldX = (x - this.panX) / this.zoom;
-        var worldY = (y - this.panY) / this.zoom;
-        var sx = snapToGrid(worldX, this.gridSize);
-        var sy = snapToGrid(worldY, this.gridSize);
+        // x/y chegam em coordenadas da janela: converte descontando a posição do quadro na tela
+        var world = this._clientToWorld(x, y);
+        var sx = snapToGrid(world.x, this.gridSize);
+        var sy = snapToGrid(world.y, this.gridSize);
 
         var block = {
             id: id,
@@ -413,8 +427,9 @@ class Workspace {
         // Delete button
         var delBtn = document.createElement('button');
         delBtn.className = 'ws-block-delete';
-        delBtn.textContent = '×';
+        delBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
         delBtn.title = 'Excluir bloco';
+        delBtn.setAttribute('aria-label', 'Excluir bloco');
         var self = this;
         delBtn.addEventListener('click', function(e) {
             e.stopPropagation();
@@ -430,7 +445,7 @@ class Workspace {
         // Bind drag events on the block
         el.addEventListener('mousedown', function(e) {
             // Don't start drag from textarea, buttons, or resize handle
-            if (e.target === delBtn || e.target === resizeHandle) return;
+            if (e.target.closest('.ws-block-delete') || e.target === resizeHandle) return;
             if (e.target.contentEditable === 'true' && document.activeElement === e.target) return;
             if (e.button !== 0 && e.button !== undefined) return;
             if (e.ctrlKey || e.metaKey) return; // ctrl+drag = pan
@@ -643,6 +658,23 @@ class Workspace {
         if (blocksEl) {
             blocksEl.style.transform = 'translate(' + this.panX + 'px, ' + this.panY + 'px) scale(' + this.zoom + ')';
         }
+
+        // A grade de pontos da lousa acompanha o pan e o zoom
+        var wrap = document.getElementById('board-wrap');
+        if (wrap) {
+            var g = this.gridSize * this.zoom;
+            while (g < 10) g *= 4; // com zoom pequeno, uma grade mais aberta em vez de virar ruído
+            wrap.style.setProperty('--grid-size', g + 'px');
+            wrap.style.setProperty('--grid-x', this.panX + 'px');
+            wrap.style.setProperty('--grid-y', this.panY + 'px');
+        }
+    }
+
+    /** Cor do giz atual: a escolhida à mão ou a variável do tema, lida na hora */
+    _currentColor() {
+        if (this._customColor) return this._customColor;
+        var value = getComputedStyle(document.documentElement).getPropertyValue(this._chalkVar).trim();
+        return value || '#fffffe';
     }
 
     _clientToWorld(clientX, clientY) {
@@ -702,14 +734,14 @@ class Workspace {
             e.preventDefault();
             this._isDrawing = true;
             var p = this._clientToWorld(e.clientX, e.clientY);
-            this._currentStroke = { color: this._drawColor, size: this._drawSize, points: [p] };
+            this._currentStroke = { color: this._currentColor(), size: this._drawSize, points: [p] };
             var canvas = document.getElementById('board-canvas');
             if (canvas) canvas.style.cursor = 'crosshair';
 
             this._applyTransform();
             this._ctx.beginPath();
             this._ctx.moveTo(p.x, p.y);
-            this._ctx.strokeStyle = this._drawColor;
+            this._ctx.strokeStyle = this._currentStroke.color;
             this._ctx.lineWidth = this._drawSize;
             this._ctx.lineCap = 'round';
             this._ctx.lineJoin = 'round';
@@ -777,12 +809,12 @@ class Workspace {
             this._isDrawing = true;
             var t = e.touches[0];
             var p = this._clientToWorld(t.clientX, t.clientY);
-            this._currentStroke = { color: this._drawColor, size: this._drawSize, points: [p] };
+            this._currentStroke = { color: this._currentColor(), size: this._drawSize, points: [p] };
 
             this._applyTransform();
             this._ctx.beginPath();
             this._ctx.moveTo(p.x, p.y);
-            this._ctx.strokeStyle = this._drawColor;
+            this._ctx.strokeStyle = this._currentStroke.color;
             this._ctx.lineWidth = this._drawSize;
             this._ctx.lineCap = 'round';
             this._ctx.lineJoin = 'round';
@@ -911,8 +943,12 @@ class Workspace {
 
     setZoom(newZoom, cx, cy) {
         var oldZoom = this.zoom;
+        var requested = newZoom;
         newZoom = Math.max(this.minZoom, Math.min(this.maxZoom, newZoom));
-        if (newZoom === oldZoom) return;
+        if (newZoom === oldZoom) {
+            if (requested !== oldZoom) this._rubberZoom(requested > oldZoom ? 1 : -1);
+            return;
+        }
 
         if (cx !== undefined && cy !== undefined) {
             this.panX = cx - (cx - this.panX) * (newZoom / oldZoom);
@@ -959,6 +995,52 @@ class Workspace {
         if (label) label.textContent = Math.round(this.zoom * 100) + '%';
     }
 
+    /** Rubber band: no limite do zoom o controle cede um pouco e volta */
+    _rubberZoom(direction) {
+        var pill = document.getElementById('zoom-pill');
+        if (!pill || pill.classList.contains('ui-rubber')) return;
+        pill.style.setProperty('--ui-rubber', (direction * 6) + 'px');
+        pill.classList.add('ui-rubber');
+        pill.addEventListener('animationend', function() { pill.classList.remove('ui-rubber'); }, { once: true });
+    }
+
+    // ======================== CHAT LATERAL ========================
+
+    setChatOpen(open) {
+        var panel = document.getElementById('panel-chat');
+        var toggle = document.getElementById('btn-toggle-chat');
+        if (!panel || !toggle) return;
+        this._chatOpen = open;
+        toggle.setAttribute('aria-expanded', String(open));
+        if (!open) {
+            panel.hidden = true;
+            return;
+        }
+        panel.hidden = false;
+        // Expand the same element: o painel abre a partir do canto do botão Chat
+        panel.classList.remove('is-opening');
+        void panel.offsetWidth;
+        panel.classList.add('is-opening');
+        this._unread = 0;
+        this.renderUnread();
+        this.scrollChat();
+        var input = document.getElementById('chat-input');
+        if (input) input.focus();
+    }
+
+    bumpUnread() {
+        this._unread++;
+        this.renderUnread();
+        Utils.pulse(document.getElementById('btn-toggle-chat'));
+    }
+
+    renderUnread() {
+        var badge = document.getElementById('chat-unread');
+        if (!badge) return;
+        badge.hidden = this._unread === 0;
+        badge.textContent = this._unread > 9 ? '9+' : String(this._unread);
+    }
+
     // ======================== TOOL SELECTION ========================
 
     setActiveTool(tool) {
@@ -1000,9 +1082,9 @@ class Workspace {
         if (this.messages.length === 0) {
             container.innerHTML =
                 '<div class="ws-chat-empty">' +
-                    '<div class="ws-chat-empty-icon">💬</div>' +
-                    '<div class="ws-chat-empty-title">Nenhuma mensagem</div>' +
-                    '<div class="ws-chat-empty-desc">Compartilhe o código para conversarem!</div>' +
+                    '<div class="ws-chat-empty-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></div>' +
+                    '<div class="ws-chat-empty-title">Nenhuma mensagem ainda</div>' +
+                    '<div class="ws-chat-empty-desc">Passe o código da sala para conversar aqui</div>' +
                 '</div>';
             return;
         }
@@ -1015,15 +1097,23 @@ class Workspace {
             var name = this.escapeHtml(m.user || 'Anônimo');
             var text = this.escapeHtml(m.text);
             var time = this.formatTime(m.time);
+            var chalk = 'chalk-' + this.chalkIndex(m.userId || m.user || '');
 
             html += '<div class="' + cls + '">' +
                         '<div>' +
-                            '<div class="ws-chat-name">' + name + '<span class="ws-chat-time">' + time + '</span></div>' +
+                            '<div class="ws-chat-name ' + chalk + '">' + name + '<span class="ws-chat-time">' + time + '</span></div>' +
                             '<div class="ws-chat-text">' + text + '</div>' +
                         '</div>' +
                     '</div>';
         }
         container.innerHTML = html;
+    }
+
+    /** Cada pessoa ganha sempre o mesmo giz (uma de 4 cores) a partir do seu id */
+    chalkIndex(key) {
+        var hash = 0;
+        for (var i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0;
+        return Math.abs(hash) % 4;
     }
 
     addSysMsg(text) {
@@ -1086,7 +1176,7 @@ class Workspace {
 
     updateUsers(count) {
         var el = document.getElementById('room-users-count');
-        if (el) el.textContent = (count || 0) + ' online';
+        if (el) el.textContent = (count || 1) + ' online';
     }
 
     showConfirm(text, callback) {
@@ -1188,13 +1278,14 @@ class Workspace {
         var btnCopy = document.getElementById('btn-copy-code');
         if (btnCopy) {
             btnCopy.addEventListener('click', function() {
-                if (self.roomCode) {
-                    navigator.clipboard.writeText(self.roomCode).then(function() {
-                        self.toast('Código copiado!');
-                    }).catch(function() {
-                        self.toast('Erro ao copiar', 'error');
-                    });
-                }
+                if (!self.roomCode) return;
+                navigator.clipboard.writeText(self.roomCode).then(function() {
+                    // O ícone vira um check e o botão pulsa: não precisa de toast
+                    Utils.swapIcon(btnCopy);
+                    Utils.pulse(btnCopy);
+                }).catch(function() {
+                    self.toast('Não foi possível copiar o código', 'error');
+                });
             });
         }
 
@@ -1207,26 +1298,31 @@ class Workspace {
         if (btnRefreshSaved) {
             btnRefreshSaved.addEventListener('click', function() {
                 self.loadSavedWorkspaces();
-                self.toast('Lista atualizada');
+                Utils.pulse(btnRefreshSaved);
             });
         }
 
-        // ---- Tabs ----
-        var tabs = document.querySelectorAll('.ws-tab');
-        tabs.forEach(function(tab) {
-            tab.addEventListener('click', function() {
-                tabs.forEach(function(t) { t.classList.remove('active'); });
-                document.querySelectorAll('.ws-panel').forEach(function(p) { p.classList.remove('active'); });
-                this.classList.add('active');
-                var panel = document.getElementById('panel-' + this.dataset.tab);
-                if (panel) {
-                    panel.classList.add('active');
-                    if (this.dataset.tab === 'board') {
-                        setTimeout(function() { self.resizeCanvas(); }, 100);
-                    }
+        // ---- Chat lateral ----
+        var chatToggle = document.getElementById('btn-toggle-chat');
+        if (chatToggle) {
+            chatToggle.addEventListener('click', function() { self.setChatOpen(!self._chatOpen); });
+        }
+        var chatClose = document.getElementById('btn-close-chat');
+        if (chatClose) {
+            chatClose.addEventListener('click', function() {
+                self.setChatOpen(false);
+                if (chatToggle) chatToggle.focus();
+            });
+        }
+        var chatPanel = document.getElementById('panel-chat');
+        if (chatPanel) {
+            chatPanel.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    self.setChatOpen(false);
+                    if (chatToggle) chatToggle.focus();
                 }
             });
-        });
+        }
 
         // ---- Title ----
         var titleInput = document.getElementById('doc-title-input');
@@ -1251,10 +1347,32 @@ class Workspace {
         var toolImage = document.getElementById('tool-image');
         if (toolImage) toolImage.addEventListener('click', function() { self.setActiveTool('image'); });
 
-        // Draw color & size
+        // Giz: quatro cores do tema + uma cor livre
+        var chalks = document.querySelectorAll('.chalk');
+        var customChalk = document.querySelector('.chalk--custom');
+        var markChalk = function(active) {
+            chalks.forEach(function(c) {
+                var on = c === active;
+                c.classList.toggle('is-active', on);
+                if (c.getAttribute('role') === 'radio') c.setAttribute('aria-checked', String(on));
+            });
+        };
+        document.querySelectorAll('.chalk[data-chalk]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                self._chalkVar = this.dataset.chalk;
+                self._customColor = null;
+                markChalk(this);
+            });
+        });
+
         var colorInput = document.getElementById('draw-color');
-        if (colorInput) {
-            colorInput.addEventListener('input', function() { self._drawColor = this.value; });
+        if (colorInput && customChalk) {
+            colorInput.addEventListener('input', function() {
+                self._customColor = this.value;
+                customChalk.style.setProperty('--chalk', this.value);
+                customChalk.classList.add('has-color');
+                markChalk(customChalk);
+            });
         }
 
         var sizeInput = document.getElementById('draw-size');
@@ -1295,7 +1413,6 @@ class Workspace {
                 };
                 reader.readAsDataURL(file);
                 this.value = '';
-                self.toast('Imagem adicionada ao board!');
             });
         }
 
@@ -1513,7 +1630,10 @@ class Workspace {
         })
         .then(function(r) { return r.json(); })
         .then(function() {
-            self.toast('Workspace salvo!');
+            // Confirma no próprio botão: o marcador ganha um check
+            var btn = document.getElementById('btn-save-workspace');
+            Utils.swapIcon(btn, 1800);
+            Utils.pulse(btn);
             self.loadSavedWorkspaces();
         })
         .catch(function() {
@@ -1541,7 +1661,7 @@ class Workspace {
         if (!container) return;
 
         if (!list || list.length === 0) {
-            container.innerHTML = '<div class="ws-saved-empty">Nenhum workspace salvo ainda.<br>Crie ou entre em uma sala para salvá-la.</div>';
+            container.innerHTML = '<div class="ws-saved-empty">Nenhum workspace salvo ainda. Dentro de uma sala, use Salvar para ela aparecer aqui</div>';
             return;
         }
 
@@ -1555,19 +1675,22 @@ class Workspace {
             var w = list[i];
             var time = '';
             try { time = new Date(w.savedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch(e) {}
+            var code = this.escapeHtml(w.code);
             html +=
                 '<div class="ws-saved-item">' +
-                    '<div class="ws-saved-item-icon">📄</div>' +
+                    '<div class="ws-saved-item-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></div>' +
                     '<div class="ws-saved-item-info">' +
                         '<div class="ws-saved-item-title">' + this.escapeHtml(w.title || 'Sem título') + '</div>' +
                         '<div class="ws-saved-item-meta">' +
-                            '<span class="ws-saved-item-code">' + this.escapeHtml(w.code) + '</span>' +
+                            '<span class="ws-saved-item-code">' + code + '</span>' +
                             '<span>' + time + '</span>' +
                         '</div>' +
                     '</div>' +
                     '<div class="ws-saved-item-actions">' +
-                        '<button class="btn btn-sm ws-saved-btn-join" data-code="' + w.code + '">Entrar</button>' +
-                        '<button class="ws-saved-btn-delete" data-code="' + w.code + '" title="Excluir">✕</button>' +
+                        '<button class="ui-btn ui-btn--sm ws-saved-btn-join" data-code="' + code + '">Entrar</button>' +
+                        '<button class="ui-btn ui-btn--ghost ui-icon-btn ws-saved-btn-delete" data-code="' + code + '" title="Tirar da lista" aria-label="Tirar ' + this.escapeHtml(w.title || 'Sem título') + ' da lista">' +
+                            '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>' +
+                        '</button>' +
                     '</div>' +
                 '</div>';
         }
@@ -1600,5 +1723,7 @@ class Workspace {
 document.addEventListener('DOMContentLoaded', function() {
     var ws = new Workspace();
     ws.bindEvents();
+    // Sem isso a lista "Meus workspaces" só aparecia depois de sair de uma sala
+    ws.loadSavedWorkspaces();
     window._workspace = ws;
 });

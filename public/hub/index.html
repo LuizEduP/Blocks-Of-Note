@@ -4,34 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hub — Commentarium</title>
-    <meta name="description" content="Dashboard de estudos e tarefas">
+    <meta name="description" content="Seu dia de estudos: tarefas no relógio, calendário e progresso">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        display: ['"Space Grotesk"', 'sans-serif'],
-                        body: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
-                    },
-                }
-            }
-        }
-    </script>
-
-    <!-- Shared Styles -->
+    <!-- Styles -->
     <link rel="stylesheet" href="../shared/base.css">
     <link rel="stylesheet" href="../shared/toast.css">
     <link rel="stylesheet" href="../shared/auth.css">
-
-    <!-- Hub Styles -->
+    <link rel="stylesheet" href="../shared/ui.css">
     <link rel="stylesheet" href="style.css">
 
     <!-- Supabase SDK -->
@@ -50,218 +34,209 @@
     <script defer src="../shared/chat-storage-supabase.js"></script>
     <script defer src="../shared/profiles-sync.js"></script>
 </head>
-<body class="font-body bg-[var(--hub-bg)] text-[var(--hub-text)] min-h-screen antialiased">
+<body>
 
     <!-- NAVBAR -->
-    <nav class="fixed top-0 left-0 right-0 z-50 border-b border-[var(--hub-border)] bg-[var(--hub-bg)]/90 backdrop-blur-xl">
-        <div class="flex items-center justify-between h-14 px-8 max-w-full">
-            <div class="flex items-center gap-16">
-                <a href="../" class="flex items-baseline gap-0 no-underline text-[var(--hub-text)]">
-                    <span class="font-display font-bold text-[1.1rem] tracking-[-0.3px] max-w-0 overflow-hidden whitespace-nowrap transition-[max-width] duration-300 hover:max-w-[160px]">Commentariu</span>
-                    <span class="font-journalistic text-[2.2rem] leading-none relative top-[2px]">m</span>
+    <nav class="navbar" id="navbar" aria-label="Navegação principal">
+        <div class="navbar-inner">
+            <div class="navbar-left">
+                <a class="navbar-logo" href="../" aria-label="Ir para início">
+                    <span class="navbar-wordmark">Commentariu</span><span class="navbar-icon font-journalistic">m</span>
                 </a>
-                <div class="flex gap-2.5">
+                <div class="navbar-links">
                     <a href="../notes/" class="nav-link">Notas</a>
                     <a href="../tasks/" class="nav-link">Tarefas</a>
                     <a href="../workspace/" class="nav-link">Workspace</a>
-                    <a href="./" class="nav-link active">Hub</a>
+                    <a href="./" class="nav-link active" aria-current="page">Hub</a>
                 </div>
             </div>
-            <div class="flex items-center gap-2.5">
-                <div id="theme-toggle-container" class="flex items-center"></div>
-                <div id="auth-google" class="flex items-center"></div>
+            <div class="navbar-right">
+                <div id="theme-toggle-container" class="navbar-auth"></div>
+                <div id="auth-google" class="navbar-auth"></div>
             </div>
         </div>
     </nav>
 
-    <!-- ===== TOP SECTION: 3-COLUMN DASHBOARD ===== -->
-    <div class="flex min-h-screen pt-14 gap-0">
+    <main class="hub" id="hub">
+        <h1 class="sr-only">Hub de estudos</h1>
 
-        <!-- LEFT: Calendar -->
-        <aside class="w-[320px] flex-shrink-0 border-r border-[var(--hub-border)] p-8 flex flex-col gap-8 overflow-y-auto">
-            <div class="rounded-2xl border border-[var(--hub-border)] bg-[var(--hub-surface)] p-5">
-                <div class="flex items-center justify-between mb-4">
-                    <button id="cal-prev" class="cal-nav-btn">&lsaquo;</button>
-                    <span id="cal-month-year" class="font-display text-base font-bold text-[var(--hub-text)] tracking-[-0.01em]"></span>
-                    <button id="cal-next" class="cal-nav-btn">&rsaquo;</button>
-                </div>
-                <div class="grid grid-cols-7 text-center text-[0.7rem] font-semibold text-[var(--hub-text-muted)] mb-2 pb-2 border-b border-[var(--hub-border)]">
+        <!-- ESQUERDA: calendário + próximas -->
+        <aside class="hub-col hub-col--left">
+            <section class="hub-card cal" aria-label="Calendário">
+                <header class="cal-head">
+                    <button id="cal-prev" class="ui-btn ui-btn--ghost ui-icon-btn" aria-label="Mês anterior">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    <h2 id="cal-month-year" class="cal-title"></h2>
+                    <button id="cal-next" class="ui-btn ui-btn--ghost ui-icon-btn" aria-label="Próximo mês">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                </header>
+                <div class="cal-week" aria-hidden="true">
                     <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
                 </div>
-                <div id="cal-days" class="grid grid-cols-7 gap-0.5"></div>
-            </div>
-            <div class="flex-1">
-                <h3 class="font-display text-sm font-bold text-[var(--hub-text)] mb-3 tracking-[-0.01em]">Próximas tarefas</h3>
-                <div id="upcoming-list" class="flex flex-col gap-1.5"></div>
-                <p id="upcoming-empty" class="text-xs text-[var(--hub-text-muted)] italic hidden">Nenhuma tarefa pendente.</p>
-            </div>
+                <div id="cal-days" class="cal-grid"></div>
+            </section>
+
+            <section class="hub-section" aria-labelledby="upcoming-title">
+                <h2 id="upcoming-title" class="hub-label">Próximas tarefas</h2>
+                <div id="upcoming-list" class="upcoming" role="list"></div>
+                <p id="upcoming-empty" class="hub-empty" hidden>Nenhuma tarefa pendente</p>
+            </section>
         </aside>
 
-        <!-- CENTER: Clock + Orbit -->
-        <main class="flex-1 flex flex-col items-center justify-center p-10 gap-12">
-            <div id="orbit-container" class="relative flex items-center justify-center" style="width:520px;height:300px;">
-                <div id="orbit-ring" class="orbit-ring"></div>
-                <div id="clock" class="clock-face">
-                    <div id="clock-time" class="clock-time">00:00:00</div>
-                    <div id="clock-date" class="clock-date">--</div>
+        <!-- CENTRO: mostrador do dia -->
+        <section class="hub-col hub-col--center" aria-label="Seu dia">
+            <div class="dial" id="dial">
+                <svg id="dial-svg" class="dial-svg" viewBox="0 0 840 440" role="img" aria-label="Tarefas de hoje distribuídas ao redor do relógio de 24 horas"></svg>
+                <div class="dial-center">
+                    <p class="dial-time">
+                        <span id="clock-time">00:00</span><span id="clock-seconds" class="dial-seconds">00</span>
+                    </p>
+                    <p id="clock-date" class="dial-date"></p>
+                    <p id="dial-next" class="dial-next"></p>
                 </div>
             </div>
-            <div class="flex gap-3 flex-wrap justify-center">
-                <button id="btn-new-note" class="quick-action-btn">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                    Nova nota
-                </button>
-                <button id="btn-new-task" class="quick-action-btn">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+
+            <div class="hub-actions">
+                <button id="btn-new-task" class="ui-btn ui-btn--primary ui-btn--lg">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                     Nova tarefa
                 </button>
-                <button id="btn-new-workspace" class="quick-action-btn">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><line x1="9" y1="17" x2="13" y2="17"/></svg>
+                <button id="btn-new-note" class="ui-btn ui-btn--lg">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg>
+                    Nova nota
+                </button>
+                <button id="btn-new-workspace" class="ui-btn ui-btn--lg">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
                     Workspaces
                 </button>
             </div>
-        </main>
+        </section>
 
-        <!-- RIGHT: Metrics -->
-        <aside class="w-[340px] flex-shrink-0 border-l border-[var(--hub-border)] p-8 flex flex-col gap-6 overflow-y-auto">
-            <div class="flex items-center justify-between">
-                <h2 class="font-display text-lg font-bold text-[var(--hub-text)] tracking-[-0.02em]">Hub de Estudos</h2>
-                <div class="flex gap-1">
-                    <button class="metric-nav-btn" id="metric-prev" title="Anterior">&lsaquo;</button>
-                    <button class="metric-nav-btn" id="metric-next" title="Próximo">&rsaquo;</button>
-                </div>
-            </div>
-            <div class="rounded-2xl border border-[var(--hub-border)] bg-[var(--hub-surface)] p-6 text-center">
-                <p class="text-xs font-semibold text-[var(--hub-text-muted)] uppercase tracking-wider mb-2">Progresso</p>
-                <div class="flex items-baseline justify-center gap-1">
-                    <span id="progress-done" class="font-display text-5xl font-extrabold text-[var(--hub-accent)] tracking-[-0.03em] leading-none">0</span>
-                    <span class="font-display text-2xl text-[var(--hub-text-muted)]">/</span>
-                    <span id="progress-total" class="font-display text-2xl text-[var(--hub-text-muted)]">0</span>
-                </div>
-                <p id="progress-label" class="text-xs text-[var(--hub-text-muted)] mt-2">tarefas concluídas</p>
-            </div>
-            <div class="grid grid-cols-2 gap-4">
-                <div class="metric-card">
-                    <div class="metric-ring-wrap">
-                        <svg class="metric-ring-svg" viewBox="0 0 100 100">
-                            <circle class="metric-ring-bg" cx="50" cy="50" r="40"/>
-                            <circle class="metric-ring-fill" cx="50" cy="50" r="40" id="ring-produtividade"/>
-                        </svg>
-                        <span class="metric-ring-value" id="val-produtividade">0%</span>
+        <!-- DIREITA: progresso + anéis -->
+        <aside class="hub-col hub-col--right">
+            <section class="hub-card progress" aria-labelledby="progress-title">
+                <h2 id="progress-title" class="hub-label">Progresso</h2>
+                <p class="progress-figure">
+                    <span id="progress-done">0</span>
+                    <span class="progress-of">de <span id="progress-total">0</span></span>
+                </p>
+                <div class="progress-track" aria-hidden="true"><div id="progress-fill" class="progress-fill"></div></div>
+                <p id="progress-label" class="hub-meta">Nenhuma tarefa</p>
+            </section>
+
+            <div class="rings">
+                <div class="ring-card">
+                    <div class="ring">
+                        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="27"/><circle class="ring-fill ring-fill--accent" cx="32" cy="32" r="27" id="ring-produtividade"/></svg>
+                        <span class="ring-value" id="val-produtividade">0%</span>
                     </div>
-                    <span class="metric-label">Produtividade</span>
+                    <span class="ring-label">Produtividade</span>
+                    <span class="ring-caption">hoje</span>
                 </div>
-                <div class="metric-card">
-                    <div class="metric-ring-wrap">
-                        <svg class="metric-ring-svg" viewBox="0 0 100 100">
-                            <circle class="metric-ring-bg" cx="50" cy="50" r="40"/>
-                            <circle class="metric-ring-fill" cx="50" cy="50" r="40" id="ring-foco"/>
-                        </svg>
-                        <span class="metric-ring-value" id="val-foco">0h</span>
+                <div class="ring-card">
+                    <div class="ring">
+                        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="27"/><circle class="ring-fill" cx="32" cy="32" r="27" id="ring-foco"/></svg>
+                        <span class="ring-value" id="val-foco">0h</span>
                     </div>
-                    <span class="metric-label">Tempo de Foco</span>
+                    <span class="ring-label">Tempo de foco</span>
+                    <span class="ring-caption">estimado</span>
                 </div>
-                <div class="metric-card">
-                    <div class="metric-ring-wrap">
-                        <svg class="metric-ring-svg" viewBox="0 0 100 100">
-                            <circle class="metric-ring-bg" cx="50" cy="50" r="40"/>
-                            <circle class="metric-ring-fill" cx="50" cy="50" r="40" id="ring-concluidas"/>
-                        </svg>
-                        <span class="metric-ring-value" id="val-concluidas">0</span>
+                <div class="ring-card">
+                    <div class="ring">
+                        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="27"/><circle class="ring-fill" cx="32" cy="32" r="27" id="ring-concluidas"/></svg>
+                        <span class="ring-value" id="val-concluidas">0</span>
                     </div>
-                    <span class="metric-label">Concluídas</span>
+                    <span class="ring-label">Concluídas</span>
+                    <span class="ring-caption">hoje</span>
                 </div>
-                <div class="metric-card">
-                    <div class="metric-ring-wrap">
-                        <svg class="metric-ring-svg" viewBox="0 0 100 100">
-                            <circle class="metric-ring-bg" cx="50" cy="50" r="40"/>
-                            <circle class="metric-ring-fill" cx="50" cy="50" r="40" id="ring-prioridades"/>
-                        </svg>
-                        <span class="metric-ring-value" id="val-prioridades">0</span>
+                <div class="ring-card">
+                    <div class="ring">
+                        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="27"/><circle class="ring-fill" cx="32" cy="32" r="27" id="ring-prioridades"/></svg>
+                        <span class="ring-value" id="val-prioridades">0</span>
                     </div>
-                    <span class="metric-label">Prioridades</span>
+                    <span class="ring-label">Prioridades</span>
+                    <span class="ring-caption">alta ou extra</span>
                 </div>
             </div>
         </aside>
 
-    </div>
-
-    <!-- ===== BOTTOM: ACTIVITY DASHBOARD ===== -->
-    <div class="activity-dashboard">
-        <div class="activity-inner">
-            <!-- Toolbar -->
-            <div class="ad-toolbar">
-                <div class="flex items-center gap-2.5">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--hub-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                    <span class="font-display text-base font-bold text-[var(--hub-text)] tracking-[-0.01em]">Atividade</span>
+        <!-- ATIVIDADE -->
+        <section class="hub-card activity" aria-labelledby="activity-title">
+            <header class="act-head">
+                <div class="act-title">
+                    <h2 id="activity-title">Atividade</h2>
+                    <span id="metric-date" class="hub-meta ui-mono"></span>
                 </div>
-                <div class="flex gap-1">
-                    <button class="ad-nav-btn" id="nav-prev" title="Dia anterior">&lsaquo;</button>
-                    <button class="ad-nav-btn" id="nav-today" title="Hoje">Hoje</button>
-                    <button class="ad-nav-btn" id="nav-next" title="Próximo dia">&rsaquo;</button>
+                <div class="act-nav">
+                    <span class="act-keys" aria-hidden="true"><span class="ui-kbd">←</span><span class="ui-kbd">→</span></span>
+                    <button class="ui-btn ui-btn--ghost ui-icon-btn" id="nav-prev" aria-label="Dia anterior">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    <button class="ui-btn ui-btn--sm" id="nav-today">Hoje</button>
+                    <button class="ui-btn ui-btn--ghost ui-icon-btn" id="nav-next" aria-label="Próximo dia">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                </div>
+            </header>
+
+            <div class="act-stats">
+                <div class="stat">
+                    <span class="stat-label">Média diária</span>
+                    <span class="stat-value" id="metric-avg">0m</span>
+                    <span class="stat-sub ui-mono" id="metric-avg-range">--</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Total do dia</span>
+                    <span class="stat-value stat-value--accent" id="metric-total">0m</span>
+                    <span class="stat-sub">estimado, 30 min por tarefa</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Tendência</span>
+                    <span class="stat-value"><span id="metric-trend-icon" class="stat-trend"></span><span id="metric-trend">0m</span></span>
+                    <span class="stat-sub">vs. dia anterior</span>
                 </div>
             </div>
 
-            <!-- Metric Cards -->
-            <div class="ad-metrics">
-                <div class="ad-metric-box">
-                    <span class="ad-metric-label">Média Diária</span>
-                    <span class="ad-metric-value" id="metric-avg">0h 0m</span>
-                    <span class="ad-metric-sub" id="metric-avg-range">--</span>
-                </div>
-                <div class="ad-metric-box accent">
-                    <span class="ad-metric-label">Total do Dia</span>
-                    <span class="ad-metric-value large" id="metric-total">0h 0m</span>
-                    <span class="ad-metric-sub" id="metric-date">--</span>
-                </div>
-                <div class="ad-metric-box">
-                    <span class="ad-metric-label">Tendência</span>
-                    <div class="flex items-center gap-1.5">
-                        <span id="metric-trend-icon" class="text-lg">--</span>
-                        <span class="ad-metric-value" id="metric-trend">0h 0m</span>
-                    </div>
-                    <span class="ad-metric-sub">vs. dia anterior</span>
-                </div>
-            </div>
-
-            <!-- Charts -->
-            <div class="ad-charts">
-                <div class="ad-chart-card">
-                    <span class="ad-chart-title">Atividade Semanal</span>
-                    <div class="bar-chart" id="bar-chart"></div>
+            <div class="act-charts">
+                <div class="chart chart--main">
+                    <h3 class="hub-label">Concluídas por dia</h3>
+                    <div class="bars" id="bar-chart"></div>
                     <div class="bar-labels" id="bar-labels"></div>
                 </div>
-                <div class="ad-chart-card">
-                    <span class="ad-chart-title" id="heatmap-month-title">Julho</span>
-                    <div class="ad-heatmap-legend">
-                        <span>Menos</span>
-                        <span class="ad-hl-dot" style="background:var(--hub-card)"></span>
-                        <span class="ad-hl-dot" style="background:rgba(249,188,96,0.25)"></span>
-                        <span class="ad-hl-dot" style="background:rgba(249,188,96,0.5)"></span>
-                        <span class="ad-hl-dot" style="background:rgba(249,188,96,0.75)"></span>
-                        <span class="ad-hl-dot" style="background:var(--hub-accent)"></span>
-                        <span>Mais</span>
+                <div class="chart">
+                    <div class="chart-head">
+                        <h3 class="hub-label" id="heatmap-month-title"></h3>
+                        <div class="heat-legend" aria-hidden="true">
+                            <span>Menos</span>
+                            <span class="heat-dot" data-level="0"></span>
+                            <span class="heat-dot" data-level="1"></span>
+                            <span class="heat-dot" data-level="2"></span>
+                            <span class="heat-dot" data-level="3"></span>
+                            <span class="heat-dot" data-level="4"></span>
+                            <span>Mais</span>
+                        </div>
                     </div>
-                    <div class="ad-heatmap-grid" id="heatmap-grid"></div>
+                    <div class="heat-grid" id="heatmap-grid"></div>
                 </div>
             </div>
 
-            <!-- Activity List -->
-            <div class="ad-activity-section">
-                <h3 class="ad-activity-heading">Atividades do Dia</h3>
-                <div class="ad-activity-list" id="activity-list"></div>
-                <p class="ad-activity-empty" id="activity-empty">Nenhuma atividade registrada.</p>
+            <div class="act-list-wrap">
+                <h3 class="hub-label">Atividades do dia</h3>
+                <div class="act-list" id="activity-list" role="list"></div>
+                <p class="hub-empty" id="activity-empty" hidden>Nenhuma tarefa neste dia</p>
             </div>
-        </div>
-    </div>
+        </section>
+    </main>
 
     <!-- TOAST CONTAINER -->
     <div class="toast-container" id="toast-container"></div>
 
-    <!-- App Script -->
     <script src="app.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('navbar').classList.add('visible');
             Theme.init();
             Auth.init();
             Auth.renderButton('auth-google');

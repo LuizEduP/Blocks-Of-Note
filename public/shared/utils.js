@@ -59,10 +59,36 @@ const Utils = (() => {
         return `${date.getFullYear()}-${m}-${d}`;
     }
 
+    /**
+     * Pulso curto no próprio elemento para confirmar uma ação (ui.css: .ui-pulse)
+     * @param {HTMLElement} el
+     */
+    function pulse(el) {
+        if (!el) return;
+        el.classList.remove('ui-pulse');
+        void el.offsetWidth; // reinicia a animação se o pulso anterior ainda estiver rodando
+        el.classList.add('ui-pulse');
+        el.addEventListener('animationend', () => el.classList.remove('ui-pulse'), { once: true });
+    }
+
+    /**
+     * Troca o ícone de um botão (.ui-swap) por alguns instantes, com desfoque
+     * @param {HTMLElement} el Elemento que contém o .ui-swap
+     * @param {number} ms Quanto tempo o segundo ícone fica visível
+     */
+    function swapIcon(el, ms = 1400) {
+        if (!el) return;
+        el.classList.add('is-swapped');
+        clearTimeout(el._swapTimer);
+        el._swapTimer = setTimeout(() => el.classList.remove('is-swapped'), ms);
+    }
+
     return {
         escapeHtml,
         formatDate,
         formatRelativeDate,
         toDateKey,
+        pulse,
+        swapIcon,
     };
 })();

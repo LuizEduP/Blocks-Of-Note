@@ -33,7 +33,7 @@ A paleta é aplicada consistentemente em **todas** as páginas via CSS custom pr
 
 ### 🏠 Hub / Dashboard de Produtividade
 - **Relógio digital** com segundos em tempo real (HH:MM:SS)
-- **Órbita elíptica** inclinada (estilo anéis de Saturno) com pílulas de tarefas do dia distribuídas ao longo do contorno
+- **Mostrador do dia**: órbita elíptica inclinada (estilo anéis de Saturno) de 24 h, com o arco do tempo que já passou, as tarefas do dia como pontos no horário e a próxima destacada em âmbar
 - Tarefa mais próxima do horário atual destacada em âmbar com tamanho ampliado
 - **Calendário mensal** compacto com destaque pílula no dia atual e indicadores de tarefas
 - **4 gráficos doughnut** (SVG): Produtividade (%), Tempo de Foco (h), Tarefas Concluídas (#), Prioridades (#)
@@ -57,11 +57,13 @@ A paleta é aplicada consistentemente em **todas** as páginas via CSS custom pr
 - Sincronização automática com Supabase
 
 ### 🎨 Workspace Colaborativo
-- Board infinito com zoom/pan (Ctrl+scroll, Ctrl+arraste)
+- Lousa infinita com grade de pontos, zoom/pan (Ctrl+scroll, Ctrl+arraste)
+- Giz em quatro cores do tema + cor livre
 - Blocos de texto arrastáveis com snap, redimensionáveis
 - Blocos de imagem com lightbox e zoom
 - Desenho livre (pincel com cor e espessura ajustáveis)
-- Chat integrado na sala
+- Chat da sala em painel ao lado do quadro, com contador de não lidas
+- Presença ao vivo (quantas pessoas estão na sala)
 - Código de 6 caracteres para compartilhar
 - Salas efêmeras (WebSocket, sem persistir no banco)
 - Workspaces salvos para reentrar depois
@@ -96,7 +98,7 @@ A paleta é aplicada consistentemente em **todas** as páginas via CSS custom pr
 | Camada | Tecnologia |
 |--------|-----------|
 | **Frontend** | HTML5 + CSS3 + JavaScript (Vanilla, zero frameworks) |
-| **CSS** | Tailwind CSS CDN (hub) + CSS custom properties (design system) |
+| **CSS** | CSS custom properties (design system) + `shared/ui.css` (botões e micro-interações do Hub e do Workspace) |
 | **3D** | Three.js (cubo da homepage) |
 | **Animação** | GSAP (hover effects, fade transitions) |
 | **Servidor** | Node.js (`node:http` nativo + `ws` para WebSocket) |
@@ -190,9 +192,9 @@ Commentarium/
 │   │   ├── notes-storage-supabase.js    # Notas: localStorage + sync Supabase
 │   │   └── tasks-storage-supabase.js    # Tarefas: localStorage + sync Supabase
 │   ├── hub/                             # 🆕 Dashboard de produtividade
-│   │   ├── index.html                   # Layout: calendário | relógio+órbita | métricas + painel atividade
-│   │   ├── style.css                    # Estilos do hub (órbita, calendário, doughnuts, heatmap)
-│   │   └── app.js                       # Lógica: relógio, órbita elíptica, calendário, métricas, atividade
+│   │   ├── index.html                   # Layout: calendário | mostrador do dia | progresso + anéis, e painel de atividade
+│   │   ├── style.css                    # Estilos do hub
+│   │   └── app.js                       # Lógica: relógio, mostrador em SVG, calendário, métricas, atividade
 │   ├── notes/                           # Página de notas
 │   ├── tasks/                           # Página de tarefas (/taskboard redireciona para cá)
 │   ├── workspace/                       # Workspace colaborativo (board + desenho + chat)
@@ -219,7 +221,7 @@ Commentarium/
 | **Module Pattern** | Cada módulo em classes com Data/UI/Controller layers |
 | **Offline-first** | localStorage como fonte primária, Supabase como sync |
 | **Acessibilidade** | ARIA, keyboard nav, `prefers-reduced-motion` |
-| **CSS modular** | Design system em `base.css` + estilos por página + Tailwind (hub) |
+| **CSS modular** | Design system em `base.css` + `ui.css` + estilos por página |
 | **Paleta unificada** | Mesmas cores em todos os temas (claro/escuro) via CSS custom properties |
 
 ---
@@ -234,6 +236,13 @@ Commentarium/
 ---
 
 ## 📋 Changelog
+
+### 28/11/2026 — Hub e Workspace repaginados
+- Hub: mostrador do dia em SVG no lugar das pílulas giradas; números e gráficos sem pesos 800, sem caixa alta e sem emojis; mapa do mês em degraus de âmbar
+- Workspace: lobby com prévia da sala; lousa com grade de pontos, barra de ferramentas flutuante, giz em 4 cores, chat ao lado e presença ao vivo
+- Micro-interações: pulso ao confirmar, ícone que troca com desfoque, chat que abre a partir do botão, zoom que cede no limite
+- Correções: bloco de texto nascia ~100 px abaixo do clique; "Meus workspaces" só carregava depois de sair de uma sala; suas mensagens não apareciam como suas no chat
+- Tailwind removido do Hub
 
 ### 28/11/2026 — Correções
 - Hub passa a mostrar as tarefas reais da página de Tarefas

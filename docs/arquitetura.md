@@ -13,8 +13,8 @@
 | **Front** | HTML + CSS + JavaScript puro, sem build | `public/` |
 | **Servidor** | Node.js (`node:http`) + `ws` | `server.js` |
 | **Banco / Auth / Realtime** | Supabase (Postgres com RLS, login Google, Realtime) | `public/shared/supabase.js`, `supabase/migration.sql` |
-| **Bibliotecas via CDN** | Supabase JS v2, Three.js r128 + GSAP 3.12 (homepage), Tailwind (só no Hub) | `<script>` em cada página |
-| **Fontes** | Space Grotesk + Inter (Google Fonts), Journalistic e TheBoldFont (locais) | `public/fonts/` |
+| **Bibliotecas via CDN** | Supabase JS v2, Three.js r128 + GSAP 3.12 (homepage) | `<script>` em cada página |
+| **Fontes** | Space Grotesk + Inter (Google Fonts), JetBrains Mono (Hub e Workspace), Journalistic e TheBoldFont (locais) | `public/fonts/` |
 | **Testes** | Vitest (unitários) + Playwright (E2E) | `tests/`, `e2e/` |
 
 ---
@@ -50,7 +50,7 @@ Cada página tem o trio `index.html` + `app.js` + `style.css`.
 - **Arquivos estáticos** de `public/`. `/pasta` redireciona para `/pasta/` para os caminhos relativos funcionarem; `/taskboard` redireciona para `/tasks/` (página antiga).
 - **API** `GET/POST /api/workspaces` e `DELETE /api/workspaces/:code`, gravando em `data/workspaces.json`.
 - **WebSocket** do quadro colaborativo. As salas ficam **só na memória** (`Map<código, sala>`): até 500 blocos, 500 traços e 200 mensagens por sala. Reiniciar o servidor apaga as salas.
-- Mensagens do protocolo (JSON com `type`): `create-room`, `join-room`, `doc-title`, `block-create`, `block-update`, `block-move`, `block-delete`, `blocks-sync`, `draw-stroke`, `draw-clear`, `draw-undo`, `send-message`. O servidor responde com `room-created`, `room-joined`, `user-joined`, `draw-sync`, `new-message` e `error`.
+- Mensagens do protocolo (JSON com `type`): `create-room`, `join-room`, `doc-title`, `block-create`, `block-update`, `block-move`, `block-delete`, `blocks-sync`, `draw-stroke`, `draw-clear`, `draw-undo`, `send-message`. O servidor responde com `room-created` e `room-joined` (com `count` de pessoas), `user-joined`, `user-left`, `draw-sync`, `new-message` (com `userId` para o cliente reconhecer as próprias mensagens) e `error`.
 
 ---
 
@@ -86,14 +86,15 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `/tasks/` | `TaskApp` | IIFE |
 | `/workspace/` | classe `Workspace` | Canvas para desenho + blocos DOM, zoom/pan, reconexão |
 | `/chat/` | IIFE | Usa `ChatStorage` e `Friends` |
-| `/hub/` | classe `Dashboard` | Lê `TasksStorage` e recarrega no evento `tasks-synced` |
+| `/hub/` | classe `Dashboard` | Lê `TasksStorage` e recarrega no evento `tasks-synced`. O mostrador do dia é um SVG gerado em JS (`_renderDial`) |
 | `/hub/workspace/` | classe `WorkspaceInternal` | Só localStorage hoje; nenhuma página aponta para ela |
 
 ### CSS
 
 1. `shared/base.css` — reset, variáveis (`--color-*`, `--font-*`), componentes (`.btn`, `.input`, `.card`, navbar), acessibilidade.
 2. `shared/toast.css`, `shared/auth.css` — componentes compartilhados.
-3. `<página>/style.css` — estilos da página. O Hub também usa Tailwind via CDN.
+3. `shared/ui.css` — usado pelo Hub e pelo Workspace: tokens de movimento (`--ui-ease`), passos de superfície derivados do tema (`--ui-raised`, `--ui-hair`), botões `.ui-btn`, keycaps `.ui-kbd`, o ponto âmbar do "agora" (`.ui-now-dot`) e as micro-interações das regras do projeto (`.ui-pulse`, `.ui-swap`, `.ui-reveal`, `.ui-rubber`). Em JS: `Utils.pulse(el)` e `Utils.swapIcon(el)`.
+4. `<página>/style.css` — estilos da página.
 
 As cores vêm de `theme.js`, que gera as variáveis a partir da paleta escolhida (padrão: `verde-esmeralda-dourado`, fundo `#004643` e destaque `#f9bc60`).
 
@@ -139,7 +140,7 @@ Datas de tarefa são `YYYY-MM-DD` **no fuso local**. Use `Utils.toDateKey(new Da
 | Comando | O que roda |
 |---------|-----------|
 | `npm test` | Vitest em `tests/`. Os testes leem os arquivos de `public/shared/` e fazem `eval`, trocando `const X =` por `globalThis.X =`. `Auth` e `SupabaseClient` são mocks offline. |
-| `npx playwright test` | Playwright em `e2e/`. Sobe o `npm start` sozinho (porta 3000) e testa Notas, Tarefas, Hub e a navbar. Precisa de `npx playwright install chromium` na primeira vez. |
+| `npx playwright test` | Playwright em `e2e/`. Sobe o `npm start` sozinho (porta 3000) e testa Notas, Tarefas, Hub, Workspace (com duas páginas na mesma sala) e a navbar. Precisa de `npx playwright install chromium` na primeira vez. |
 
 ---
 
