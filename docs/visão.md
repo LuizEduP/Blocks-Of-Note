@@ -1,121 +1,82 @@
 # Visão do Produto — Commentarium
 
-> **Propósito:** Descrever o produto, seu público-alvo e funcionalidades — sem detalhes técnicos.
-> **Documentos relacionados:** [`docs/specs.md`](specs.md), [`docs/arquitetura.md`](arquitetura.md), [`docs/roadmap.md`](roadmap.md)
+> **Atualizado em:** 28/11/2026
+> **Propósito:** Descrever o produto, para quem ele é e o que faz, sem detalhes técnicos.
+> **Documentos relacionados:** [`arquitetura.md`](arquitetura.md), [`roadmap.md`](roadmap.md), [`resumo.md`](resumo.md)
 
 ---
 
-## 🧠 O que o sistema faz
+## 🧠 O que é
 
-O **Commentarium** é uma aplicação web front-end de **anotações e cadastro de tarefas** com interface flat, design brutalista e foco em simplicidade. O conceito central é a **experiência direta e sem frescuras**: cards, grids e tipografia bold.
+O **Commentarium** reúne num só lugar o que um estudante ou uma equipe pequena usa no dia a dia: **notas, tarefas, um quadro colaborativo, chat com amigos e um painel que mostra como o dia está andando**.
 
-### Funcionalidades principais
-
-| Funcionalidade | Descrição |
-|---|---|
-| **Navegação por cards** | Homepage com dois cards grandes para acessar Notas e Tarefas |
-| **CRUD de Notas** | Criação, visualização, edição e exclusão de notas em grid de cards |
-| **Editor de notas** | Modal de edição com título, data de criação, texto livre, e botões de salvar/descartar |
-| **Cadastro de Tarefas** | Formulário com título, data, hora, local, descrição e grau de urgência |
-| **Indicador visual de urgência** | Preview colorido que muda conforme o nível selecionado (I a IV) |
-| **Task Board** | Visualização em cards de todas as tarefas cadastradas, com filtros por urgência e busca textual |
-| **Persistência offline** | Dados salvos no navegador — funcionam mesmo sem internet |
-| **Exportação de dados** | Download de notas em formato JSON para backup |
-| **Busca de notas** | Campo de busca que filtra notas em tempo real por título e conteúdo |
-| **Toast de feedback** | Notificações visuais não-intrusivas para confirmar ações do usuário |
+Funciona sem login, com os dados no próprio navegador. Quem entra com o Google ganha sincronização na nuvem, amigos e mensagens.
 
 ---
 
-## 👥 Público-alvo
+## 👥 Para quem
 
-- **Usuários individuais** que preferem ferramentas simples e diretas para organizar notas e tarefas
-- **Entusiastas de design** que apreciam interfaces brutais com tipografia bold e estética monochrome
-- **Profissionais** que precisam de um bloco de notas rápido e offline, sem cadastro ou configuração
-- **Estudantes** que querem uma ferramenta simples para anotações e lembretes
+- **Estudantes** que querem anotar, organizar tarefas de estudo e acompanhar o progresso da semana.
+- **Equipes pequenas** que precisam rabiscar ideias juntas num quadro e conversar ali mesmo.
+- **Quem quer algo simples**: abrir e usar, sem configurar nada.
+
+---
+
+## 📋 O que cada página faz
+
+### Início (`/`)
+- Cubo 3D interativo que reage ao mouse.
+- Atalhos para Notas, Tarefas, Chat e Workspace.
+- Changelog das versões numa barra lateral.
+
+### Notas (`/notes/`)
+- Criar, editar, buscar e excluir notas em cards.
+- Editor em janela com contador de caracteres; `Esc` fecha.
+- Modo remoção para apagar várias notas com cliques.
+- Exportar tudo em JSON.
+
+### Tarefas (`/tasks/`)
+- Adicionar com `Enter`; a data de hoje já vem preenchida.
+- Urgência em quatro níveis (I baixa a IV extra).
+- "Mais detalhes" abre hora, local e descrição.
+- Filtros Todas / Hoje / Próximas / Concluídas, busca e filtro por urgência.
+- Clicar no card conclui ou reabre.
+
+### Hub (`/hub/`)
+- Relógio com as tarefas do dia girando numa órbita, posicionadas pelo horário.
+- Calendário do mês marcando os dias com tarefas.
+- Lista das próximas tarefas (clicar conclui).
+- Anéis de Produtividade, Tempo de Foco, Concluídas e Prioridades (urgência alta ou extra).
+- Painel de atividade: média diária, total do dia, tendência, gráfico da semana e mapa de calor do mês. Setas do teclado mudam o dia.
+
+### Workspace (`/workspace/`)
+- Sala colaborativa com código de 6 caracteres.
+- Blocos de texto e imagem arrastáveis, desenho livre, zoom e pan.
+- Chat dentro da sala.
+
+### Chat (`/chat/`)
+- Conversa direta com amigos em tempo real, com envio de imagens.
+- O mesmo chat aparece como balão flutuante nas outras páginas.
+
+### Em todas as páginas
+- Login com Google, perfil e lista de amigos.
+- 17 temas de cor; o padrão é verde-escuro com âmbar.
+- Funciona no celular.
 
 ---
 
 ## 🎨 Diferenciais
 
-1. **Design brutalista** — Tipografia Bebas Neue, bordas grossas, preto e branco, sem frescuras
-2. **Zero configuração** — Abre no navegador e funciona imediatamente, sem instalação ou cadastro
-3. **Offline-first** — Todos os dados ficam salvos localmente, funcionando sem internet
-4. **Design autoral** — Estilo único com identidade visual marcante
-5. **Leve e rápido** — Sem dependências externas, carregamento instantâneo
+1. **Tudo junto** — notas, tarefas, quadro e chat conversam entre si (as tarefas alimentam o Hub).
+2. **Sem cadastro para começar** — os dados ficam no navegador até a pessoa decidir entrar.
+3. **Identidade própria** — logo cursivo, cubo 3D e paleta verde e âmbar.
 
 ---
 
-## 📋 Funcionalidades por página
+## 🚫 Fora do escopo por enquanto
 
-### Homepage (`index.html`)
-
-- Título "BLOCKS OF NOTE" com subtítulo descritivo
-- Dois cards de navegação: **NOTAS** (com ícone 📝) e **TAREFAS** (com ícone ✅)
-- Animações de entrada escalonadas nos cards
-- Design responsivo: cards empilham em coluna no mobile
-
-### Página de Notas (`paginanot.html`)
-
-- Header com título, contador de notas e botões de ação (NOVA, REMOVER, EXPORTAR)
-- Campo de busca que filtra notas em tempo real por título e conteúdo
-- Grid de cards com título (2 linhas), preview (3 linhas) e data
-- Modo de remoção com bordas vermelhas e animação shake
-- Modal de edição estilo Notion com título, textarea e data
-- Toast de feedback para criar, salvar e excluir notas
-- Exportação para JSON com verificação de notas vazias
-
-### Página de Tarefas (`paginatask.html`)
-
-- Formulário completo: título, data, hora, local, descrição
-- Seletor de urgência com 4 níveis (I a IV) com labels descritivos
-- Indicador visual de urgência com cor dinâmica
-- Legenda lateral com todos os níveis de urgência
-- Validação de campos obrigatórios
-- Toast de feedback ao salvar
-
-### Task Board (`taskboard/taskboard.html`)
-
-- Lista todas as tarefas em formato de cards com barra de urgência colorida
-- Filtro por nível de urgência
-- Busca textual por título/local/descrição
-- Exclusão de tarefas com confirmação
-- Estatísticas: total de tarefas
-
----
-
-## 📐 Fluxos do usuário
-
-### Fluxo: Criar uma nota
-
-```
-Home → clicar NOTAS → clicar NOVA → editar título e conteúdo → SALVAR
-```
-
-### Fluxo: Gerenciar tarefas
-
-```
-Home → clicar TAREFAS → preencher formulário → SALVAR
-→ VER TAREFAS (link no topo) → Task Board → visualizar/filtrar/excluir
-```
-
-### Fluxo: Backup de dados
-
-```
-Página de Notas → botão EXPORTAR → download JSON
-```
-
----
-
-## 🚫 Não-escopo (versão atual)
-
-- ❌ Autenticação / múltiplos usuários
-- ❌ Sincronização em nuvem
-- ❌ Editor markdown / rich text
-- ❌ Categorias ou tags
-- ❌ Modo escuro
-- ❌ Notificações push
-
----
-
-> **Documento gerado em:** 05/06/2026
-> **Propósito:** Definir a visão do produto Commentarium do ponto de vista do usuário e do negócio.
+- Editor com markdown renderizado ou rich text.
+- Tags e categorias.
+- Lembretes e notificações push.
+- App instalável (PWA).
+- Salas do Workspace que sobrevivem a um reinício do servidor.

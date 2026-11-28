@@ -29,10 +29,10 @@ A interface segue um **design brutalista moderno** com tipografia Space Grotesk 
 |--------|------|----------------|
 | **Homepage** | `/` | Hero section, grid de features, links para todas as páginas, login Google, alternador de tema |
 | **Notas** | `/notes/` | CRUD completo de notas, grid de cards, modal editor, busca por título/conteúdo, exportação JSON, modo remoção |
-| **Tarefas** | `/tasks/` | Formulário com título, data, hora, local, descrição, urgência (I a IV), indicador visual colorido, validação |
-| **Task Board** | `/taskboard/` | Quadro kanban com cards coloridos por urgência, filtros, busca textual, exclusão com animação |
+| **Tarefas** | `/tasks/` | Adição rápida, data, hora, local, descrição, urgência (I a IV), filtros, busca, concluir/excluir (`/taskboard/` redireciona para cá) |
+| **Hub** | `/hub/` | Dashboard: relógio com órbita das tarefas do dia, calendário, métricas e painel de atividade, lendo as mesmas tarefas de `/tasks/` |
 | **Workspace** | `/workspace/` | Sala colaborativa com WebSocket: board com blocos de texto/imagem arrastáveis, desenho livre com canvas, chat em tempo real, zoom/pan, grid snap, lightbox de imagens |
-| **Chat** | `/chat/` | Chat local com histórico no localStorage |
+| **Chat** | `/chat/` | Mensagens diretas com amigos via Supabase Realtime |
 
 ### 2.2 Funcionalidades cross-cutting
 
@@ -140,7 +140,7 @@ O workspace é o módulo mais complexo do sistema:
 1. **Servidor** (`server.js`): Servidor HTTP + WebSocket Server (`ws` library)
    - Mantém salas em memória (`Map<roomCode, { clients, doc, blocks, strokes, messages }>`)
    - Cada sala tem: título, blocos (até 500), traços de desenho (até 500), mensagens (até 200)
-   - Salas são removidas quando o último cliente sai
+   - Salas continuam na memória quando o último cliente sai, mas somem se o servidor reiniciar
 
 2. **Cliente** (`workspace/app.js`): Classe `Workspace` com ~1632 linhas
    - **Board**: Canvas HTML5 para desenho livre + overlay de blocos DOM
@@ -250,10 +250,7 @@ Commentarium/
 │   │   ├── index.html
 │   │   ├── app.js
 │   │   └── style.css
-│   ├── taskboard/                # Quadro kanban
-│   │   ├── index.html
-│   │   ├── app.js
-│   │   └── style.css
+│   ├── hub/                      # Dashboard (+ hub/workspace/, inacabado)
 │   ├── workspace/                # Workspace colaborativo
 │   │   ├── index.html            # (219 linhas)
 │   │   ├── app.js                # Classe Workspace (1632 linhas)
@@ -270,16 +267,13 @@ Commentarium/
 │       ├── theme.js              # Alternância light/dark
 │       ├── supabase.js           # Cliente Supabase singleton
 │       ├── auth-supabase.js      # Autenticação via Supabase (461 linhas)
-│       ├── auth.js               # Autenticação Google (Identity Services, legado)
 │       ├── auth.css              # Estilos dos componentes de auth
 │       ├── friends.js            # Gerenciamento de amigos (523 linhas)
 │       ├── profiles-sync.js      # Sincronização de perfil no Supabase
 │       ├── chat-widget.js        # Widget de chat flutuante (353 linhas)
 │       ├── chat-storage-supabase.js  # Mensagens diretas (257 linhas)
-│       ├── notes-storage-supabase.js # Notas com sync Supabase (162 linhas)
-│       ├── notes-storage.js      # Notas apenas localStorage (legado)
-│       ├── tasks-storage-supabase.js # Tarefas com sync Supabase (171 linhas)
-│       └── tasks-storage.js      # Tarefas apenas localStorage (legado)
+│       ├── notes-storage-supabase.js # Notas com sync Supabase
+│       └── tasks-storage-supabase.js # Tarefas com sync Supabase
 ├── supabase/
 │   └── migration.sql             # Schema do banco (183 linhas, 6 tabelas)
 ├── data/

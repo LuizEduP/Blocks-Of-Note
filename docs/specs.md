@@ -1,5 +1,7 @@
 # Especificações Técnicas — Commentarium
 
+> ⚠️ **Documento histórico (junho/2026).** Descreve a versão antiga, só com localStorage e páginas `paginanot.html`/`paginatask.html`/`taskboard/`. Para o estado atual veja [`arquitetura.md`](arquitetura.md) e [`resumo.md`](resumo.md).
+
 > **Versão:** 3.0  
 > **Data:** 05/06/2026  
 > **Propósito:** Documentação completa do estado atual do projeto, arquitetura, design system, modificações realizadas e pendentes.  

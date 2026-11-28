@@ -154,6 +154,14 @@ npm start
 
 Acesse **http://localhost:3000** 🚀
 
+### 6. Testes
+
+```bash
+npm test                          # unitários (Vitest)
+npx playwright install chromium   # só na primeira vez
+npx playwright test               # E2E (sobe o servidor na porta 3000 sozinho)
+```
+
 ---
 
 ## 📁 Estrutura do Projeto
@@ -179,17 +187,14 @@ Commentarium/
 │   │   ├── profiles-sync.js             # Sync de perfil com Supabase
 │   │   ├── chat-widget.js               # Widget de chat flutuante
 │   │   ├── chat-storage-supabase.js     # Mensagens + imagens via Supabase
-│   │   ├── notes-storage-supabase.js    # Notas com sync Supabase
-│   │   ├── notes-storage.js             # CRUD local de notas
-│   │   ├── tasks-storage-supabase.js    # Tarefas com sync Supabase
-│   │   └── tasks-storage.js             # CRUD local de tarefas
+│   │   ├── notes-storage-supabase.js    # Notas: localStorage + sync Supabase
+│   │   └── tasks-storage-supabase.js    # Tarefas: localStorage + sync Supabase
 │   ├── hub/                             # 🆕 Dashboard de produtividade
 │   │   ├── index.html                   # Layout: calendário | relógio+órbita | métricas + painel atividade
 │   │   ├── style.css                    # Estilos do hub (órbita, calendário, doughnuts, heatmap)
 │   │   └── app.js                       # Lógica: relógio, órbita elíptica, calendário, métricas, atividade
 │   ├── notes/                           # Página de notas
-│   ├── tasks/                           # Página de tarefas (unificada com taskboard)
-│   ├── taskboard/                       # Página legada (redireciona para /tasks/)
+│   ├── tasks/                           # Página de tarefas (/taskboard redireciona para cá)
 │   ├── workspace/                       # Workspace colaborativo (board + desenho + chat)
 │   └── chat/                            # Página de chat com sidebar de amigos
 ├── supabase/
@@ -229,6 +234,14 @@ Commentarium/
 ---
 
 ## 📋 Changelog
+
+### 28/11/2026 — Correções
+- Hub passa a mostrar as tarefas reais da página de Tarefas
+- Datas de tarefas no fuso local (antes viravam o dia depois das 21h)
+- Link do Hub em todas as navbars; botão "Workspaces" do Hub abre o Workspace
+- "Mais detalhes" na página de Tarefas voltou a abrir
+- Fonte do changelog corrigida
+- Testes reescritos para as páginas atuais; arquivos legados removidos
 
 ### 14/07/2026 — Dashboard & Nova Paleta
 - Hub Dashboard completo com relógio + órbita elíptica + calendário + métricas + painel de atividade
