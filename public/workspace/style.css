@@ -506,11 +506,24 @@ body { background: var(--color-bg); color: var(--color-text); }
 .ws-chat-time { font: 400 11px/16px var(--font-mono-ui); color: var(--color-text-muted); }
 .ws-chat-text { font: 400 14px/20px var(--font-sans); color: var(--color-text); word-break: break-word; }
 
-/* Cada pessoa escreve com um giz */
-.ws-chat-name.chalk-0 { color: var(--color-brand-secondary); }
-.ws-chat-name.chalk-1 { color: var(--color-success); }
-.ws-chat-name.chalk-2 { color: var(--color-accent); }
-.ws-chat-name.chalk-3 { color: var(--color-text-secondary); }
+/* Cada pessoa escreve com um giz: um ponto na cor dela antes do nome
+   (o nome fica na cor do texto porque algumas paletas têm giz quase branco) */
+.ws-chat-name::before {
+    content: '';
+    align-self: center;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--chalk, var(--color-text-secondary));
+    box-shadow: inset 0 0 0 1px var(--ui-hair-strong);
+    flex-shrink: 0;
+}
+.ws-chat-name { gap: 6px; }
+.ws-chat-time { margin-left: 2px; }
+.ws-chat-name.chalk-0 { --chalk: var(--color-brand-secondary); }
+.ws-chat-name.chalk-1 { --chalk: var(--color-success); }
+.ws-chat-name.chalk-2 { --chalk: var(--color-accent); }
+.ws-chat-name.chalk-3 { --chalk: var(--color-text-secondary); }
 
 .ws-chat-empty { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; text-align: center; }
 .ws-chat-empty-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--ui-raised-2); color: var(--color-text-secondary); }

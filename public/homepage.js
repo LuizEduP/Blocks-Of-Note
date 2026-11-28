@@ -1,13 +1,13 @@
 /* ============================================
-   homepage.js — Landing page / Homepage
-   Animações suaves no scroll, interações e cubo 3D
+   homepage.js — Página inicial
+   Changelog, navbar e o cubo 3D do hero
    Dependências: shared/base.css, Three.js, GSAP
    ============================================ */
 
 'use strict';
 
 document.addEventListener('DOMContentLoaded', () => {
-    // --- Changelog modal toggle ---
+    // --- Changelog ---
     const changelogBar = document.getElementById('changelog-bar');
     const overlay = document.getElementById('changelog-overlay');
     const modal = document.getElementById('changelog-modal');
@@ -16,55 +16,31 @@ document.addEventListener('DOMContentLoaded', () => {
     function openChangelog() {
         overlay.classList.add('open');
         modal.classList.add('open');
+        closeBtn.focus();
     }
     function closeChangelog() {
         overlay.classList.remove('open');
         modal.classList.remove('open');
+        changelogBar.focus();
     }
 
-    if (changelogBar) changelogBar.addEventListener('click', openChangelog);
-    if (closeBtn) closeBtn.addEventListener('click', closeChangelog);
-    if (overlay) overlay.addEventListener('click', closeChangelog);
+    changelogBar.addEventListener('click', openChangelog);
+    closeBtn.addEventListener('click', closeChangelog);
+    overlay.addEventListener('click', closeChangelog);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('open')) closeChangelog();
+    });
 
-    // --- Navbar fade-in on load ---
+    // --- Navbar ---
     const navbar = document.getElementById('navbar');
-    if (navbar) {
-        setTimeout(() => navbar.classList.add('visible'), 100);
-    }
+    if (navbar) setTimeout(() => navbar.classList.add('visible'), 100);
 
-    // --- Hero animation on load ---
-    const hero = document.getElementById('hero');
-    if (hero) {
-        hero.classList.add('hero-animated');
-    }
-
-    // --- Feature cards reveal on scroll ---
-    const cards = document.querySelectorAll('.feature-card');
-    if (cards.length > 0 && 'IntersectionObserver' in window) {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((entry) => {
-                    if (entry.isIntersecting) {
-                        entry.target.classList.add('feature-card-visible');
-                        observer.unobserve(entry.target);
-                    }
-                });
-            },
-            { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
-        );
-
-        cards.forEach((card) => observer.observe(card));
-    } else {
-        // Fallback: mostra todos os cards
-        cards.forEach((card) => card.classList.add('feature-card-visible'));
-    }
-
-    // --- Three.js Hero Cube ---
+    // --- Cubo 3D ---
     initHeroCube();
 });
 
 /* ============================================
-   Three.js Hero Cube — wireframe 3D interativo
+   Cubo 3D — wireframe com células que acendem sob o mouse
    ============================================ */
 
 function initHeroCube() {
@@ -73,76 +49,62 @@ function initHeroCube() {
     const container = document.getElementById('hero-cube');
     if (!container) return;
 
-    // Helper: lê CSS var e retorna THREE.Color
-    function cssVarToColor(varName) {
+    /** Lê uma variável de cor do tema (sempre hex no theme.js) */
+    function themeColor(varName, fallback) {
         const val = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
-        // Remove '#' e converte para hex int
-        const hex = val.replace('#', '');
-        return new THREE.Color(parseInt(hex, 16));
+        return new THREE.Color(/^#[0-9a-f]{6}$/i.test(val) ? val : fallback);
     }
 
-    function getCubeBgColor() {
-        return cssVarToColor('--color-bg');
-    }
-
-    function getCubeEdgeColor() {
-        return cssVarToColor('--color-brand-secondary');
-    }
-
-    const bgColor = cssVarToColor('--color-bg');
-    const edgeColor = cssVarToColor('--color-brand-secondary');
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // --- Three.js setup ---
+    // --- Cena: fundo transparente, a página mostra a cor do tema ---
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(bgColor);
-
-    const w = container.clientWidth;
-    const h = container.clientHeight;
-    const camera = new THREE.PerspectiveCamera(75, w / h, 0.1, 1000);
+    const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
     camera.position.z = 7;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(w, h);
+    renderer.setClearColor(0x000000, 0);
     container.appendChild(renderer.domElement);
+
+    function resize() {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w === 0 || h === 0) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+    }
+    resize();
+    window.addEventListener('resize', resize);
 
     const group = new THREE.Group();
     scene.add(group);
 
-    // 1. Cubo sem face com bordas
+    // 1. Arestas do cubo, na cor de texto discreta do tema
     const size = 5;
-    const boxGeometry = new THREE.BoxGeometry(size, size, size);
-    const edgesGeometry = new THREE.EdgesGeometry(boxGeometry);
-    const edgesMaterial = new THREE.LineBasicMaterial({ color: edgeColor, linewidth: 2 });
-    const wireframeCube = new THREE.LineSegments(edgesGeometry, edgesMaterial);
+    const edgesMaterial = new THREE.LineBasicMaterial({ color: themeColor('--color-text-muted', '#7aaa9b') });
+    const wireframeCube = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(size, size, size)), edgesMaterial);
     group.add(wireframeCube);
 
-    // Reage à troca de tema: fundo e cor das bordas
-    new MutationObserver(() => {
-        scene.background = getCubeBgColor();
-        edgesMaterial.color.set(getCubeEdgeColor());
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-    // 2. Grid de quadradinhos invisíveis (12x12x12)
+    // 2. Grade de células invisíveis (12×12×12) que acendem em âmbar
+    let accent = themeColor('--color-accent', '#f9bc60');
     const cubes = [];
     const resolution = 12;
     const step = size / resolution;
-    const miniCubeGeo = new THREE.BoxGeometry(step * 0.9, step * 0.9, step * 0.9);
+    const cellGeo = new THREE.BoxGeometry(step * 0.9, step * 0.9, step * 0.9);
 
     for (let x = 0; x < resolution; x++) {
         for (let y = 0; y < resolution; y++) {
             for (let z = 0; z < resolution; z++) {
-                const mat = new THREE.MeshBasicMaterial({
-                    color: 0x555555,
+                const mesh = new THREE.Mesh(cellGeo, new THREE.MeshBasicMaterial({
+                    color: accent,
                     transparent: true,
                     opacity: 0,
                     depthWrite: false,
-                    depthTest: false
-                });
-                const mesh = new THREE.Mesh(miniCubeGeo, mat);
-                mesh.visible = false; // invisível até ser hoverado
-
+                    depthTest: false,
+                }));
+                mesh.visible = false;
                 mesh.position.set(
                     x * step - size / 2 + step / 2,
                     y * step - size / 2 + step / 2,
@@ -154,17 +116,22 @@ function initHeroCube() {
         }
     }
 
-    // 3. Sistema de Interação (raycaster relativo ao canvas do container)
+    // O tema muda as variáveis inline do <html>: acompanha as duas cores
+    new MutationObserver(() => {
+        edgesMaterial.color.copy(themeColor('--color-text-muted', '#7aaa9b'));
+        accent = themeColor('--color-accent', '#f9bc60');
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] });
+
+    // 3. Interação: a célula sob o mouse acende e apaga devagar, deixando um rastro
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
     let lastHovered = null;
 
-    function unhoverMesh(mesh) {
-        gsap.to(mesh.material.color, { r: 0.8, g: 0.8, b: 0.8, duration: 0.2 });
+    function fadeOut(mesh) {
         gsap.to(mesh.material, {
             opacity: 0,
             duration: 1.5,
-            onComplete: () => { mesh.visible = false; }
+            onComplete: () => { mesh.visible = false; },
         });
     }
 
@@ -174,52 +141,36 @@ function initHeroCube() {
         mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
         raycaster.setFromCamera(mouse, camera);
-        const intersects = raycaster.intersectObjects(cubes);
+        const hit = raycaster.intersectObjects(cubes)[0];
 
-        if (intersects.length > 0) {
-            const currentHover = intersects[0].object;
-
-            if (lastHovered && lastHovered !== currentHover) {
-                unhoverMesh(lastHovered);
-            }
-
-            gsap.killTweensOf(currentHover.material);
-            gsap.killTweensOf(currentHover.material.color);
-
-            currentHover.visible = true;
-            currentHover.material.color.setRGB(0.33, 0.33, 0.33);
-            currentHover.material.opacity = 1;
-
-            lastHovered = currentHover;
-        } else if (lastHovered) {
-            unhoverMesh(lastHovered);
-            lastHovered = null;
+        if (!hit) {
+            if (lastHovered) { fadeOut(lastHovered); lastHovered = null; }
+            return;
         }
+        const current = hit.object;
+        if (lastHovered && lastHovered !== current) fadeOut(lastHovered);
+
+        gsap.killTweensOf(current.material);
+        current.visible = true;
+        current.material.color.copy(accent);
+        current.material.opacity = 0.85;
+        lastHovered = current;
     });
 
-    renderer.domElement.addEventListener('mouseleave', () => {
-        if (lastHovered) {
-            unhoverMesh(lastHovered);
-            lastHovered = null;
-        }
-    });
-
-    // 3.5 Mensagem do cubo — aparece após 5s de hover
+    // Mensagem de versão: aparece depois de 5 s com o mouse no cubo
     const cubeMsg = document.getElementById('cube-message');
     let cubeHoverTimer = null;
 
     renderer.domElement.addEventListener('mouseenter', () => {
-        cubeHoverTimer = setTimeout(() => {
-            if (cubeMsg) cubeMsg.classList.add('visible');
-        }, 5000);
+        cubeHoverTimer = setTimeout(() => cubeMsg && cubeMsg.classList.add('visible'), 5000);
     });
-
     renderer.domElement.addEventListener('mouseleave', () => {
         clearTimeout(cubeHoverTimer);
         if (cubeMsg) cubeMsg.classList.remove('visible');
+        if (lastHovered) { fadeOut(lastHovered); lastHovered = null; }
     });
 
-    // 4. Loop de animação
+    // 4. Rotação lenta (parada para quem pede menos movimento)
     function animate() {
         requestAnimationFrame(animate);
         if (!prefersReducedMotion) {
@@ -229,14 +180,4 @@ function initHeroCube() {
         renderer.render(scene, camera);
     }
     animate();
-
-    // 5. Resize handler — redimensiona baseado no container
-    window.addEventListener('resize', () => {
-        const newW = container.clientWidth;
-        const newH = container.clientHeight;
-        if (newW === 0 || newH === 0) return;
-        camera.aspect = newW / newH;
-        camera.updateProjectionMatrix();
-        renderer.setSize(newW, newH);
-    });
 }

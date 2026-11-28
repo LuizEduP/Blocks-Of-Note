@@ -521,8 +521,9 @@ h1, h2, h3, h4 {
     user-select: none;
 }
 
+/* Um passo acima do fundo do tema; --color-surface é claro e apagava o texto */
 .btn:hover {
-    background: var(--color-surface);
+    background: color-mix(in srgb, var(--color-text) 8%, var(--color-bg));
     border-color: var(--color-border-strong);
 }
 
@@ -530,15 +531,16 @@ h1, h2, h3, h4 {
     transform: scale(0.98);
 }
 
+/* Preenchido com a cor do texto: contraste garantido em qualquer tema */
 .btn-primary {
-    background: var(--color-brand-dark);
-    border-color: var(--color-brand-dark);
-    color: white;
+    background: var(--color-text);
+    border-color: transparent;
+    color: var(--color-bg);
 }
 
 .btn-primary:hover {
-    background: var(--color-accent-hover);
-    border-color: var(--color-accent-hover);
+    background: color-mix(in srgb, var(--color-text) 88%, var(--color-bg));
+    border-color: transparent;
 }
 
 .btn-danger {
@@ -570,8 +572,8 @@ h1, h2, h3, h4 {
 }
 
 .input:focus {
-    border-color: var(--color-accent);
-    box-shadow: 0 0 0 3px rgba(0, 99, 165, 0.1);
+    border-color: var(--color-text-secondary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent);
 }
 
 .input::placeholder {

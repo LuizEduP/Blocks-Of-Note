@@ -189,15 +189,15 @@ const ChatWidget = (() => {
             </div>
             <div class="chat-widget-messages" id="chat-widget-messages">
                 <div class="chat-widget-empty">
-                    <div class="chat-widget-empty-icon">💬</div>
+                    <div class="chat-widget-empty-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></div>
                     <div class="chat-widget-empty-text">Nenhuma mensagem ainda</div>
                 </div>
             </div>
             <div class="chat-widget-input-wrap">
                 <input type="file" id="chat-widget-image-input" accept="image/*" hidden>
-                <button id="chat-widget-attach" class="chat-widget-attach" title="Enviar imagem">📎</button>
+                <button id="chat-widget-attach" class="chat-widget-attach" title="Enviar imagem" aria-label="Enviar imagem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
                 <input type="text" id="chat-widget-input" class="chat-widget-input"
-                       placeholder="Digite sua mensagem..." maxlength="2000">
+                       placeholder="Mensagem" maxlength="2000">
                 <button id="chat-widget-send" class="chat-widget-send" aria-label="Enviar">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                          stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -226,9 +226,9 @@ const ChatWidget = (() => {
             const container = document.getElementById('chat-widget-messages');
             if (container) {
                 container.innerHTML = `<div class="chat-widget-empty">
-                    <div class="chat-widget-empty-icon">💬</div>
+                    <div class="chat-widget-empty-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></div>
                     <div class="chat-widget-empty-text">Selecione um amigo</div>
-                    <div class="chat-widget-empty-desc">Abra seu perfil e clique em 💬 ao lado de um amigo</div>
+                    <div class="chat-widget-empty-desc">Abra seu perfil e clique no balão ao lado de um amigo</div>
                 </div>`;
             }
         });
@@ -257,7 +257,7 @@ const ChatWidget = (() => {
         input.focus();
 
         if (!_currentFriend || !_currentFriend.id) {
-            Toast.show('Clique em 💬 ao lado de um amigo no painel de perfil para conversar', { type: 'info', duration: 3000 });
+            Toast.show('Clique no balão ao lado de um amigo, no painel do perfil, para conversar', { type: 'info', duration: 3000 });
             return;
         }
 
@@ -278,8 +278,8 @@ const ChatWidget = (() => {
 
         if (_messages.length === 0) {
             container.innerHTML = _currentFriend
-                ? `<div class="chat-widget-empty"><div class="chat-widget-empty-icon">💬</div><div class="chat-widget-empty-text">Nenhuma mensagem ainda</div></div>`
-                : `<div class="chat-widget-empty"><div class="chat-widget-empty-icon">💬</div><div class="chat-widget-empty-text">Selecione um amigo</div><div class="chat-widget-empty-desc">Abra seu perfil e clique em 💬 ao lado de um amigo</div></div>`;
+                ? `<div class="chat-widget-empty"><div class="chat-widget-empty-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></div><div class="chat-widget-empty-text">Nenhuma mensagem ainda</div></div>`
+                : `<div class="chat-widget-empty"><div class="chat-widget-empty-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></div><div class="chat-widget-empty-text">Selecione um amigo</div><div class="chat-widget-empty-desc">Abra seu perfil e clique no balão ao lado de um amigo</div></div>`;
             return;
         }
 

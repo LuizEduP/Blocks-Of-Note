@@ -98,20 +98,32 @@ const ChatPage = (() => {
     // UI — Friends Sidebar
     // ==========================================
 
+    /** Cada amigo tem sempre a mesma cor de giz no avatar (mesma regra do Workspace) */
+    function chalkClass(key) {
+        let hash = 0;
+        for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0;
+        return 'chalk-' + (Math.abs(hash) % 4);
+    }
+
     function renderFriendsList() {
         const list = document.getElementById('chat-friends-list');
         if (!list) return;
         const friends = Friends.getFriends?.() || [];
+        const count = document.getElementById('chat-friends-count');
+        if (count) count.textContent = friends.length ? String(friends.length) : '';
 
         if (friends.length === 0) {
-            list.innerHTML = '<div class="chat-friends-empty">Nenhum amigo ainda.<br>Adicione amigos no perfil.</div>';
+            list.innerHTML = `<div class="chat-friends-empty">
+                <p class="chat-friends-empty-title">Nenhum amigo ainda</p>
+                <p class="chat-friends-empty-desc">Entre com o Google e adicione amigos pelo menu do seu perfil, no canto superior direito</p>
+            </div>`;
             return;
         }
 
         list.innerHTML = friends.map(f => `
             <button class="chat-friend-item ${_currentFriend && _currentFriend.id === f.id ? 'active' : ''}"
-                    data-id="${escHtml(f.id)}" data-name="${escHtml(f.name)}">
-                <div class="chat-friend-avatar">${escHtml(f.name.charAt(0).toUpperCase())}</div>
+                    role="listitem" data-id="${escHtml(f.id)}" data-name="${escHtml(f.name)}">
+                <span class="chat-avatar ${chalkClass(String(f.id))}" aria-hidden="true">${escHtml(f.name.charAt(0).toUpperCase())}</span>
                 <div class="chat-friend-info">
                     <span class="chat-friend-name">${escHtml(f.name)}</span>
                     <span class="chat-friend-email">${escHtml(f.email || '')}</span>
@@ -127,11 +139,15 @@ const ChatPage = (() => {
     async function selectFriend(id, name) {
         _currentFriend = { id, name };
         _messages = [];
+        // No celular a lista some e a conversa ocupa a tela
+        document.getElementById('chat-layout').classList.add('is-chatting');
         document.getElementById('chat-main-empty').style.display = 'none';
         document.getElementById('chat-main-active').style.display = 'flex';
         document.getElementById('chat-main-friend-name').textContent = name;
-        document.getElementById('chat-main-messages').innerHTML =
-            '<div style="text-align:center;padding:20px;color:var(--color-text-muted)">Carregando...</div>';
+        const avatar = document.getElementById('chat-main-avatar');
+        avatar.className = 'chat-avatar ' + chalkClass(String(id));
+        avatar.textContent = (name || '?').charAt(0).toUpperCase();
+        document.getElementById('chat-main-messages').innerHTML = '<div class="chat-loading">Carregando mensagens</div>';
 
         renderFriendsList();
         await loadMessages(id);
@@ -143,6 +159,7 @@ const ChatPage = (() => {
     function goBack() {
         _currentFriend = null;
         _messages = [];
+        document.getElementById('chat-layout').classList.remove('is-chatting');
         document.getElementById('chat-main-empty').style.display = 'flex';
         document.getElementById('chat-main-active').style.display = 'none';
         renderFriendsList();
@@ -159,10 +176,7 @@ const ChatPage = (() => {
         const userId = ChatStorage.getUserId();
 
         if (_messages.length === 0) {
-            container.innerHTML = `<div class="chat-widget-empty">
-                <div class="chat-widget-empty-icon">💬</div>
-                <div class="chat-widget-empty-text">Nenhuma mensagem ainda</div>
-            </div>`;
+            container.innerHTML = '<div class="chat-thread-empty">Nenhuma mensagem ainda. Diga oi</div>';
             return;
         }
 
@@ -212,10 +226,11 @@ const ChatPage = (() => {
         } catch (e) { return '--:--'; }
     }
 
+    // Também escapa aspas: nomes e ids vão para atributos data-*
     function escHtml(text) {
         const div = document.createElement('div');
         div.textContent = text || '';
-        return div.innerHTML;
+        return div.innerHTML.replace(/"/g, '&quot;');
     }
 
     // ==========================================

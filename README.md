@@ -237,6 +237,11 @@ Commentarium/
 
 ## 📋 Changelog
 
+### 28/11/2026 — Chat e página inicial repaginados
+- Página inicial: o nome numa linha só, frase que diz o que o produto faz, sumário numerado no lugar dos cards (que ficavam invisíveis até o JS revelar), cubo com fundo transparente e células que acendem em âmbar
+- Chat: avatar com a cor de giz de cada amigo, bolhas discretas, ícones no lugar de 💬 e 📎; no celular a lista de amigos não cobre mais a conversa
+- `.btn` do `base.css`: hover legível e botão principal com contraste em qualquer tema
+
 ### 28/11/2026 — Notas e Tarefas repaginadas
 - Notas: fichas sem tremor no modo remoção (borda e ícone de lixeira), editor que abre a partir da ficha clicada, contador de caracteres funcionando, busca vazia com mensagem própria
 - Tarefas: filtros numa lateral com contagem, urgência como barras de sinal I a IV (alta em coral, extra em âmbar), detalhes que abrem dentro do campo de nova tarefa, tarefas atrasadas marcadas, mais urgentes no topo

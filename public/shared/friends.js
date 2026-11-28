@@ -377,7 +377,7 @@ const Friends = (() => {
                         <span class="profile-friend-meta">${escapeHtml(f.email || 'Amigo')}</span>
                     </div>
                     <div class="profile-friend-actions">
-                        <button class="profile-friend-chat" data-name="${escapeHtml(f.name)}" aria-label="Conversar com ${escapeHtml(f.name)}" title="Conversar">💬</button>
+                        <button class="profile-friend-chat" data-name="${escapeHtml(f.name)}" aria-label="Conversar com ${escapeHtml(f.name)}" title="Conversar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></button>
                         <button class="profile-friend-remove" data-id="${escapeHtml(f.id)}" aria-label="Remover amigo" title="Remover">✕</button>
                     </div>
                 </div>

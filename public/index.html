@@ -3,26 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Commentarium — Anotações Inteligentes</title>
-    <meta name="description" content="Aplicativo de anotações com workspace colaborativo, task board e notas inteligentes.">
+    <title>Commentarium — Caderno de estudos</title>
+    <meta name="description" content="Notas, tarefas com urgência, o seu dia num relógio e uma lousa para estudar junto em tempo real.">
 
     <!-- Open Graph -->
     <meta property="og:title" content="Commentarium">
-    <meta property="og:description" content="Anotações inteligentes com workspace colaborativo">
+    <meta property="og:description" content="Notas, tarefas, o seu dia num relógio e uma lousa para estudar junto">
     <meta property="og:type" content="website">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
     <!-- Styles -->
     <link rel="stylesheet" href="shared/base.css">
     <link rel="stylesheet" href="shared/toast.css">
     <link rel="stylesheet" href="shared/auth.css">
+    <link rel="stylesheet" href="shared/ui.css">
     <link rel="stylesheet" href="style.css">
 
-    <!-- Three.js + GSAP (hero 3D cube) -->
+    <!-- Three.js + GSAP (cubo do hero) -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
 
@@ -47,18 +48,27 @@
 </head>
 <body>
     <div class="page-wrap">
-    <!-- CHANGELOG SIDEBAR -->
-    <div class="changelog-bar font-changelog" id="changelog-bar">Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@</div>
+    <!-- CHANGELOG: barra lateral -->
+    <button class="changelog-bar font-changelog" id="changelog-bar" aria-label="Abrir o changelog" aria-haspopup="dialog">Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@nG3 lOg$ - Ch@</button>
 
-    <!-- CHANGELOG MODAL -->
+    <!-- CHANGELOG: janela -->
     <div class="changelog-overlay" id="changelog-overlay"></div>
-    <div class="changelog-modal" id="changelog-modal">
+    <div class="changelog-modal" id="changelog-modal" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
         <div class="changelog-modal-header">
-            <h2>Ch@nG3 lOg$</h2>
-            <button class="changelog-modal-close" id="changelog-close">&times;</button>
+            <h2 id="changelog-title" class="font-changelog">Ch@nG3 lOg$</h2>
+            <button class="changelog-modal-close ui-btn ui-btn--ghost ui-icon-btn" id="changelog-close" aria-label="Fechar changelog">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
         </div>
         <div class="changelog-modal-body">
-            <p class="changelog-date">14/07/2026</p>
+            <p class="changelog-date ui-mono">28/11/2026</p>
+            <ul>
+                <li>Hub com mostrador do dia em SVG: órbita de 24 h, arco do tempo que passou e a próxima tarefa em âmbar</li>
+                <li>Workspace virou uma lousa: grade de pontos, giz em quatro cores, chat ao lado e presença ao vivo</li>
+                <li>Notas, Tarefas, Chat e esta página no mesmo visual, sem emojis e sem caixa alta</li>
+                <li>Correções: o Hub passou a ler as tarefas reais e as datas usam o fuso local (antes viravam o dia depois das 21h)</li>
+            </ul>
+            <p class="changelog-date ui-mono">14/07/2026</p>
             <ul>
                 <li>Hub Dashboard completo: relógio digital com segundos + órbita elíptica inclinada (estilo anéis de Saturno) com pílulas de tarefas</li>
                 <li>Calendário mensal compacto com destaque pílula no dia atual e indicadores de tarefas</li>
@@ -71,7 +81,7 @@
                 <li>Correção: redirect /hub → /hub/ para evitar 404 nos recursos CSS/JS</li>
                 <li>Texto em botões e avatares âmbar ajustado para contraste (#001e1d)</li>
             </ul>
-            <p class="changelog-date">07/07/2026</p>
+            <p class="changelog-date ui-mono">07/07/2026</p>
             <ul>
                 <li>Cubo 3D interativo (Three.js) no hero — wireframe com grid de cubinhos que reagem ao mouse</li>
                 <li>Efeito hover: cubinhos aparecem em cinza escuro e somem com fade-out via GSAP</li>
@@ -97,7 +107,7 @@
                     <span class="navbar-icon font-journalistic">m</span>
                 </a>
                 <div class="navbar-links">
-                    <a href="/" class="nav-link active">Início</a>
+                    <a href="/" class="nav-link active" aria-current="page">Início</a>
                     <a href="notes/" class="nav-link">Notas</a>
                     <a href="tasks/" class="nav-link">Tarefas</a>
                     <a href="workspace/" class="nav-link">Workspace</a>
@@ -111,34 +121,27 @@
         </div>
     </nav>
 
-
-    <!-- HERO SECTION -->
+    <!-- HERO -->
+    <main>
     <section class="hero" id="hero">
         <div class="hero-content">
-            <div class="hero-badge">Open Source</div>
-            <h1 class="hero-title">Commen
-                tariu<span class="font-journalistic">m</span></h1>
-            <p class="hero-subtitle">O acervo central da sua equipe. Escreva notas de forma independente em um workspace desenhado para que o conhecimento não se perca, transformando documentação isolada em um repositório compartilhado.</p>
+            <h1 class="hero-title">Commentariu<span class="font-journalistic">m</span></h1>
+            <p class="hero-lead">Um caderno para estudar: notas, tarefas, o seu dia num relógio e uma lousa para pensar junto.</p>
+            <p class="hero-subtitle">Abre direto no navegador, sem cadastro. Entre com o Google para sincronizar e conversar com amigos.</p>
             <div class="hero-actions">
-                <a href="notes/" class="hero-btn hero-btn-primary">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 5v14M5 12h14"/>
-                    </svg>
-                    Criar Nota
+                <a href="notes/" class="ui-btn ui-btn--primary ui-btn--lg">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                    Criar nota
                 </a>
-                <a href="workspace/" class="hero-btn hero-btn-secondary">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                    </svg>
-                    Workspace Colaborativo
+                <a href="workspace/" class="ui-btn ui-btn--lg">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 15c2-4 4-4 5 0s3 4 5 0"/></svg>
+                    Abrir a lousa
                 </a>
             </div>
         </div>
 
-        <div class="hero-cube" id="hero-cube">
+        <!-- O cubo: passe o mouse para acender as células -->
+        <div class="hero-cube" id="hero-cube" aria-hidden="true">
             <div class="cube-message" id="cube-message">
                 <span>Version: 1.0000.0</span>
                 <span class="cube-message-sep">•</span>
@@ -147,92 +150,94 @@
                 <span>Made in Brazil</span>
             </div>
         </div>
-
     </section>
 
-    <!-- FEATURES GRID -->
-    <section class="features" id="features">
-        <div class="features-header">
-            <h2 class="features-title">Tudo que você precisa</h2>
-            <p class="features-subtitle">Ferramentas integradas para produtividade e colaboração.</p>
-        </div>
+    <!-- SUMÁRIO -->
+    <section class="index" id="features" aria-labelledby="index-title">
+        <header class="index-head">
+            <h2 id="index-title" class="index-title">Sumário</h2>
+            <p class="index-sub">As páginas dividem os mesmos dados: a tarefa que você cria aparece no Hub na hora</p>
+        </header>
 
-        <div class="features-grid">
-            <!-- Notas -->
-            <a href="notes/" class="feature-card">
-                <div class="feature-icon">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-                    </svg>
-                </div>
-                <h3 class="feature-card-title">Notas</h3>
-                <p class="feature-card-desc">Crie, edite e organize suas anotações com editor de texto completo.</p>
-            </a>
-
-            <!-- Tarefas -->
-            <a href="tasks/" class="feature-card">
-                <div class="feature-icon">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-                    </svg>
-                </div>
-                <h3 class="feature-card-title">Tarefas</h3>
-                <p class="feature-card-desc">Gerencie tarefas com urgencia, datas e organizacao completa.</p>
-            </a>
-
-            <!-- Chat -->
-            <a href="chat/" class="feature-card">
-                <div class="feature-icon">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                    </svg>
-                </div>
-                <h3 class="feature-card-title">Chat</h3>
-                <p class="feature-card-desc">Converse em tempo real com amigos via chat flutuante integrado.</p>
-            </a>
-
-            <!-- Workspace Colaborativo -->
-            <a href="workspace/" class="feature-card">
-                <div class="feature-icon">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                    </svg>
-                </div>
-                <h3 class="feature-card-title">Workspace</h3>
-                <p class="feature-card-desc">Documento colaborativo em tempo real com desenho e chat.</p>
-            </a>
-
-            <!-- Open Source -->
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                    </svg>
-                </div>
-                <h3 class="feature-card-title">Open Source</h3>
-                <p class="feature-card-desc">Codigo aberto no GitHub. Contribuicoes sao bem-vindas!</p>
-            </div>
-        </div>
+        <ol class="index-list">
+            <li>
+                <a href="notes/" class="index-item">
+                    <span class="index-num ui-mono">01</span>
+                    <span class="index-text">
+                        <span class="index-name">Notas</span>
+                        <span class="index-desc">Fichas com busca, editor em folha e exportação em JSON</span>
+                    </span>
+                    <svg class="ui-icon index-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </a>
+            </li>
+            <li>
+                <a href="tasks/" class="index-item">
+                    <span class="index-num ui-mono">02</span>
+                    <span class="index-text">
+                        <span class="index-name">Tarefas</span>
+                        <span class="index-desc">Urgência de I a IV, data, hora e local, com o que está atrasado em destaque</span>
+                    </span>
+                    <svg class="ui-icon index-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </a>
+            </li>
+            <li>
+                <a href="hub/" class="index-item">
+                    <span class="index-num ui-mono">03</span>
+                    <span class="index-text">
+                        <span class="index-name">Hub</span>
+                        <span class="index-desc">O dia num relógio de 24 h, o calendário do mês e a atividade da semana</span>
+                    </span>
+                    <svg class="ui-icon index-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </a>
+            </li>
+            <li>
+                <a href="workspace/" class="index-item">
+                    <span class="index-num ui-mono">04</span>
+                    <span class="index-text">
+                        <span class="index-name">Workspace</span>
+                        <span class="index-desc">Uma lousa compartilhada por código, com giz, blocos de texto, imagens e chat</span>
+                    </span>
+                    <svg class="ui-icon index-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </a>
+            </li>
+            <li>
+                <a href="chat/" class="index-item">
+                    <span class="index-num ui-mono">05</span>
+                    <span class="index-text">
+                        <span class="index-name">Chat</span>
+                        <span class="index-desc">Conversas com amigos em tempo real, com envio de imagens</span>
+                    </span>
+                    <svg class="ui-icon index-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </a>
+            </li>
+            <li>
+                <a href="https://github.com/LuizEduP/Commentarium" target="_blank" rel="noopener noreferrer" class="index-item">
+                    <span class="index-num ui-mono">06</span>
+                    <span class="index-text">
+                        <span class="index-name">Código aberto</span>
+                        <span class="index-desc">O projeto inteiro no GitHub, com licença MIT</span>
+                    </span>
+                    <svg class="ui-icon index-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+                </a>
+            </li>
+        </ol>
     </section>
+    </main>
 
     <!-- FOOTER -->
     <footer class="footer">
         <div class="footer-inner">
             <div class="footer-left">
                 <a href="/" class="footer-logo">Commentarium</a>
-                <span class="footer-sep">•</span>
-                <span class="footer-version">v1.0</span>
-                <span class="footer-sep">•</span>
+                <span class="footer-version ui-mono">v1.0</span>
                 <a href="https://github.com/LuizEduP/Commentarium" target="_blank" rel="noopener noreferrer" class="footer-link">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
                     </svg>
                     GitHub
                 </a>
             </div>
-            <div class="footer-right">
-                <span>Feito com dedicação.</span>
-            </div>
+            <div class="footer-right">Feito no Brasil, com dedicação</div>
         </div>
     </footer>
 
@@ -242,7 +247,6 @@
             Auth.renderButton('navbar-auth');
             Friends.init();
             ChatWidget.init();
-            // Inicia sync automático para notas e tarefas
             Theme.init();
             if (typeof NotesStorage?.init === 'function') NotesStorage.init();
             if (typeof TasksStorage?.init === 'function') TasksStorage.init();
