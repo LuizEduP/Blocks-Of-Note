@@ -1,7 +1,6 @@
 /* ============================================
    notes-storage-supabase.js — Notes via Supabase
    Fallback para localStorage quando offline
-   API compatível com notes-storage.js
    ============================================ */
 
 const NotesStorage = (() => {

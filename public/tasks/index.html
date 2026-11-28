@@ -25,6 +25,7 @@
                     <a href="../notes/" class="nav-link">Notas</a>
                     <a href="../tasks/" class="nav-link active">Tarefas</a>
                     <a href="../workspace/" class="nav-link">Workspace</a>
+                    <a href="../hub/" class="nav-link">Hub</a>
                 </div>
             </div>
             <div class="navbar-right">
@@ -79,6 +80,11 @@
                 <button id="tk-quick-btn" class="btn btn-primary" title="Adicionar tarefa">+</button>
             </div>
 
+            <!-- Fica fora do #tk-expanded: dentro dele o link sumia junto com o painel e nunca podia ser clicado -->
+            <div class="tk-expanded-actions">
+                <span id="tk-details-toggle" class="tk-toggle-link">👇 Mais detalhes</span>
+            </div>
+
             <!-- EXPANDED FORM (details) -->
             <div class="tk-expanded" id="tk-expanded" style="display:none">
                 <div class="tk-expanded-row">
@@ -94,9 +100,6 @@
                 <div class="tk-field">
                     <label class="tk-label">📝 Descrição</label>
                     <textarea id="tk-desc" class="input tk-desc-input" placeholder="Adicione detalhes..." maxlength="1000" rows="2"></textarea>
-                </div>
-                <div class="tk-expanded-actions">
-                    <span id="tk-details-toggle" class="tk-toggle-link">👇 Mais detalhes</span>
                 </div>
             </div>
 

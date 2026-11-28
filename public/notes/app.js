@@ -1,7 +1,7 @@
 // ============================================
 // notes/app.js — Notes Application
 // Grid de cards com editor modal
-// Data Layer: shared/notes-storage.js
+// Data Layer: shared/notes-storage-supabase.js
 // ============================================
 
 const NotesApp = (() => {

@@ -1,7 +1,7 @@
 /* ============================================
    tasks/app.js — Gerenciador de Tarefas
    Criação rápida, filtros, conclusão e exclusão
-   Data Layer: shared/tasks-storage.js
+   Data Layer: shared/tasks-storage-supabase.js
    ============================================ */
 
 const TaskApp = (() => {
@@ -44,10 +44,10 @@ const TaskApp = (() => {
 
         // Tab filter
         if (currentFilter === 'today') {
-            const today = new Date().toISOString().split('T')[0];
+            const today = Utils.toDateKey(new Date());
             tasks = tasks.filter(t => t.date === today);
         } else if (currentFilter === 'upcoming') {
-            const today = new Date().toISOString().split('T')[0];
+            const today = Utils.toDateKey(new Date());
             tasks = tasks.filter(t => t.date && t.date >= today && !t.done);
         } else if (currentFilter === 'done') {
             tasks = tasks.filter(t => t.done);
@@ -223,7 +223,7 @@ const TaskApp = (() => {
         elements.quickInput.focus();
 
         // Reset date to today for convenience
-        const today = new Date().toISOString().split('T')[0];
+        const today = Utils.toDateKey(new Date());
         elements.date.value = today;
 
         // Reset expanded fields if they were shown
@@ -340,7 +340,7 @@ const TaskApp = (() => {
 
     function init() {
         // Set today's date as default for date picker
-        const today = new Date().toISOString().split('T')[0];
+        const today = Utils.toDateKey(new Date());
         elements.date.value = today;
 
         bindEvents();

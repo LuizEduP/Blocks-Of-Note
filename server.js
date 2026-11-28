@@ -25,6 +25,7 @@ const MIME_TYPES = {
     '.svg': 'image/svg+xml',
     '.ico': 'image/x-icon',
     '.webp': 'image/webp',
+    '.ttf': 'font/ttf',
 };
 
 const DATA_DIR = path.join(__dirname, 'data');

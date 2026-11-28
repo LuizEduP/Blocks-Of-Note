@@ -7,7 +7,7 @@ export default defineConfig({
         include: ['tests/**/*.test.js'],
         coverage: {
             provider: 'v8',
-            include: ['shared/storage.js'],
+            include: ['public/shared/**/*.js'],
         },
     },
 });

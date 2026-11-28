@@ -47,9 +47,22 @@ const Utils = (() => {
         return d.toLocaleDateString('pt-BR');
     }
 
+    /**
+     * Data local no formato YYYY-MM-DD (o mesmo do <input type="date">).
+     * toISOString() usa UTC: no Brasil, depois das 21h ele já devolve o dia seguinte.
+     * @param {Date} date
+     * @returns {string}
+     */
+    function toDateKey(date) {
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${date.getFullYear()}-${m}-${d}`;
+    }
+
     return {
         escapeHtml,
         formatDate,
         formatRelativeDate,
+        toDateKey,
     };
 })();

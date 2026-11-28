@@ -29,29 +29,22 @@ Object.defineProperty(global, 'localStorage', { value: localStorageMock });
 // Mock Toast
 global.Toast = { show: vi.fn() };
 
+// Sem usuário logado: o NotesStorage trabalha só com o localStorage
+global.Auth = { getUser: () => null };
+global.SupabaseClient = { isAvailable: () => false, getClient: () => null };
+
 // Mock console to avoid noise
 vi.spyOn(console, 'error').mockImplementation(() => {});
 
-// Load shared modules in dependency order
-const storageCode = fs.readFileSync(
-    path.resolve(__dirname, '../shared/storage.js'), 'utf-8'
-);
-// Replace const with globalThis assignment to ensure global scope in strict mode
-const patchedStorageCode = storageCode.replace(
-    'const Storage =',
-    'globalThis.Storage ='
-);
-eval(patchedStorageCode);
+// Carrega um módulo IIFE do front como global
+function loadModule(file, globalName) {
+    const code = fs.readFileSync(path.resolve(__dirname, '../public/shared', file), 'utf-8');
+    eval(code.replace(`const ${globalName} =`, `globalThis.${globalName} =`));
+}
 
-const notesStorageCode = fs.readFileSync(
-    path.resolve(__dirname, '../shared/notes-storage.js'), 'utf-8'
-);
-// Same fix for NotesStorage
-const patchedNotesCode = notesStorageCode.replace(
-    'const NotesStorage =',
-    'globalThis.NotesStorage ='
-);
-eval(patchedNotesCode);
+// O mesmo módulo que as páginas carregam
+loadModule('storage.js', 'Storage');
+loadModule('notes-storage-supabase.js', 'NotesStorage');
 
 const STORAGE_KEY = 'my_3d_notes';
 

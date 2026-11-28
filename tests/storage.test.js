@@ -37,7 +37,7 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const storageCode = fs.readFileSync(
-    path.resolve(__dirname, '../shared/storage.js'),
+    path.resolve(__dirname, '../public/shared/storage.js'),
     'utf-8'
 );
 // Replace const with globalThis assignment to ensure global scope in strict mode

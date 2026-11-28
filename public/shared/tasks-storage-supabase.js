@@ -1,7 +1,6 @@
 /* ============================================
    tasks-storage-supabase.js — Tasks via Supabase
    Fallback para localStorage quando offline
-   API compatível com tasks-storage.js
    ============================================ */
 
 const TasksStorage = (() => {
@@ -133,6 +132,8 @@ const TasksStorage = (() => {
                     updatedAt: t.updated_at,
                 }));
                 saveTasks(mapped);
+                // Avisa páginas já renderizadas (ex.: Hub) que os dados mudaram
+                window.dispatchEvent(new Event('tasks-synced'));
             }
         } catch (e) {
             console.warn('Sync from server failed:', e);

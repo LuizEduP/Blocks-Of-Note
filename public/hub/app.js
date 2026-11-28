@@ -49,9 +49,17 @@ class Dashboard {
     }
 
     _loadData() {
-        try {
-            this.tasks = JSON.parse(localStorage.getItem('commentarium_tasks') || '[]');
-        } catch { this.tasks = []; }
+        this.tasks = TasksStorage.getTasks();
+    }
+
+    _tasksOn(dateKey) {
+        return this.tasks.filter(t => t.date === dateKey);
+    }
+
+    _setDone(id, done) {
+        TasksStorage.updateTask(id, { done });
+        this._loadData();
+        this._refreshAll();
     }
 
     _refreshAll() {
@@ -91,18 +99,13 @@ class Dashboard {
         existing.forEach(p => p.remove());
 
         const now = new Date();
-        const todayStr = now.toISOString().slice(0, 10);
         const nowMs = now.getHours() * 60 + now.getMinutes();
 
-        const todayTasks = this.tasks.filter(t => {
-            if (t.done) return false;
-            const due = t.due_date || t.dueDate;
-            return due && due.slice(0, 10) === todayStr && t.due_time;
-        });
+        const todayTasks = this._tasksOn(Utils.toDateKey(now)).filter(t => !t.done && t.time);
 
         if (todayTasks.length === 0) return;
 
-        todayTasks.sort((a, b) => (a.due_time || '').localeCompare(b.due_time || ''));
+        todayTasks.sort((a, b) => a.time.localeCompare(b.time));
 
         const cw = 520, ch = 300;
         const rx = cw / 2 - 42, ry = ch / 2 - 42;
@@ -116,13 +119,13 @@ class Dashboard {
 
         let closestIdx = 0, closestDiff = Infinity;
         todayTasks.forEach((t, i) => {
-            const [h, m] = (t.due_time || '00:00').split(':').map(Number);
+            const [h, m] = t.time.split(':').map(Number);
             const diff = Math.abs(h * 60 + m - nowMs);
             if (diff < closestDiff) { closestDiff = diff; closestIdx = i; }
         });
 
         todayTasks.forEach((task, i) => {
-            const angle = timeToAngle(task.due_time);
+            const angle = timeToAngle(task.time);
             const x = cx + rx * Math.cos(angle);
             const y = cy + ry * Math.sin(angle);
             const isNow = i === closestIdx && closestDiff < 120;
@@ -134,7 +137,7 @@ class Dashboard {
             pill.title = task.title || 'Tarefa';
 
             const icon = this._taskIcon(task.title || '');
-            const time = task.due_time ? task.due_time.slice(0, 5) : '';
+            const time = task.time.slice(0, 5);
             pill.innerHTML = `<span class="orbit-pill-icon">${icon}</span><span class="orbit-pill-time">${time}</span><span>${this._esc((task.title || '').slice(0, 20))}</span>`;
             pill.addEventListener('click', () => { window.location.href = '../tasks/'; });
             this.orbitContainer.appendChild(pill);
@@ -156,10 +159,10 @@ class Dashboard {
         const dim = new Date(this.calYear, this.calMonth + 1, 0).getDate();
         const dip = new Date(this.calYear, this.calMonth, 0).getDate();
 
+        const monthKey = `${this.calYear}-${String(this.calMonth + 1).padStart(2, '0')}`;
         const taskDates = new Set();
         this.tasks.forEach(task => {
-            const d = new Date(task.due_date || task.dueDate);
-            if (d.getFullYear() === this.calYear && d.getMonth() === this.calMonth) taskDates.add(d.getDate());
+            if (task.date && task.date.startsWith(monthKey)) taskDates.add(Number(task.date.slice(8, 10)));
         });
 
         let html = '';
@@ -200,7 +203,7 @@ class Dashboard {
 
     _renderUpcoming() {
         const pending = this.tasks.filter(t => !t.done)
-            .sort((a, b) => (a.due_date||a.dueDate||'9999').localeCompare(b.due_date||b.dueDate||'9999'))
+            .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'))
             .slice(0, 8);
 
         if (pending.length === 0) {
@@ -211,10 +214,9 @@ class Dashboard {
         this.upcomingEmpty.classList.add('hidden');
         this.upcomingList.innerHTML = pending.map(task => {
             const title = task.title || 'Sem título';
-            const dd = task.due_date || task.dueDate || '';
+            const dd = task.date || '';
             const ds = dd ? new Date(dd + 'T00:00:00').toLocaleDateString('pt-BR') : '';
-            const da = dd ? dd.slice(0,10) : '';
-            return `<div class="upcoming-item" data-date="${da}" data-id="${task.id||''}">
+            return `<div class="upcoming-item" data-date="${dd}" data-id="${task.id||''}">
                 <div class="upcoming-check"></div>
                 <span class="flex-1 truncate">${this._esc(title)}</span>
                 ${ds ? `<span class="text-[0.7rem] text-[var(--hub-text-muted)] ml-auto flex-shrink-0">${ds}</span>` : ''}
@@ -222,16 +224,7 @@ class Dashboard {
         }).join('');
 
         this.upcomingList.querySelectorAll('.upcoming-item').forEach(item => {
-            item.addEventListener('click', () => {
-                const id = item.dataset.id;
-                const task = this.tasks.find(t => (t.id||'') === id);
-                if (task) {
-                    task.done = true;
-                    task.done_at = new Date().toISOString();
-                    localStorage.setItem('commentarium_tasks', JSON.stringify(this.tasks));
-                    this._refreshAll();
-                }
-            });
+            item.addEventListener('click', () => this._setDone(item.dataset.id, true));
         });
     }
 
@@ -240,17 +233,13 @@ class Dashboard {
        ============================================ */
 
     _renderMetricsRings() {
-        const todayStr = this.today.toISOString().slice(0, 10);
-        const todayTasks = this.tasks.filter(t => {
-            const due = t.due_date || t.dueDate;
-            return due && due.slice(0, 10) === todayStr;
-        });
+        const todayTasks = this._tasksOn(Utils.toDateKey(this.today));
         const todayDone = todayTasks.filter(t => t.done).length;
         const todayTotal = todayTasks.length;
         const allPending = this.tasks.filter(t => !t.done).length;
         const allDone = this.tasks.filter(t => t.done).length;
         const allTotal = this.tasks.length;
-        const highPriority = this.tasks.filter(t => !t.done && (t.priority==='high'||t.priority==='alta')).length;
+        const highPriority = this.tasks.filter(t => !t.done && (t.urgency === 'high' || t.urgency === 'extra')).length;
 
         let focusMin = 0;
         try { focusMin = parseInt(localStorage.getItem('commentarium_focus_time')||'0',10)||0; } catch {}
@@ -298,28 +287,15 @@ class Dashboard {
 
     /* Activity metric cards */
     _renderActivityMetrics() {
-        const todayStr = this.today.toISOString().slice(0, 10);
         const dms = 86400000;
-        const ystr = new Date(this.today.getTime() - dms).toISOString().slice(0, 10);
+        const doneOn = (date) => this._tasksOn(Utils.toDateKey(date)).filter(t => t.done).length;
 
-        const todayDone = this.tasks.filter(t => {
-            const d = t.due_date || t.dueDate;
-            return d && d.slice(0,10) === todayStr && t.done;
-        }).length;
-        const todayMins = todayDone * 30;
-
-        const yestMins = this.tasks.filter(t => {
-            const d = t.due_date || t.dueDate;
-            return d && d.slice(0,10) === ystr && t.done;
-        }).length * 30;
+        const todayMins = doneOn(this.today) * 30;
+        const yestMins = doneOn(new Date(this.today.getTime() - dms)) * 30;
 
         let wkTotal = 0, wkDays = 0;
         for (let i = 0; i < 7; i++) {
-            const dd = new Date(this.today.getTime() - i*dms).toISOString().slice(0,10);
-            const dayTasks = this.tasks.filter(t => {
-                const d = t.due_date || t.dueDate;
-                return d && d.slice(0,10) === dd;
-            });
+            const dayTasks = this._tasksOn(Utils.toDateKey(new Date(this.today.getTime() - i*dms)));
             if (dayTasks.length > 0) { wkTotal += dayTasks.filter(t=>t.done).length*30; wkDays++; }
         }
         const avgMins = wkDays > 0 ? wkTotal/wkDays : 0;
@@ -341,12 +317,9 @@ class Dashboard {
         const dayNames = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
         const data = []; let maxVal = 1;
         for (let i = 6; i >= 0; i--) {
-            const dd = new Date(this.today.getTime() - i*dms).toISOString().slice(0,10);
-            const v = this.tasks.filter(t => {
-                const d = t.due_date || t.dueDate;
-                return d && d.slice(0,10) === dd && t.done;
-            }).length;
-            const dow = new Date(this.today.getTime() - i*dms).getDay();
+            const day = new Date(this.today.getTime() - i*dms);
+            const v = this._tasksOn(Utils.toDateKey(day)).filter(t => t.done).length;
+            const dow = day.getDay();
             data.push({ label: dayNames[dow], value: v, isToday: i===0 });
             if (v > maxVal) maxVal = v;
         }
@@ -365,12 +338,12 @@ class Dashboard {
         document.getElementById('heatmap-month-title').textContent = mNames[m];
 
         const fd = new Date(y, m, 1).getDay(), dim = new Date(y, m+1, 0).getDate();
+        const monthKey = `${y}-${String(m + 1).padStart(2, '0')}`;
         const amap = {};
         this.tasks.forEach(t => {
-            const due = t.due_date || t.dueDate;
-            if (!due) return;
-            const d = new Date(due);
-            if (d.getFullYear()===y && d.getMonth()===m) amap[d.getDate()] = (amap[d.getDate()]||0)+1;
+            if (!t.date || !t.date.startsWith(monthKey)) return;
+            const day = Number(t.date.slice(8, 10));
+            amap[day] = (amap[day] || 0) + 1;
         });
         const maxA = Math.max(1, ...Object.values(amap));
         const cells = [];
@@ -392,11 +365,7 @@ class Dashboard {
 
     /* Activity list */
     _renderActivityList() {
-        const todayStr = this.today.toISOString().slice(0, 10);
-        const todayTasks = this.tasks.filter(t => {
-            const d = t.due_date || t.dueDate;
-            return d && d.slice(0,10) === todayStr;
-        });
+        const todayTasks = this._tasksOn(Utils.toDateKey(this.today));
         const list = document.getElementById('activity-list');
         const empty = document.getElementById('activity-empty');
         if (todayTasks.length === 0) { list.innerHTML = ''; empty.style.display = 'block'; return; }
@@ -418,15 +387,8 @@ class Dashboard {
 
         list.querySelectorAll('.activity-row').forEach(row => {
             row.addEventListener('click', () => {
-                const id = row.dataset.id;
-                const task = this.tasks.find(t => (t.id||'') === id);
-                if (task) {
-                    task.done = !task.done;
-                    if (task.done) task.done_at = new Date().toISOString();
-                    else delete task.done_at;
-                    localStorage.setItem('commentarium_tasks', JSON.stringify(this.tasks));
-                    this._refreshAll();
-                }
+                const task = this.tasks.find(t => t.id === row.dataset.id);
+                if (task) this._setDone(task.id, !task.done);
             });
         });
     }
@@ -437,6 +399,8 @@ class Dashboard {
 
     _bindEvents() {
         const dms = 86400000;
+
+        window.addEventListener('tasks-synced', () => { this._loadData(); this._refreshAll(); });
 
         document.getElementById('cal-prev')?.addEventListener('click', () => {
             this.calMonth--; if (this.calMonth < 0) { this.calMonth=11; this.calYear--; }
@@ -449,7 +413,7 @@ class Dashboard {
 
         document.getElementById('btn-new-note')?.addEventListener('click', () => { window.location.href = '../notes/'; });
         document.getElementById('btn-new-task')?.addEventListener('click', () => { window.location.href = '../tasks/'; });
-        document.getElementById('btn-new-workspace')?.addEventListener('click', () => { window.location.href = 'workspace/?id=new'; });
+        document.getElementById('btn-new-workspace')?.addEventListener('click', () => { window.location.href = '../workspace/'; });
 
         document.getElementById('metric-prev')?.addEventListener('click', () => { this._loadData(); this._refreshAll(); });
         document.getElementById('metric-next')?.addEventListener('click', () => { this._loadData(); this._refreshAll(); });

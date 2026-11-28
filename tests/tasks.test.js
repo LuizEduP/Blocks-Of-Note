@@ -1,6 +1,6 @@
 /* ============================================
    tasks.test.js — Testes da Lógica de Tarefas
-   Testa as funções CRUD e validação de tarefas
+   Testa o TasksStorage real (shared/tasks-storage-supabase.js) em modo offline
    ============================================ */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -26,86 +26,21 @@ const localStorageMock = (() => {
 Object.defineProperty(global, 'localStorage', { value: localStorageMock });
 
 global.Toast = { show: vi.fn() };
+// Sem usuário logado: o módulo trabalha só com o localStorage
+global.Auth = { getUser: () => null };
+global.SupabaseClient = { isAvailable: () => false, getClient: () => null };
 vi.spyOn(console, 'error').mockImplementation(() => {});
 
-// Load Storage module
-const storageCode = fs.readFileSync(
-    path.resolve(__dirname, '../shared/storage.js'), 'utf-8'
-);
-// Replace const with globalThis assignment to ensure global scope in strict mode
-const patchedCode = storageCode.replace(
-    'const Storage =',
-    'globalThis.Storage ='
-);
-eval(patchedCode);
-
-const STORAGE_KEY = 'my_3d_tasks';
-
-// --- Helper functions extracted from TaskApp Data Layer ---
-
-function getTasks() {
-    return Storage.safeGet(STORAGE_KEY, []);
+// Carrega um módulo IIFE do front como global
+function loadModule(file, globalName) {
+    const code = fs.readFileSync(path.resolve(__dirname, '../public/shared', file), 'utf-8');
+    eval(code.replace(`const ${globalName} =`, `globalThis.${globalName} =`));
 }
 
-function saveTasks(tasks) {
-    return Storage.safeSet(STORAGE_KEY, tasks);
-}
+loadModule('storage.js', 'Storage');
+loadModule('tasks-storage-supabase.js', 'TasksStorage');
 
-let _taskIdCounter = Date.now();
-function createTask(data) {
-    const tasks = getTasks();
-    const task = {
-        id: ++_taskIdCounter,
-        title: data.title || '',
-        date: data.date || '',
-        time: data.time || '',
-        location: data.location || '',
-        description: data.description || '',
-        urgency: data.urgency || 'medium',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-    };
-    tasks.push(task);
-    saveTasks(tasks);
-    return task;
-}
-
-function updateTask(id, data) {
-    const tasks = getTasks();
-    const idx = tasks.findIndex(t => t.id === id);
-    if (idx === -1) return false;
-    tasks[idx] = { ...tasks[idx], ...data, updatedAt: new Date().toISOString() };
-    saveTasks(tasks);
-    return true;
-}
-
-function deleteTaskById(id) {
-    let tasks = getTasks();
-    tasks = tasks.filter(t => t.id !== id);
-    saveTasks(tasks);
-}
-
-function getTaskById(id) {
-    return getTasks().find(t => t.id === id) || null;
-}
-
-// Validation function matching paginatask.js
-function validateTask(title, description, location) {
-    const LIMITS = { TITLE_MAX: 200, DESC_MAX: 1000, LOCATION_MAX: 200 };
-    if (!title || title.length === 0) {
-        return { valid: false, message: 'O título da tarefa é obrigatório.' };
-    }
-    if (title.length > LIMITS.TITLE_MAX) {
-        return { valid: false, message: `O título deve ter no máximo ${LIMITS.TITLE_MAX} caracteres.` };
-    }
-    if (description.length > LIMITS.DESC_MAX) {
-        return { valid: false, message: `A descrição deve ter no máximo ${LIMITS.DESC_MAX} caracteres.` };
-    }
-    if (location.length > LIMITS.LOCATION_MAX) {
-        return { valid: false, message: `O local deve ter no máximo ${LIMITS.LOCATION_MAX} caracteres.` };
-    }
-    return { valid: true, message: '' };
-}
+const { getTasks, saveTasks, createTask, updateTask, deleteTaskById, getTaskById } = TasksStorage;
 
 // --- Tests ---
 
@@ -121,7 +56,7 @@ describe('Tasks Data Layer', () => {
         });
 
         it('deve retornar tarefas salvas', () => {
-            const data = [{ id: 1, title: 'Tarefa 1', urgency: 'medium' }];
+            const data = [{ id: '1', title: 'Tarefa 1', urgency: 'medium' }];
             saveTasks(data);
             expect(getTasks()).toEqual(data);
         });
@@ -132,7 +67,7 @@ describe('Tasks Data Layer', () => {
         });
 
         it('deve retornar null para ID inexistente', () => {
-            expect(getTaskById(999)).toBeNull();
+            expect(getTaskById('inexistente')).toBeNull();
         });
     });
 
@@ -152,6 +87,7 @@ describe('Tasks Data Layer', () => {
             expect(task.location).toBe('Padaria');
             expect(task.description).toBe('Pão francês');
             expect(task.urgency).toBe('high');
+            expect(task.done).toBe(false);
             expect(task.createdAt).toBeDefined();
             expect(task.updatedAt).toBeDefined();
         });
@@ -165,9 +101,16 @@ describe('Tasks Data Layer', () => {
             expect(task.urgency).toBe('medium');
         });
 
+        it('deve gerar IDs únicos', () => {
+            const t1 = createTask({ title: 'A' });
+            const t2 = createTask({ title: 'B' });
+            expect(t1.id).not.toBe(t2.id);
+        });
+
         it('deve persistir no localStorage', () => {
             createTask({ title: 'Persistente' });
             expect(getTasks().length).toBe(1);
+            expect(JSON.parse(localStorage.getItem('my_3d_tasks'))[0].title).toBe('Persistente');
         });
     });
 
@@ -181,8 +124,14 @@ describe('Tasks Data Layer', () => {
             expect(found.urgency).toBe('high');
         });
 
+        it('deve marcar tarefa como concluída', () => {
+            const task = createTask({ title: 'Fazer' });
+            updateTask(task.id, { done: true });
+            expect(getTaskById(task.id).done).toBe(true);
+        });
+
         it('deve retornar false para ID inexistente', () => {
-            expect(updateTask(999, { title: 'Ghost' })).toBe(false);
+            expect(updateTask('inexistente', { title: 'Ghost' })).toBe(false);
         });
     });
 
@@ -199,62 +148,16 @@ describe('Tasks Data Layer', () => {
             createTask({ title: 'T2' });
             deleteTaskById(t1.id);
             expect(getTasks().length).toBe(1);
-        });
-    });
-
-    describe('validação de tarefas', () => {
-        it('deve rejeitar título vazio', () => {
-            const result = validateTask('', '', '');
-            expect(result.valid).toBe(false);
-            expect(result.message).toContain('obrigatório');
-        });
-
-        it('deve rejeitar título muito longo', () => {
-            const result = validateTask('A'.repeat(201), '', '');
-            expect(result.valid).toBe(false);
-            expect(result.message).toContain('200');
-        });
-
-        it('deve rejeitar descrição muito longa', () => {
-            const result = validateTask('Título', 'A'.repeat(1001), '');
-            expect(result.valid).toBe(false);
-            expect(result.message).toContain('1000');
-        });
-
-        it('deve rejeitar local muito longo', () => {
-            const result = validateTask('Título', '', 'A'.repeat(201));
-            expect(result.valid).toBe(false);
-            expect(result.message).toContain('200');
-        });
-
-        it('deve aceitar dados válidos', () => {
-            const result = validateTask('Título válido', 'Descrição curta', 'Local');
-            expect(result.valid).toBe(true);
-        });
-
-        it('deve aceitar título no limite máximo', () => {
-            const result = validateTask('A'.repeat(200), '', '');
-            expect(result.valid).toBe(true);
-        });
-
-        it('deve aceitar descrição no limite máximo', () => {
-            const result = validateTask('Título', 'A'.repeat(1000), '');
-            expect(result.valid).toBe(true);
+            expect(getTasks()[0].title).toBe('T2');
         });
     });
 
     describe('Schema da tarefa', () => {
-        it('deve ter todos os campos do schema definido na arquitetura', () => {
+        it('deve ter os campos que o Hub e o Supabase usam', () => {
             const task = createTask({ title: 'Schema Test' });
-            expect(task).toHaveProperty('id');
-            expect(task).toHaveProperty('title');
-            expect(task).toHaveProperty('date');
-            expect(task).toHaveProperty('time');
-            expect(task).toHaveProperty('location');
-            expect(task).toHaveProperty('description');
-            expect(task).toHaveProperty('urgency');
-            expect(task).toHaveProperty('createdAt');
-            expect(task).toHaveProperty('updatedAt');
+            for (const field of ['id', 'title', 'date', 'time', 'location', 'description', 'urgency', 'done', 'createdAt', 'updatedAt']) {
+                expect(task).toHaveProperty(field);
+            }
         });
 
         it('deve ter urgência válida', () => {

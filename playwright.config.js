@@ -16,9 +16,16 @@ export default defineConfig({
     reporter: [['html', { outputFolder: 'e2e-report' }]],
 
     use: {
-        baseURL: 'http://localhost:5500',
+        baseURL: 'http://localhost:3000',
         trace: 'on-first-retry',
         screenshot: 'only-on-failure',
+    },
+
+    // Sobe o server.js (mesmo do npm start) antes dos testes
+    webServer: {
+        command: 'npm start',
+        url: 'http://localhost:3000',
+        reuseExistingServer: !process.env.CI,
     },
 
     projects: [
