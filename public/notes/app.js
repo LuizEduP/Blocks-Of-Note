@@ -25,6 +25,7 @@ const NotesApp = (() => {
         isRemovingMode: false,
         mode: 'write',           // 'write' (Markdown) | 'read' (renderizado)
         original: { title: '', content: '' },
+        suggest: null,           // { items, index, start, query } enquanto a lista de [[ está aberta
     };
 
     const elements = {
@@ -46,6 +47,7 @@ const NotesApp = (() => {
         btnMode: document.getElementById('btn-mode'),
         btnModeLabel: document.getElementById('btn-mode-label'),
         dirty: document.getElementById('note-dirty'),
+        suggest: document.getElementById('link-suggest'),
         btnSave: document.getElementById('btn-save'),
         btnCancel: document.getElementById('btn-cancel'),
         btnModalClose: document.getElementById('btn-modal-close'),
@@ -137,6 +139,48 @@ const NotesApp = (() => {
     // MARKDOWN: escrever e ler
     // ==========================================
 
+    function findNoteByTitle(title) {
+        const wanted = Markdown.normTitle(title);
+        if (!wanted) return null;
+        return getNotes().find(n => Markdown.normTitle(n.title) === wanted) || null;
+    }
+
+    /** Notas que apontam para `title` com [[...]], com a linha onde o link aparece */
+    function backlinksFor(title, selfId) {
+        const wanted = Markdown.normTitle(title);
+        if (!wanted) return [];
+        return getNotes()
+            .filter(n => n.id !== selfId && Markdown.wikiLinks(n.content).includes(wanted))
+            .map(n => {
+                const line = (n.content || '').split('\n').find(l => Markdown.wikiLinks(l).includes(wanted)) || '';
+                return { note: n, line: Markdown.plainText(line) };
+            });
+    }
+
+    function renderBacklinks(view) {
+        const title = elements.titleInput.value.trim();
+        if (!title) return;
+        const refs = backlinksFor(title, state.currentNoteId);
+
+        const section = document.createElement('section');
+        section.className = 'note-backlinks';
+        section.innerHTML = refs.length
+            ? `<h3 class="note-backlinks-title">Mencionada em ${refs.length} nota${refs.length > 1 ? 's' : ''}</h3>
+               <ul class="note-backlinks-list">${refs.map(r => `
+                   <li><button class="note-backlink" data-id="${Utils.escapeHtml(String(r.note.id))}">
+                       <span class="note-backlink-name">${Utils.escapeHtml(r.note.title || 'Sem título')}</span>
+                       <span class="note-backlink-line">${Utils.escapeHtml(r.line)}</span>
+                   </button></li>`).join('')}
+               </ul>`
+            : `<h3 class="note-backlinks-title">Nenhuma nota aponta para esta ainda</h3>
+               <p class="note-backlinks-hint">Escreva <code>[[${Utils.escapeHtml(title)}]]</code> em outra nota para ligar as duas</p>`;
+
+        section.querySelectorAll('.note-backlink').forEach(btn => {
+            btn.addEventListener('click', () => goToNote(btn.dataset.id));
+        });
+        view.appendChild(section);
+    }
+
     function renderView() {
         const source = elements.noteText.value;
         const view = elements.noteView;
@@ -145,6 +189,17 @@ const NotesApp = (() => {
             : '<p class="note-prose-empty">Nada escrito ainda. Aperte Ctrl E para escrever</p>';
 
         view.querySelectorAll('a[href]').forEach(a => {
+            const href = a.getAttribute('href');
+            if (href.startsWith(Markdown.NOTE_HREF)) {
+                // [[Nota]]: abre a nota; se ainda não existe, fica tracejado e cria ao clicar (como no Obsidian)
+                const target = decodeURIComponent(href.slice(Markdown.NOTE_HREF.length));
+                const exists = Boolean(findNoteByTitle(target));
+                a.classList.add('wikilink');
+                a.classList.toggle('is-missing', !exists);
+                a.title = exists ? `Abrir "${target}"` : `Criar a nota "${target}"`;
+                a.addEventListener('click', (e) => { e.preventDefault(); followLink(target); });
+                return;
+            }
             a.target = '_blank';
             a.rel = 'noopener noreferrer';
         });
@@ -161,11 +216,145 @@ const NotesApp = (() => {
                 Utils.pulse(view.querySelectorAll('input[type="checkbox"]')[index]?.closest('li'));
             });
         });
+
+        renderBacklinks(view);
+    }
+
+    // ==========================================
+    // NAVEGAR ENTRE NOTAS LIGADAS
+    // ==========================================
+
+    /** Antes de trocar de nota pelo link, guarda o que estava sendo editado */
+    function saveCurrentQuietly() {
+        if (!state.currentNoteId) return;
+        const title = elements.titleInput.value;
+        const content = elements.noteText.value;
+        if (title === state.original.title && content === state.original.content) return;
+        if (!validateNote(title, content)) return;
+        propagateRename(state.original.title, title, state.currentNoteId);
+        updateNote(state.currentNoteId, { title, content });
+    }
+
+    function goToNote(id) {
+        saveCurrentQuietly();
+        handleSearch();
+        openEditor(id);
+    }
+
+    function followLink(title) {
+        saveCurrentQuietly();
+        let note = findNoteByTitle(title);
+        if (!note) {
+            note = createNote();
+            updateNote(note.id, { title: title.trim() });
+            Toast.show(`Nota "${title.trim()}" criada`, { type: 'success', duration: 2000 });
+        }
+        handleSearch();
+        openEditor(note.id);
+    }
+
+    /**
+     * A nota mudou de título: atualiza os [[links]] das outras notas para não quebrarem.
+     * @returns {number} Quantas notas foram atualizadas
+     */
+    function propagateRename(oldTitle, newTitle, selfId) {
+        if (!oldTitle.trim() || !newTitle.trim()) return 0;
+        if (Markdown.normTitle(oldTitle) === Markdown.normTitle(newTitle)) return 0;
+        const old = Markdown.normTitle(oldTitle);
+        let count = 0;
+        getNotes().forEach(n => {
+            if (n.id === selfId || !Markdown.wikiLinks(n.content).includes(old)) return;
+            updateNote(n.id, { content: Markdown.renameLinks(n.content, oldTitle.trim(), newTitle.trim()) });
+            count++;
+        });
+        return count;
+    }
+
+    // ==========================================
+    // SUGESTÕES DEPOIS DE [[
+    // ==========================================
+
+    /** Posição do caractere `pos` dentro da textarea (espelho invisível com o mesmo estilo) */
+    function caretCoords(textarea, pos) {
+        const style = getComputedStyle(textarea);
+        const mirror = document.createElement('div');
+        ['boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+            'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
+            'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'wordSpacing', 'tabSize']
+            .forEach(prop => { mirror.style[prop] = style[prop]; });
+        Object.assign(mirror.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'break-word', top: '0', left: '-9999px' });
+        mirror.textContent = textarea.value.slice(0, pos);
+        const marker = document.createElement('span');
+        marker.textContent = '​';
+        mirror.appendChild(marker);
+        document.body.appendChild(mirror);
+        const coords = { top: marker.offsetTop + parseFloat(style.lineHeight), left: marker.offsetLeft };
+        mirror.remove();
+        return coords;
+    }
+
+    function closeSuggest() {
+        state.suggest = null;
+        elements.suggest.hidden = true;
+    }
+
+    function renderSuggest() {
+        const { items, index, query } = state.suggest;
+        const box = elements.suggest;
+        box.innerHTML = items.length
+            ? items.map((title, i) => `<div class="link-suggest-item${i === index ? ' is-active' : ''}" role="option" aria-selected="${i === index}" data-index="${i}">${Utils.escapeHtml(title)}</div>`).join('')
+            : `<div class="link-suggest-empty">${query ? `Nenhuma nota "${Utils.escapeHtml(query)}". Enter cria o link` : 'Nenhuma outra nota com título ainda'}</div>`;
+        box.querySelectorAll('.link-suggest-item').forEach(item => {
+            // mousedown + preventDefault: escolhe sem tirar o foco da textarea
+            item.addEventListener('mousedown', (e) => { e.preventDefault(); pickSuggest(Number(item.dataset.index)); });
+        });
+
+        const ta = elements.noteText;
+        const at = caretCoords(ta, state.suggest.start);
+        box.hidden = false;
+        box.style.top = `${ta.offsetTop + at.top - ta.scrollTop + 4}px`;
+        box.style.left = `${ta.offsetLeft + Math.max(0, Math.min(at.left, ta.clientWidth - box.offsetWidth))}px`;
+    }
+
+    function updateSuggest() {
+        const ta = elements.noteText;
+        const open = ta.selectionStart === ta.selectionEnd ? Markdown.linkQueryAt(ta.value, ta.selectionStart) : null;
+        if (!open) { closeSuggest(); return; }
+
+        const query = Markdown.normTitle(open.query);
+        const seen = new Set();
+        const items = getNotes()
+            .filter(n => n.id !== state.currentNoteId)
+            .map(n => (n.title || '').trim())
+            .filter(title => {
+                const key = Markdown.normTitle(title);
+                if (!key || seen.has(key) || !key.includes(query)) return false;
+                seen.add(key);
+                return true;
+            })
+            .slice(0, 6);
+
+        state.suggest = { items, index: 0, start: open.start, query: open.query.trim() };
+        renderSuggest();
+    }
+
+    function pickSuggest(index) {
+        const ta = elements.noteText;
+        const { items, start, query } = state.suggest;
+        const title = items[index] ?? query;
+        if (!title) { closeSuggest(); return; }
+        const caret = ta.selectionStart;
+        // Se o ]] já estava digitado, não duplica
+        const end = ta.value.slice(caret, caret + 2) === ']]' ? caret + 2 : caret;
+        const value = ta.value.slice(0, start) + title + ']]' + ta.value.slice(end);
+        replaceText(value, start + title.length + 2);
+        closeSuggest();
     }
 
     function setMode(mode) {
         state.mode = mode;
         const reading = mode === 'read';
+        closeSuggest();
         if (reading) renderView();
         elements.noteText.hidden = reading;
         elements.noteView.hidden = !reading;
@@ -187,6 +376,29 @@ const NotesApp = (() => {
     function handleEditorKeys(e) {
         const ta = elements.noteText;
         const mod = e.ctrlKey || e.metaKey;
+
+        // Lista de sugestões aberta: setas escolhem, Enter/Tab confirmam, Esc fecha só a lista
+        if (state.suggest) {
+            const total = state.suggest.items.length;
+            if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && total) {
+                e.preventDefault();
+                const step = e.key === 'ArrowDown' ? 1 : -1;
+                state.suggest.index = (state.suggest.index + step + total) % total;
+                renderSuggest();
+                return;
+            }
+            if (e.key === 'Enter' || e.key === 'Tab') {
+                e.preventDefault();
+                pickSuggest(state.suggest.index);
+                return;
+            }
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                closeSuggest();
+                return;
+            }
+        }
 
         if (e.key === 'Enter' && !mod && !e.shiftKey) {
             const next = Markdown.continueList(ta.value, ta.selectionStart, ta.selectionEnd);
@@ -269,6 +481,7 @@ const NotesApp = (() => {
     }
 
     function closeEditor() {
+        closeSuggest();
         elements.modal.classList.remove('modal-open');
         document.removeEventListener('keydown', trapFocus);
         const card = findCard(state.currentNoteId);
@@ -336,6 +549,8 @@ const NotesApp = (() => {
         elements.btnSave.disabled = true;
 
         setTimeout(() => {
+            // Mudou o título: os [[links]] das outras notas acompanham
+            const relinked = propagateRename(state.original.title, title, savedId);
             const saved = updateNote(savedId, { title, content });
             closeEditor();
             loadAndRender();
@@ -346,7 +561,8 @@ const NotesApp = (() => {
             if (saved) {
                 // Pulse to confirm na própria ficha que acabou de ser salva
                 Utils.pulse(findCard(savedId));
-                Toast.show('Nota salva', { type: 'success', duration: 2000 });
+                const extra = relinked ? `, links atualizados em ${relinked} nota${relinked > 1 ? 's' : ''}` : '';
+                Toast.show(`Nota salva${extra}`, { type: 'success', duration: 2500 });
             } else {
                 Toast.show('Erro ao salvar nota', { type: 'error', duration: 3000 });
             }
@@ -419,7 +635,9 @@ const NotesApp = (() => {
         elements.btnCancel.addEventListener('click', handleCancel);
         elements.btnModalClose.addEventListener('click', handleCancel);
         elements.searchInput.addEventListener('input', handleSearch);
-        elements.noteText.addEventListener('input', () => { updateCharCount(); updateDirty(); });
+        elements.noteText.addEventListener('input', () => { updateCharCount(); updateDirty(); updateSuggest(); });
+        elements.noteText.addEventListener('click', updateSuggest);
+        elements.noteText.addEventListener('blur', closeSuggest);
         elements.titleInput.addEventListener('input', updateDirty);
         elements.noteText.addEventListener('keydown', handleEditorKeys);
         elements.btnMode.addEventListener('click', () => setMode(state.mode === 'read' ? 'write' : 'read'));

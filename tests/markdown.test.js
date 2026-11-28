@@ -76,6 +76,44 @@ describe('Markdown.continueList', () => {
     });
 });
 
+describe('Links entre notas [[...]]', () => {
+    it('wikiLinks acha os títulos apontados, sem repetir e sem diferença de maiúsculas', () => {
+        const md = 'Ver [[Cálculo]], [[ física |Física 1]] e [[cálculo]] de novo';
+        expect(Markdown.wikiLinks(md)).toEqual(['cálculo', 'física']);
+    });
+
+    it('wikiLinks ignora [[...]] dentro de código', () => {
+        expect(Markdown.wikiLinks('`[[Não]]`\n```\n[[Também não]]\n```\n[[Sim]]')).toEqual(['sim']);
+    });
+
+    it('linkify transforma em link Markdown com o título codificado', () => {
+        expect(Markdown.linkify('Ver [[Regra da cadeia]]')).toBe('Ver [Regra da cadeia](#note:Regra%20da%20cadeia)');
+    });
+
+    it('linkify usa o texto depois da barra e não mexe em código', () => {
+        expect(Markdown.linkify('[[Cálculo|a aula]] `[[x]]`')).toBe('[a aula](#note:C%C3%A1lculo) `[[x]]`');
+    });
+
+    it('renameLinks troca só os links do título antigo e mantém o texto mostrado', () => {
+        const md = '[[Cálculo]], [[cálculo|aula]] e [[Física]]';
+        expect(Markdown.renameLinks(md, 'Cálculo', 'Cálculo I')).toBe('[[Cálculo I]], [[Cálculo I|aula]] e [[Física]]');
+    });
+
+    it('linkQueryAt devolve o que foi digitado depois de [[', () => {
+        expect(Markdown.linkQueryAt('Ver [[Cál', 9)).toEqual({ query: 'Cál', start: 6 });
+        expect(Markdown.linkQueryAt('Ver [[', 6)).toEqual({ query: '', start: 6 });
+    });
+
+    it('linkQueryAt não abre sugestão fora de um [[ aberto', () => {
+        expect(Markdown.linkQueryAt('Ver [[Cálculo]] e', 17)).toBeNull();
+        expect(Markdown.linkQueryAt('sem link', 8)).toBeNull();
+    });
+
+    it('plainText mostra o texto do link, sem colchetes', () => {
+        expect(Markdown.plainText('Ver [[Cálculo]] e [[Física|a outra]]')).toBe('Ver Cálculo e a outra');
+    });
+});
+
 describe('Markdown.wrap', () => {
     it('envolve a seleção e mantém o texto selecionado', () => {
         expect(Markdown.wrap('estudar hoje', 0, 7, '**')).toEqual({ value: '**estudar** hoje', selStart: 2, selEnd: 9 });

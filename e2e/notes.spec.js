@@ -174,6 +174,75 @@ test.describe('Notas — CRUD E2E', () => {
         await expect(preview).not.toContainText('**');
     });
 
+    test.describe('Links entre notas', () => {
+        // Cria duas notas pela interface: "Cálculo" e outra que aponta para ela
+        async function seedLinkedNotes(page) {
+            await page.click('#btn-create');
+            await page.locator('#note-title-input').fill('Cálculo');
+            await page.locator('#note-text').fill('Derivadas e integrais');
+            await page.click('#btn-save');
+            await expect(page.locator('#note-modal')).toBeHidden();
+
+            await page.click('#btn-create');
+            await page.locator('#note-title-input').fill('Prova de sexta');
+            await page.locator('#note-text').fill('Revisar [[Cálculo]] e [[Física]]');
+            await page.click('#btn-save');
+            await expect(page.locator('#note-modal')).toBeHidden();
+        }
+
+        test('[[link]] abre a nota e ela mostra quem aponta para ela', async ({ page }) => {
+            await seedLinkedNotes(page);
+            await page.locator('.note-card', { hasText: 'Prova de sexta' }).click();
+
+            await expect(page.locator('#note-view a.wikilink')).toHaveCount(2);
+            await expect(page.locator('#note-view a.wikilink.is-missing')).toHaveText('Física');
+
+            await page.locator('#note-view a.wikilink', { hasText: 'Cálculo' }).click();
+            await expect(page.locator('#note-title-input')).toHaveValue('Cálculo');
+            await expect(page.locator('.note-backlinks')).toContainText('Mencionada em 1 nota');
+            await expect(page.locator('.note-backlink')).toContainText('Prova de sexta');
+
+            await page.locator('.note-backlink').click();
+            await expect(page.locator('#note-title-input')).toHaveValue('Prova de sexta');
+        });
+
+        test('clicar num link para nota inexistente cria a nota', async ({ page }) => {
+            await seedLinkedNotes(page);
+            await page.locator('.note-card', { hasText: 'Prova de sexta' }).click();
+            await page.locator('#note-view a.wikilink', { hasText: 'Física' }).click();
+
+            await expect(page.locator('#note-title-input')).toHaveValue('Física');
+            await expect(page.locator('#notes-stats')).toHaveText('3 notas');
+        });
+
+        test('[[ sugere notas e Enter completa o link', async ({ page }) => {
+            await seedLinkedNotes(page);
+            await page.click('#btn-create');
+            const text = page.locator('#note-text');
+            await text.click();
+            await text.pressSequentially('Ver [[Cál');
+
+            const suggest = page.locator('#link-suggest');
+            await expect(suggest).toBeVisible();
+            await expect(suggest.locator('.link-suggest-item')).toHaveText(['Cálculo']);
+
+            await text.press('Enter');
+            await expect(text).toHaveValue('Ver [[Cálculo]]');
+            await expect(suggest).toBeHidden();
+        });
+
+        test('renomear a nota atualiza os links nas outras', async ({ page }) => {
+            await seedLinkedNotes(page);
+            await page.locator('.note-card', { hasText: 'Derivadas' }).click();
+            await page.locator('#note-title-input').fill('Cálculo I');
+            await page.click('#btn-save');
+            await expect(page.locator('.toast-success', { hasText: 'links atualizados em 1 nota' })).toBeVisible();
+
+            const content = await page.evaluate(() => NotesStorage.getNotes().find(n => n.title === 'Prova de sexta').content);
+            expect(content).toBe('Revisar [[Cálculo I]] e [[Física]]');
+        });
+    });
+
     test('deve fechar modal com tecla Escape', async ({ page }) => {
         await page.click('#btn-create');
         await expect(page.locator('#note-modal')).toBeVisible();

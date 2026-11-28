@@ -237,6 +237,12 @@ Commentarium/
 
 ## 📋 Changelog
 
+### 28/11/2026 — Links entre notas
+- `[[Nota]]` e `[[Nota|texto]]` ligam notas pelo título; no modo leitura o link abre a nota, e um link para nota que não existe aparece tracejado e cria a nota ao clicar
+- Ao digitar `[[`, uma lista sugere as notas existentes (setas escolhem, Enter ou Tab completam)
+- Embaixo de cada nota, "Mencionada em" mostra as notas que apontam para ela, com a linha do link
+- Renomear uma nota atualiza os links nas outras
+
 ### 28/11/2026 — Sincronização confiável e notas em Markdown
 - Sincronização item a item (`shared/sync.js`): o que é apagado não volta mais, e a edição mais recente de cada nota ou tarefa vence (antes o último aparelho a sincronizar sobrescrevia tudo)
 - Notas em Markdown: modo leitura com títulos, listas, código, citações e links; checkboxes `- [ ]` clicáveis; Enter continua listas; Ctrl+B/I/K formata, Ctrl+E alterna ler/escrever, Ctrl+S salva; aviso de "Não salvo"

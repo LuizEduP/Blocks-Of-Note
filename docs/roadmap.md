@@ -17,13 +17,14 @@
 | 28/11/2026 | Hub passou a ler as tarefas reais (antes lia uma chave vazia); datas no fuso local; link do Hub nas navbars; "Mais detalhes" das Tarefas voltou a abrir; fonte do changelog corrigida; testes reescritos para as páginas atuais; repositório Git criado; arquivos legados removidos |
 | 28/11/2026 | Todas as páginas repaginadas (direção "mesa de estudo à noite", `shared/ui.css`) |
 | 28/11/2026 | Sincronização item a item (`sync.js`): exclusões não voltam mais e a edição mais recente vence. Notas em Markdown com modo leitura, checkboxes clicáveis, Enter que continua listas e atalhos (Ctrl B/I/K/E/S) |
+| 28/11/2026 | Links entre notas `[[Nota]]` e `[[Nota\|texto]]`: abrem a nota ou a criam, sugestões ao digitar `[[`, seção "Mencionada em" com os backlinks e links atualizados quando a nota muda de título |
 
 ---
 
 ## 🔴 Próximo
 
 ### 0. Notas no nível do Obsidian
-Na ordem: **links `[[Nota]]` com backlinks**; **salvar sozinho** enquanto escreve (hoje é Salvar ou Ctrl+S, e Esc descarta); **busca com Ctrl+K** em notas, tarefas e páginas; **tags ou pastas**; **exportar e importar `.md`**; **PWA offline**. Depois disso, os diferenciais: timer de foco ligado às tarefas e revisão espaçada a partir das notas.
+Feito: links `[[Nota]]` com backlinks, sugestões e renomeação. Na ordem, falta: **salvar sozinho** enquanto escreve (hoje é Salvar ou Ctrl+S, e Esc descarta); **busca com Ctrl+K** em notas, tarefas e páginas; **tags ou pastas**; **exportar e importar `.md`**; **PWA offline**. Depois disso, os diferenciais: timer de foco ligado às tarefas e revisão espaçada a partir das notas.
 
 ### 1. `supabase/migration.sql` não roda
 `CREATE POLICY IF NOT EXISTS` não existe no PostgreSQL, então o script para no primeiro `CREATE POLICY`. Trocar por `DROP POLICY IF EXISTS ...;` seguido de `CREATE POLICY ...`. Os `CREATE TRIGGER` também falham se o script rodar duas vezes (usar `CREATE OR REPLACE TRIGGER`).

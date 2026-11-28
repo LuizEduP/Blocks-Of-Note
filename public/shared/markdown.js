@@ -11,16 +11,71 @@ const Markdown = (() => {
     const TASK_RE = /^(\s*(?:[-*+]|\d+[.)])\s+)\[( |x|X)\]/gm;
     // Início de item de lista: recuo, marcador (bullet ou número + separador) e checkbox opcional
     const LIST_RE = /^(\s*)(?:([-*+])|(\d+)([.)]))\s+(\[[ xX]\]\s+)?/;
+    // [[Título da nota]] ou [[Título da nota|texto mostrado]]
+    const WIKI_RE = /\[\[([^[\]\n|]+)(?:\|([^[\]\n]+))?\]\]/g;
+    // Código em bloco ou em linha: lá dentro [[...]] é texto, não link
+    const CODE_RE = /(```[\s\S]*?```|`[^`\n]*`)/g;
+    // Prefixo usado no href dos links entre notas depois de renderizar
+    const NOTE_HREF = '#note:';
 
-    /** Markdown → HTML já limpo (sem scripts nem atributos perigosos) */
+    /** Mesmo título, sem diferença de maiúsculas ou espaços nas pontas */
+    function normTitle(title) {
+        return (title || '').trim().toLowerCase();
+    }
+
+    /** Aplica fn só nos trechos fora de código */
+    function outsideCode(md, fn) {
+        return (md || '').split(CODE_RE).map((part, i) => (i % 2 === 1 ? part : fn(part))).join('');
+    }
+
+    /** Títulos para os quais a nota aponta com [[...]] (normalizados, sem repetição) */
+    function wikiLinks(md) {
+        const found = new Set();
+        outsideCode(md, part => {
+            for (const m of part.matchAll(WIKI_RE)) found.add(normTitle(m[1]));
+            return part;
+        });
+        return [...found];
+    }
+
+    /** Troca [[...]] por links Markdown que o marked entende (#note:título) */
+    function linkify(md) {
+        return outsideCode(md, part => part.replace(WIKI_RE, (_, target, label) => {
+            const text = (label || target).trim().replace(/[[\]]/g, '');
+            return `[${text}](${NOTE_HREF}${encodeURIComponent(target.trim())})`;
+        }));
+    }
+
+    /** Atualiza os links para uma nota que mudou de título, mantendo o texto mostrado */
+    function renameLinks(md, oldTitle, newTitle) {
+        const old = normTitle(oldTitle);
+        return outsideCode(md, part => part.replace(WIKI_RE, (match, target, label) => {
+            if (normTitle(target) !== old) return match;
+            return label ? `[[${newTitle}|${label}]]` : `[[${newTitle}]]`;
+        }));
+    }
+
+    /**
+     * Se o cursor está logo depois de um [[ ainda aberto, devolve o que já foi digitado.
+     * @returns {{ query: string, start: number } | null} start = posição logo após o [[
+     */
+    function linkQueryAt(value, caret) {
+        const before = value.slice(0, caret);
+        const match = before.match(/\[\[([^[\]\n|]*)$/);
+        if (!match) return null;
+        return { query: match[1], start: caret - match[1].length };
+    }
+
+    /** Markdown → HTML já limpo (sem scripts nem atributos perigosos). [[links]] viram <a href="#note:..."> */
     function render(md) {
-        const html = marked.parse(md || '', { gfm: true, breaks: true });
+        const html = marked.parse(linkify(md), { gfm: true, breaks: true });
         return DOMPurify.sanitize(html);
     }
 
     /** Texto sem a marcação, para a prévia das fichas e a busca visual */
     function plainText(md) {
         return (md || '')
+            .replace(WIKI_RE, (_, target, label) => (label || target).trim())
             .replace(/```[\s\S]*?```/g, ' ')
             .replace(/`([^`]*)`/g, '$1')
             .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -84,5 +139,17 @@ const Markdown = (() => {
         };
     }
 
-    return { render, plainText, toggleTask, continueList, wrap };
+    return {
+        NOTE_HREF,
+        render,
+        plainText,
+        toggleTask,
+        continueList,
+        wrap,
+        normTitle,
+        wikiLinks,
+        linkify,
+        renameLinks,
+        linkQueryAt,
+    };
 })();

@@ -94,7 +94,8 @@
                 </div>
             </div>
 
-            <textarea id="note-text" placeholder="Comece a escrever. Markdown funciona: # título, - lista, - [ ] tarefa, **negrito**" maxlength="50000" aria-label="Conteúdo da nota em Markdown" class="modal-textarea" spellcheck="true"></textarea>
+            <textarea id="note-text" placeholder="Comece a escrever. Markdown funciona: # título, - lista, - [ ] tarefa, **negrito**, [[outra nota]]" maxlength="50000" aria-label="Conteúdo da nota em Markdown" class="modal-textarea" spellcheck="true"></textarea>
+            <div id="link-suggest" class="link-suggest" role="listbox" aria-label="Notas para ligar" hidden></div>
             <div id="note-view" class="note-prose" hidden></div>
 
             <div class="modal-footer">

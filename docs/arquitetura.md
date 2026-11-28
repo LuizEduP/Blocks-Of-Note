@@ -71,7 +71,7 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `SyncEngine` | `sync.js` | Sincronização item a item localStorage ↔ Supabase (ver "Dados") |
 | `NotesStorage` | `notes-storage-supabase.js` | CRUD de notas; sincroniza a tabela `notes` pelo `SyncEngine` |
 | `TasksStorage` | `tasks-storage-supabase.js` | CRUD de tarefas; sincroniza a tabela `tasks` pelo `SyncEngine` |
-| `Markdown` | `markdown.js` | Renderiza notas (marked + DOMPurify) e funções de texto: prévia sem marcação, marcar checkbox, continuar lista, formatar seleção |
+| `Markdown` | `markdown.js` | Renderiza notas (marked + DOMPurify) e funções de texto: prévia sem marcação, marcar checkbox, continuar lista, formatar seleção e links entre notas (`wikiLinks`, `linkify`, `renameLinks`, `linkQueryAt`). Os `[[Título]]` viram `<a href="#note:Título">` e são ligados pelo título, sem diferença de maiúsculas |
 | `ChatStorage` | `chat-storage-supabase.js` | Mensagens diretas + Realtime |
 | `Friends` | `friends.js` | Amigos e solicitações |
 | `ProfilesSync` | `profiles-sync.js` | Publica o perfil em `profiles` e busca usuários |
