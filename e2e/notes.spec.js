@@ -106,6 +106,74 @@ test.describe('Notas — CRUD E2E', () => {
         await expect(page.locator('#note-title-input')).toHaveAttribute('maxlength', '200');
     });
 
+    test('deve mostrar o Markdown renderizado e marcar checkbox no modo leitura', async ({ page }) => {
+        await page.click('#btn-create');
+        await page.locator('#note-text').fill('# Regra da cadeia\n\nDerive a de **fora**\n\n- [ ] Ler capítulo 3\n- [x] Fazer lista 2');
+        await page.click('#btn-mode');
+
+        const view = page.locator('#note-view');
+        await expect(view).toBeVisible();
+        await expect(view.locator('h1')).toHaveText('Regra da cadeia');
+        await expect(view.locator('strong')).toHaveText('fora');
+        await expect(view.locator('input[type="checkbox"]')).toHaveCount(2);
+
+        await view.locator('input[type="checkbox"]').first().check();
+        await expect(page.locator('#note-text')).toHaveValue(/- \[x\] Ler capítulo 3/);
+        await expect(page.locator('#note-dirty')).toBeVisible();
+    });
+
+    test('não deve executar HTML perigoso escrito na nota', async ({ page }) => {
+        await page.click('#btn-create');
+        await page.locator('#note-text').fill('<img src=x onerror="window.__xss = 1"> <a href="javascript:alert(1)">link</a>');
+        await page.click('#btn-mode');
+
+        await expect(page.locator('#note-view img')).toHaveCount(1);
+        await expect(page.locator('#note-view img[onerror]')).toHaveCount(0);
+        await expect(page.locator('#note-view a[href^="javascript"]')).toHaveCount(0);
+        expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+    });
+
+    test('Enter deve continuar a lista e sair dela num item vazio', async ({ page }) => {
+        await page.click('#btn-create');
+        const text = page.locator('#note-text');
+        await text.fill('- item');
+        await text.press('End');
+        await text.press('Enter');
+        await expect(text).toHaveValue('- item\n- ');
+
+        await text.press('Enter');
+        await expect(text).toHaveValue('- item\n');
+    });
+
+    test('nota com conteúdo abre para ler e Ctrl+E volta a escrever', async ({ page }) => {
+        await page.click('#btn-create');
+        await page.locator('#note-title-input').fill('Com conteúdo');
+        await page.locator('#note-text').fill('Texto da nota');
+        await page.keyboard.press('Control+s');
+        await expect(page.locator('#note-modal')).toBeHidden();
+        await expect(page.locator('.toast-success', { hasText: 'Nota salva' })).toBeVisible();
+
+        await page.click('.note-card');
+        await expect(page.locator('#note-view')).toBeVisible();
+        await expect(page.locator('#note-text')).toBeHidden();
+
+        await page.keyboard.press('Control+e');
+        await expect(page.locator('#note-text')).toBeVisible();
+        await expect(page.locator('#btn-mode-label')).toHaveText('Ler');
+    });
+
+    test('a ficha deve mostrar o texto sem a marcação', async ({ page }) => {
+        await page.click('#btn-create');
+        await page.locator('#note-title-input').fill('Resumo');
+        await page.locator('#note-text').fill('## Tópicos\n- **Derivadas**');
+        await page.click('#btn-save');
+
+        const preview = page.locator('.note-card-preview');
+        await expect(preview).toContainText('Tópicos');
+        await expect(preview).not.toContainText('##');
+        await expect(preview).not.toContainText('**');
+    });
+
     test('deve fechar modal com tecla Escape', async ({ page }) => {
         await page.click('#btn-create');
         await expect(page.locator('#note-modal')).toBeVisible();

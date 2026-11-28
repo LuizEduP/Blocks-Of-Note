@@ -237,6 +237,12 @@ Commentarium/
 
 ## 📋 Changelog
 
+### 28/11/2026 — Sincronização confiável e notas em Markdown
+- Sincronização item a item (`shared/sync.js`): o que é apagado não volta mais, e a edição mais recente de cada nota ou tarefa vence (antes o último aparelho a sincronizar sobrescrevia tudo)
+- Notas em Markdown: modo leitura com títulos, listas, código, citações e links; checkboxes `- [ ]` clicáveis; Enter continua listas; Ctrl+B/I/K formata, Ctrl+E alterna ler/escrever, Ctrl+S salva; aviso de "Não salvo"
+- HTML da nota passa pelo DOMPurify antes de aparecer (sem XSS)
+- Limite da nota subiu de 5.000 para 50.000 caracteres
+
 ### 28/11/2026 — Chat e página inicial repaginados
 - Página inicial: o nome numa linha só, frase que diz o que o produto faz, sumário numerado no lugar dos cards (que ficavam invisíveis até o JS revelar), cubo com fundo transparente e células que acendem em âmbar
 - Chat: avatar com a cor de giz de cada amigo, bolhas discretas, ícones no lugar de 💬 e 📎; no celular a lista de amigos não cobre mais a conversa

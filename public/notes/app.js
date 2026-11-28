@@ -7,7 +7,7 @@
 const NotesApp = (() => {
     const LIMITS = {
         TITLE_MAX: 200,
-        CONTENT_MAX: 5000,
+        CONTENT_MAX: 50000,
     };
 
     const ICONS = {
@@ -23,6 +23,8 @@ const NotesApp = (() => {
     const state = {
         currentNoteId: null,
         isRemovingMode: false,
+        mode: 'write',           // 'write' (Markdown) | 'read' (renderizado)
+        original: { title: '', content: '' },
     };
 
     const elements = {
@@ -40,6 +42,10 @@ const NotesApp = (() => {
         noteText: document.getElementById('note-text'),
         dateDisplay: document.getElementById('note-date-display'),
         charCount: document.getElementById('note-char-count'),
+        noteView: document.getElementById('note-view'),
+        btnMode: document.getElementById('btn-mode'),
+        btnModeLabel: document.getElementById('btn-mode-label'),
+        dirty: document.getElementById('note-dirty'),
         btnSave: document.getElementById('btn-save'),
         btnCancel: document.getElementById('btn-cancel'),
         btnModalClose: document.getElementById('btn-modal-close'),
@@ -59,7 +65,8 @@ const NotesApp = (() => {
         card.tabIndex = 0;
 
         const title = note.title || 'Sem título';
-        const preview = note.content || 'Nota vazia';
+        // A ficha mostra o texto sem a marcação do Markdown
+        const preview = Markdown.plainText(note.content) || 'Nota vazia';
 
         card.innerHTML = `
             <div class="note-card-title">${Utils.escapeHtml(title)}</div>
@@ -120,14 +127,93 @@ const NotesApp = (() => {
         elements.charCount.textContent = `${n} caractere${n !== 1 ? 's' : ''}`;
     }
 
+    function updateDirty() {
+        const changed = elements.titleInput.value !== state.original.title
+            || elements.noteText.value !== state.original.content;
+        elements.dirty.hidden = !changed;
+    }
+
+    // ==========================================
+    // MARKDOWN: escrever e ler
+    // ==========================================
+
+    function renderView() {
+        const source = elements.noteText.value;
+        const view = elements.noteView;
+        view.innerHTML = source.trim()
+            ? Markdown.render(source)
+            : '<p class="note-prose-empty">Nada escrito ainda. Aperte Ctrl E para escrever</p>';
+
+        view.querySelectorAll('a[href]').forEach(a => {
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+        });
+
+        // Checkboxes de "- [ ]" viram clicáveis e mudam o texto da nota
+        view.querySelectorAll('input[type="checkbox"]').forEach((box, index) => {
+            box.disabled = false;
+            box.setAttribute('aria-label', 'Marcar item');
+            box.addEventListener('change', () => {
+                elements.noteText.value = Markdown.toggleTask(elements.noteText.value, index);
+                updateCharCount();
+                updateDirty();
+                renderView();
+                Utils.pulse(view.querySelectorAll('input[type="checkbox"]')[index]?.closest('li'));
+            });
+        });
+    }
+
+    function setMode(mode) {
+        state.mode = mode;
+        const reading = mode === 'read';
+        if (reading) renderView();
+        elements.noteText.hidden = reading;
+        elements.noteView.hidden = !reading;
+        elements.btnMode.setAttribute('aria-pressed', String(reading));
+        // Crossfade com desfoque: livro (ler) ↔ lápis (escrever)
+        elements.btnMode.classList.toggle('is-swapped', reading);
+        elements.btnModeLabel.textContent = reading ? 'Escrever' : 'Ler';
+        if (!reading) elements.noteText.focus();
+    }
+
+    function replaceText(value, selStart, selEnd = selStart) {
+        elements.noteText.value = value;
+        elements.noteText.setSelectionRange(selStart, selEnd);
+        updateCharCount();
+        updateDirty();
+    }
+
+    /** Atalhos do editor: Enter continua listas, Ctrl B/I/K formatam a seleção */
+    function handleEditorKeys(e) {
+        const ta = elements.noteText;
+        const mod = e.ctrlKey || e.metaKey;
+
+        if (e.key === 'Enter' && !mod && !e.shiftKey) {
+            const next = Markdown.continueList(ta.value, ta.selectionStart, ta.selectionEnd);
+            if (next) {
+                e.preventDefault();
+                replaceText(next.value, next.caret);
+            }
+            return;
+        }
+
+        const formats = { b: ['**', '**'], i: ['_', '_'], k: ['[', '](https://)'] };
+        const format = mod && formats[e.key.toLowerCase()];
+        if (format) {
+            e.preventDefault();
+            const out = Markdown.wrap(ta.value, ta.selectionStart, ta.selectionEnd, format[0], format[1]);
+            replaceText(out.value, out.selStart, out.selEnd);
+        }
+    }
+
     // ==========================================
     // MODAL / EDITOR
     // ==========================================
 
     function getFocusableElements() {
-        return elements.modal.querySelectorAll(
+        return [...elements.modal.querySelectorAll(
             'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        );
+        )].filter(el => !el.closest('[hidden]'));
     }
 
     function trapFocus(e) {
@@ -170,7 +256,11 @@ const NotesApp = (() => {
         elements.titleInput.value = note?.title || '';
         elements.noteText.value = note?.content || '';
         elements.dateDisplay.textContent = new Date(note?.createdAt || id).toLocaleDateString('pt-BR');
+        state.original = { title: elements.titleInput.value, content: elements.noteText.value };
         updateCharCount();
+        updateDirty();
+        // Nota com conteúdo abre para ler; nota vazia abre para escrever
+        setMode(elements.noteText.value.trim() ? 'read' : 'write');
 
         elements.modal.classList.add('modal-open');
         expandFromCard(id);
@@ -329,8 +419,22 @@ const NotesApp = (() => {
         elements.btnCancel.addEventListener('click', handleCancel);
         elements.btnModalClose.addEventListener('click', handleCancel);
         elements.searchInput.addEventListener('input', handleSearch);
-        elements.noteText.addEventListener('input', updateCharCount);
+        elements.noteText.addEventListener('input', () => { updateCharCount(); updateDirty(); });
+        elements.titleInput.addEventListener('input', updateDirty);
+        elements.noteText.addEventListener('keydown', handleEditorKeys);
+        elements.btnMode.addEventListener('click', () => setMode(state.mode === 'read' ? 'write' : 'read'));
         document.addEventListener('click', handleOutsideClick);
+
+        // Com o editor aberto: Ctrl+E alterna ler/escrever e Ctrl+S salva, esteja o foco onde estiver
+        document.addEventListener('keydown', (e) => {
+            if (!(e.ctrlKey || e.metaKey) || !elements.modal.classList.contains('modal-open')) return;
+            const key = e.key.toLowerCase();
+            if (key === 'e') { e.preventDefault(); setMode(state.mode === 'read' ? 'write' : 'read'); }
+            if (key === 's') { e.preventDefault(); handleSave(); }
+        });
+
+        // Outro aparelho mudou as notas: a sincronização trouxe e a grade se atualiza
+        window.addEventListener('notes-synced', handleSearch);
 
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;

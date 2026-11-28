@@ -1,80 +1,58 @@
 /* ============================================
-   tasks-storage-supabase.js — Tasks via Supabase
-   Fallback para localStorage quando offline
+   tasks-storage-supabase.js — Tarefas no localStorage + Supabase
+   A sincronização (merge item a item, exclusões) fica em sync.js
    ============================================ */
 
 const TasksStorage = (() => {
-    const LOCAL_KEY = 'my_3d_tasks';
-    const TABLE = 'tasks';
-
-    function getUserId() {
-        const user = Auth.getUser();
-        return user?.sub || null;
-    }
-
-    function isOnline() {
-        return SupabaseClient.isAvailable() && getUserId();
-    }
-
-    // --- Supabase ---
-
-    async function fetchFromSupabase() {
-        const sb = SupabaseClient.getClient();
-        if (!sb || !getUserId()) return null;
-
-        const { data, error } = await sb
-            .from(TABLE)
-            .select('*')
-            .eq('user_id', getUserId())
-            .order('updated_at', { ascending: false });
-
-        if (error) {
-            console.warn('Supabase fetch tasks error:', error);
-            return null;
-        }
-        return data;
-    }
-
-    async function saveToSupabase(tasks, userId) {
-        const sb = SupabaseClient.getClient();
-        if (!sb) return false;
-
-        const records = tasks.map(t => ({
-            id: t.id,
+    const sync = SyncEngine.create({
+        table: 'tasks',
+        localKey: 'my_3d_tasks',
+        eventName: 'tasks-synced',
+        toRecord: (task, userId) => ({
+            id: task.id,
             user_id: userId,
-            title: t.title || '',
-            urgency: t.urgency || 'medium',
-            date: t.date || null,
-            time: t.time || null,
-            location: t.location || '',
-            description: t.description || '',
-            done: t.done || false,
-            created_at: t.createdAt || t.created_at || new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        }));
+            title: task.title || '',
+            urgency: task.urgency || 'medium',
+            date: task.date || null,
+            time: task.time || null,
+            location: task.location || '',
+            description: task.description || '',
+            done: task.done || false,
+            created_at: task.createdAt || new Date().toISOString(),
+            updated_at: task.updatedAt || new Date().toISOString(),
+        }),
+        fromRecord: (row) => ({
+            id: row.id,
+            title: row.title || '',
+            urgency: row.urgency || 'medium',
+            date: row.date || '',
+            // O Postgres devolve HH:MM:SS; a página usa HH:MM
+            time: row.time ? String(row.time).slice(0, 5) : '',
+            location: row.location || '',
+            description: row.description || '',
+            done: row.done || false,
+            createdAt: row.created_at,
+            updatedAt: row.updated_at,
+        }),
+    });
 
-        const { error } = await sb.from(TABLE).upsert(records, { onConflict: 'id' });
-        if (error) {
-            console.warn('Supabase save tasks error:', error);
-            return false;
-        }
-        return true;
+    function newId() {
+        return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2);
     }
-
-    // --- Public API (síncrona) ---
 
     function getTasks() {
-        return Storage.safeGet(LOCAL_KEY, []);
+        return sync.readLocal();
     }
 
     function saveTasks(tasks) {
-        return Storage.safeSet(LOCAL_KEY, tasks);
+        return sync.writeLocal(tasks);
     }
 
     function createTask(data = {}) {
         const tasks = getTasks();
+        const now = new Date().toISOString();
         const task = {
-            id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2),
+            id: newId(),
             title: data.title || '',
             date: data.date || '',
             time: data.time || '',
@@ -82,12 +60,12 @@ const TasksStorage = (() => {
             description: data.description || '',
             urgency: data.urgency || 'medium',
             done: data.done || false,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
+            createdAt: now,
+            updatedAt: now,
         };
         tasks.push(task);
         saveTasks(tasks);
-        syncToServer();
+        sync.schedule();
         return task;
     }
 
@@ -97,64 +75,20 @@ const TasksStorage = (() => {
         if (idx === -1) return false;
         tasks[idx] = { ...tasks[idx], ...data, updatedAt: new Date().toISOString() };
         saveTasks(tasks);
-        syncToServer();
+        sync.schedule();
         return true;
     }
 
     function deleteTaskById(id) {
-        let tasks = getTasks();
-        tasks = tasks.filter(t => t.id !== id);
-        saveTasks(tasks);
-        syncToServer();
+        const tasks = getTasks();
+        if (!tasks.some(t => t.id === id)) return;
+        saveTasks(tasks.filter(t => t.id !== id));
+        sync.markDeleted(id);
+        sync.schedule();
     }
 
     function getTaskById(id) {
         return getTasks().find(t => t.id === id) || null;
-    }
-
-    // --- Sync ---
-
-    async function syncFromServer() {
-        if (!isOnline()) return;
-        try {
-            const data = await fetchFromSupabase();
-            if (data && data.length > 0) {
-                const mapped = data.map(t => ({
-                    id: t.id,
-                    title: t.title || '',
-                    urgency: t.urgency || 'medium',
-                    date: t.date || '',
-                    time: t.time || '',
-                    location: t.location || '',
-                    description: t.description || '',
-                    done: t.done || false,
-                    createdAt: t.created_at,
-                    updatedAt: t.updated_at,
-                }));
-                saveTasks(mapped);
-                // Avisa páginas já renderizadas (ex.: Hub) que os dados mudaram
-                window.dispatchEvent(new Event('tasks-synced'));
-            }
-        } catch (e) {
-            console.warn('Sync from server failed:', e);
-        }
-    }
-
-    async function syncToServer() {
-        if (!isOnline()) return;
-        try {
-            const tasks = getTasks();
-            await saveToSupabase(tasks, getUserId());
-        } catch (e) {
-            console.warn('Sync to server failed:', e);
-        }
-    }
-
-    function init() {
-        setTimeout(() => syncFromServer(), 1000);
-        setInterval(() => {
-            if (isOnline()) syncToServer();
-        }, 30000);
     }
 
     return {
@@ -164,8 +98,7 @@ const TasksStorage = (() => {
         updateTask,
         deleteTaskById,
         getTaskById,
-        syncFromServer,
-        syncToServer,
-        init,
+        syncNow: sync.syncNow,
+        init: sync.start,
     };
 })();

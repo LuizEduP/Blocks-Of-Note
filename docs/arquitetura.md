@@ -68,14 +68,16 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `Theme` | `theme.js` | Aplica uma paleta de `colors.js` como variáveis CSS e guarda a escolha |
 | `SupabaseClient` | `supabase.js` | Cliente Supabase único (chave *publishable*, feita para o navegador) |
 | `Auth` | `auth-supabase.js` | Login Google, sessão, botão da navbar |
-| `NotesStorage` | `notes-storage-supabase.js` | CRUD de notas + sync com a tabela `notes` |
-| `TasksStorage` | `tasks-storage-supabase.js` | CRUD de tarefas + sync com a tabela `tasks` |
+| `SyncEngine` | `sync.js` | Sincronização item a item localStorage ↔ Supabase (ver "Dados") |
+| `NotesStorage` | `notes-storage-supabase.js` | CRUD de notas; sincroniza a tabela `notes` pelo `SyncEngine` |
+| `TasksStorage` | `tasks-storage-supabase.js` | CRUD de tarefas; sincroniza a tabela `tasks` pelo `SyncEngine` |
+| `Markdown` | `markdown.js` | Renderiza notas (marked + DOMPurify) e funções de texto: prévia sem marcação, marcar checkbox, continuar lista, formatar seleção |
 | `ChatStorage` | `chat-storage-supabase.js` | Mensagens diretas + Realtime |
 | `Friends` | `friends.js` | Amigos e solicitações |
 | `ProfilesSync` | `profiles-sync.js` | Publica o perfil em `profiles` e busca usuários |
 | `ChatWidget` | `chat-widget.js` | Chat flutuante |
 
-**Ordem dos scripts importa:** SDK do Supabase → `colors.js` → `theme.js` → `storage.js` → `toast.js` → `utils.js` → `supabase.js` → `auth-supabase.js` → módulos de dados → `app.js` da página. Cada página inicia os módulos num `DOMContentLoaded` inline no fim do HTML.
+**Ordem dos scripts importa:** SDK do Supabase → `colors.js` → `theme.js` → `storage.js` → `toast.js` → `utils.js` → `supabase.js` → `auth-supabase.js` → `sync.js` → módulos de dados → `app.js` da página. A página de Notas também carrega marked 12.0.2 e DOMPurify 3.1.6 (cdnjs) e `markdown.js`. Cada página inicia os módulos num `DOMContentLoaded` inline no fim do HTML.
 
 ### Páginas
 
@@ -104,18 +106,21 @@ As cores vêm de `theme.js`, que gera as variáveis a partir da paleta escolhida
 
 ### Estratégia
 
-O **localStorage é a fonte imediata**; o Supabase é a cópia na nuvem quando há usuário logado.
+O **localStorage é a fonte imediata**; o Supabase é a cópia na nuvem quando há usuário logado. A sincronização fica em `shared/sync.js`:
 
-- Toda escrita grava local e chama `syncToServer()` (upsert).
-- `init()` busca do servidor 1 s depois de abrir a página e sobe tudo a cada 30 s.
-- Depois de baixar tarefas, `TasksStorage` dispara `window` → `tasks-synced` para páginas já abertas.
+- Toda escrita grava local e agenda uma sincronização (800 ms depois da última edição). Também roda 1 s depois de abrir a página, a cada 30 s e quando a rede volta.
+- Cada rodada: (1) apaga no servidor o que está na fila de exclusões (`<chave>_pending_deletes`); (2) lê o servidor; (3) junta item a item com `SyncEngine.merge`; (4) envia só o que mudou aqui.
+- Regras do merge: vence o `updatedAt` mais recente de cada item; item local com `_synced` que sumiu do servidor foi apagado em outro aparelho; item sem `_synced` é novo e sobe.
+- Se o usuário editar durante a rodada, o resultado é descartado e outra rodada é agendada, para não sobrescrever a edição.
+- Quando algo muda, dispara `notes-synced` ou `tasks-synced` em `window`. Notas, Tarefas e Hub se atualizam com esses eventos.
 
 ### Chaves do localStorage
 
 | Chave | Conteúdo |
 |-------|----------|
-| `my_3d_notes` | Notas `{ id, title, content, createdAt, updatedAt }` |
-| `my_3d_tasks` | Tarefas `{ id, title, date, time, location, description, urgency, done, createdAt, updatedAt }` |
+| `my_3d_notes` | Notas `{ id, title, content, createdAt, updatedAt, _synced? }`; `content` é Markdown |
+| `my_3d_tasks` | Tarefas `{ id, title, date, time, location, description, urgency, done, createdAt, updatedAt, _synced? }` |
+| `my_3d_notes_pending_deletes`, `my_3d_tasks_pending_deletes` | Ids apagados aqui que ainda faltam apagar no servidor |
 | `commentarium-theme` | ID da paleta |
 | `commentarium_user_profile`, `commentarium_supabase_auth` | Perfil e sessão |
 | `commentarium_friends`, `commentarium_friend_requests` | Amigos |

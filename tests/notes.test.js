@@ -42,8 +42,9 @@ function loadModule(file, globalName) {
     eval(code.replace(`const ${globalName} =`, `globalThis.${globalName} =`));
 }
 
-// O mesmo módulo que as páginas carregam
+// Os mesmos módulos que as páginas carregam, na mesma ordem
 loadModule('storage.js', 'Storage');
+loadModule('sync.js', 'SyncEngine');
 loadModule('notes-storage-supabase.js', 'NotesStorage');
 
 const STORAGE_KEY = 'my_3d_notes';

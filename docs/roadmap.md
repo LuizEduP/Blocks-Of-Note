@@ -14,11 +14,16 @@
 | Jun–Jul/2026 | Servidor Node com WebSocket; Workspace colaborativo; login Google, sync e chat via Supabase; amigos |
 | 07/07/2026 | Cubo 3D na homepage, logo cursivo, changelog |
 | 14/07/2026 | Hub (relógio, órbita, calendário, métricas, atividade); paleta verde e âmbar; 17 temas |
-| 28/11/2026 | Hub passou a ler as tarefas reais (antes lia uma chave vazia); datas no fuso local; link do Hub nas navbars; "Mais detalhes" das Tarefas voltou a abrir; fonte do changelog corrigida; testes reescritos para as páginas atuais (56 unitários + 31 E2E); repositório Git criado; arquivos legados removidos |
+| 28/11/2026 | Hub passou a ler as tarefas reais (antes lia uma chave vazia); datas no fuso local; link do Hub nas navbars; "Mais detalhes" das Tarefas voltou a abrir; fonte do changelog corrigida; testes reescritos para as páginas atuais; repositório Git criado; arquivos legados removidos |
+| 28/11/2026 | Todas as páginas repaginadas (direção "mesa de estudo à noite", `shared/ui.css`) |
+| 28/11/2026 | Sincronização item a item (`sync.js`): exclusões não voltam mais e a edição mais recente vence. Notas em Markdown com modo leitura, checkboxes clicáveis, Enter que continua listas e atalhos (Ctrl B/I/K/E/S) |
 
 ---
 
 ## 🔴 Próximo
+
+### 0. Notas no nível do Obsidian
+Na ordem: **links `[[Nota]]` com backlinks**; **salvar sozinho** enquanto escreve (hoje é Salvar ou Ctrl+S, e Esc descarta); **busca com Ctrl+K** em notas, tarefas e páginas; **tags ou pastas**; **exportar e importar `.md`**; **PWA offline**. Depois disso, os diferenciais: timer de foco ligado às tarefas e revisão espaçada a partir das notas.
 
 ### 1. `supabase/migration.sql` não roda
 `CREATE POLICY IF NOT EXISTS` não existe no PostgreSQL, então o script para no primeiro `CREATE POLICY`. Trocar por `DROP POLICY IF EXISTS ...;` seguido de `CREATE POLICY ...`. Os `CREATE TRIGGER` também falham se o script rodar duas vezes (usar `CREATE OR REPLACE TRIGGER`).
@@ -43,7 +48,6 @@ A página está pela metade: o cliente Supabase nunca é ligado (usa `window.sup
 
 - Salas do Workspace persistentes (hoje somem quando o servidor reinicia).
 - Editar uma tarefa existente (hoje só dá para concluir ou excluir).
-- Markdown renderizado nas notas.
 
 ---
 

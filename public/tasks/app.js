@@ -327,6 +327,9 @@ const TaskApp = (() => {
 
         elements.detailsToggle.addEventListener('click', toggleDetails);
 
+        // Outro aparelho mudou algo: a sincronização trouxe e a lista se atualiza
+        window.addEventListener('tasks-synced', render);
+
         elements.searchInput.addEventListener('input', function() {
             searchQuery = this.value.trim();
             render();

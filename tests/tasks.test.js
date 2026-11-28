@@ -38,6 +38,7 @@ function loadModule(file, globalName) {
 }
 
 loadModule('storage.js', 'Storage');
+loadModule('sync.js', 'SyncEngine');
 loadModule('tasks-storage-supabase.js', 'TasksStorage');
 
 const { getTasks, saveTasks, createTask, updateTask, deleteTaskById, getTaskById } = TasksStorage;

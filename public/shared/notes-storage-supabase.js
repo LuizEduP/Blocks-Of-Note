@@ -1,87 +1,51 @@
 /* ============================================
-   notes-storage-supabase.js — Notes via Supabase
-   Fallback para localStorage quando offline
+   notes-storage-supabase.js — Notas no localStorage + Supabase
+   A sincronização (merge item a item, exclusões) fica em sync.js
    ============================================ */
 
 const NotesStorage = (() => {
-    const LOCAL_KEY = 'my_3d_notes';
-    const TABLE = 'notes';
-
-    // --- Helpers ---
-
-    function getUserId() {
-        const user = Auth.getUser();
-        return user?.sub || null;
-    }
-
-    function isOnline() {
-        return SupabaseClient.isAvailable() && getUserId();
-    }
-
-    // --- Supabase operations ---
-
-    async function fetchFromSupabase() {
-        const sb = SupabaseClient.getClient();
-        if (!sb || !getUserId()) return null;
-
-        const { data, error } = await sb
-            .from(TABLE)
-            .select('*')
-            .eq('user_id', getUserId())
-            .order('updated_at', { ascending: false });
-
-        if (error) {
-            console.warn('Supabase fetch notes error:', error);
-            return null;
-        }
-        return data;
-    }
-
-    async function saveToSupabase(notes, userId) {
-        const sb = SupabaseClient.getClient();
-        if (!sb) return false;
-
-        // Upsert all notes
-        const records = notes.map(n => ({
-            id: n.id,
+    const sync = SyncEngine.create({
+        table: 'notes',
+        localKey: 'my_3d_notes',
+        eventName: 'notes-synced',
+        toRecord: (note, userId) => ({
+            id: note.id,
             user_id: userId,
-            title: n.title || '',
-            content: n.content || '',
-            created_at: n.createdAt || n.created_at || new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        }));
+            title: note.title || '',
+            content: note.content || '',
+            created_at: note.createdAt || new Date().toISOString(),
+            updated_at: note.updatedAt || new Date().toISOString(),
+        }),
+        fromRecord: (row) => ({
+            id: row.id,
+            title: row.title || '',
+            content: row.content || '',
+            createdAt: row.created_at,
+            updatedAt: row.updated_at,
+        }),
+        // Mais nova primeiro, como a página mostra
+        sort: (a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''),
+    });
 
-        const { error } = await sb.from(TABLE).upsert(records, { onConflict: 'id' });
-        if (error) {
-            console.warn('Supabase save notes error:', error);
-            return false;
-        }
-        return true;
+    function newId() {
+        return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2);
     }
-
-    // --- Public API (síncrona para compatibilidade) ---
 
     function getNotes() {
-        const local = Storage.safeGet(LOCAL_KEY, []);
-        return local;
+        return sync.readLocal();
     }
 
     function saveNotes(notes) {
-        return Storage.safeSet(LOCAL_KEY, notes);
+        return sync.writeLocal(notes);
     }
 
     function createNote() {
         const notes = getNotes();
-        const note = {
-            id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2),
-            title: '',
-            content: '',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-        };
+        const now = new Date().toISOString();
+        const note = { id: newId(), title: '', content: '', createdAt: now, updatedAt: now };
         notes.unshift(note);
         saveNotes(notes);
-        syncToServer();
+        sync.schedule();
         return note;
     }
 
@@ -91,59 +55,20 @@ const NotesStorage = (() => {
         if (idx === -1) return false;
         notes[idx] = { ...notes[idx], ...data, updatedAt: new Date().toISOString() };
         saveNotes(notes);
-        syncToServer();
+        sync.schedule();
         return true;
     }
 
     function deleteNoteById(id) {
-        let notes = getNotes();
-        notes = notes.filter(n => n.id !== id);
-        saveNotes(notes);
-        syncToServer();
+        const notes = getNotes();
+        if (!notes.some(n => n.id === id)) return;
+        saveNotes(notes.filter(n => n.id !== id));
+        sync.markDeleted(id);
+        sync.schedule();
     }
 
     function getNoteById(id) {
         return getNotes().find(n => n.id === id) || null;
-    }
-
-    // --- Sync (assíncrono) ---
-
-    async function syncFromServer() {
-        if (!isOnline()) return;
-        try {
-            const data = await fetchFromSupabase();
-            if (data && data.length > 0) {
-                const mapped = data.map(n => ({
-                    id: n.id,
-                    title: n.title || '',
-                    content: n.content || '',
-                    createdAt: n.created_at,
-                    updatedAt: n.updated_at,
-                }));
-                saveNotes(mapped);
-            }
-        } catch (e) {
-            console.warn('Sync from server failed:', e);
-        }
-    }
-
-    async function syncToServer() {
-        if (!isOnline()) return;
-        try {
-            const notes = getNotes();
-            await saveToSupabase(notes, getUserId());
-        } catch (e) {
-            console.warn('Sync to server failed:', e);
-        }
-    }
-
-    // Inicia sync automático
-    function init() {
-        setTimeout(() => syncFromServer(), 1000);
-        // Sync a cada 30s se logado
-        setInterval(() => {
-            if (isOnline()) syncToServer();
-        }, 30000);
     }
 
     return {
@@ -153,8 +78,7 @@ const NotesStorage = (() => {
         updateNote,
         deleteNoteById,
         getNoteById,
-        syncFromServer,
-        syncToServer,
-        init,
+        syncNow: sync.syncNow,
+        init: sync.start,
     };
 })();
