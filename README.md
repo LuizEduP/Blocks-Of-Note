@@ -237,6 +237,11 @@ Commentarium/
 
 ## 📋 Changelog
 
+### 28/11/2026 — Notas e Tarefas repaginadas
+- Notas: fichas sem tremor no modo remoção (borda e ícone de lixeira), editor que abre a partir da ficha clicada, contador de caracteres funcionando, busca vazia com mensagem própria
+- Tarefas: filtros numa lateral com contagem, urgência como barras de sinal I a IV (alta em coral, extra em âmbar), detalhes que abrem dentro do campo de nova tarefa, tarefas atrasadas marcadas, mais urgentes no topo
+- Toast discreto em todas as páginas (antes: fonte mono em negrito e borda de 3 px)
+
 ### 28/11/2026 — Hub e Workspace repaginados
 - Hub: mostrador do dia em SVG no lugar das pílulas giradas; números e gráficos sem pesos 800, sem caixa alta e sem emojis; mapa do mês em degraus de âmbar
 - Workspace: lobby com prévia da sala; lousa com grade de pontos, barra de ferramentas flutuante, giz em 4 cores, chat ao lado e presença ao vivo

@@ -35,7 +35,8 @@ A página está pela metade: o cliente Supabase nunca é ligado (usa `window.sup
 
 - **"Tempo de Foco" do Hub é estimado**: nada grava `commentarium_focus_time`, então o valor é *tarefas concluídas × 30 min*. Ou criar um timer de foco, ou trocar o anel por outra métrica.
 - **Testes do Chat**: os E2E cobrem Notas, Tarefas, Hub, Workspace e navbar. O chat entre amigos (`/chat/`, Supabase) não tem testes.
-- **Link "Mais detalhes" é um `<span>`**: não recebe foco pelo teclado; virar `<button>`.
+- **Chat e página inicial no visual antigo**: Hub, Workspace, Notas e Tarefas já seguem a direção nova (`shared/ui.css`); `/chat/` e `/` ainda não.
+- **`.btn:hover` do `base.css`**: o fundo vira `--color-surface` (cinza-claro) com texto claro por cima nas páginas que ainda usam `.btn`.
 
 ---
 

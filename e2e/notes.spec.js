@@ -50,10 +50,11 @@ test.describe('Notas — CRUD E2E', () => {
         await page.click('#btn-cancel');
 
         await page.click('#btn-remove');
-        await expect(page.locator('#btn-remove')).toHaveText('CANCELAR');
+        await expect(page.locator('#btn-remove')).toHaveText('Cancelar');
+        await expect(page.locator('#btn-remove')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#remove-hint')).toBeVisible();
 
-        // No modo remoção o card treme sem parar (animação de propósito), então nunca fica "estável"
-        await page.click('.note-card', { force: true });
+        await page.click('.note-card');
         await expect(page.locator('.note-card')).toHaveCount(0);
         await expect(page.locator('.empty-notes')).toBeVisible();
     });

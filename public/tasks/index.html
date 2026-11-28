@@ -6,24 +6,25 @@
     <title>Tarefas — Commentarium</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../shared/base.css">
     <link rel="stylesheet" href="../shared/toast.css">
     <link rel="stylesheet" href="../shared/auth.css">
+    <link rel="stylesheet" href="../shared/ui.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
     <!-- NAVEGAÇÃO SUPERIOR -->
-    <nav class="navbar" id="navbar">
+    <nav class="navbar" id="navbar" aria-label="Navegação principal">
         <div class="navbar-inner">
             <div class="navbar-left">
-                <a class="navbar-logo" href="../">
+                <a class="navbar-logo" href="../" aria-label="Ir para início">
                     <span class="navbar-wordmark">Commentariu</span><span class="navbar-icon font-journalistic">m</span>
                 </a>
                 <div class="navbar-links">
                     <a href="../notes/" class="nav-link">Notas</a>
-                    <a href="../tasks/" class="nav-link active">Tarefas</a>
+                    <a href="../tasks/" class="nav-link active" aria-current="page">Tarefas</a>
                     <a href="../workspace/" class="nav-link">Workspace</a>
                     <a href="../hub/" class="nav-link">Hub</a>
                 </div>
@@ -35,78 +36,104 @@
         </div>
     </nav>
 
-    <!-- MAIN -->
-    <div class="tk-section">
-        <div class="tk-inner">
+    <div class="tp">
+        <!-- LATERAL: filtros -->
+        <aside class="tp-side">
+            <nav class="tk-filters" id="tk-filters" aria-label="Filtrar tarefas">
+                <button class="tk-filter active" data-filter="all">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>
+                    <span class="tk-filter-name">Todas</span>
+                    <span class="tk-filter-count ui-mono" data-count="all">0</span>
+                </button>
+                <button class="tk-filter" data-filter="today">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                    <span class="tk-filter-name">Hoje</span>
+                    <span class="tk-filter-count ui-mono" data-count="today">0</span>
+                </button>
+                <button class="tk-filter" data-filter="upcoming">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                    <span class="tk-filter-name">Próximas</span>
+                    <span class="tk-filter-count ui-mono" data-count="upcoming">0</span>
+                </button>
+                <button class="tk-filter" data-filter="done">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                    <span class="tk-filter-name">Concluídas</span>
+                    <span class="tk-filter-count ui-mono" data-count="done">0</span>
+                </button>
+            </nav>
 
-            <!-- HEADER -->
-            <header class="tk-header">
-                <div class="tk-header-left">
-                    <h1 class="tk-title">Tarefas</h1>
-                    <span class="tk-stats" id="tk-stats">0 tarefas</span>
+            <div class="tp-side-group">
+                <label class="tp-side-label" for="tk-urgency-filter">Urgência</label>
+                <select id="tk-urgency-filter" class="tp-select" aria-label="Filtrar por urgência">
+                    <option value="all">Todas as urgências</option>
+                    <option value="low">I, baixa</option>
+                    <option value="medium">II, média</option>
+                    <option value="high">III, alta</option>
+                    <option value="extra">IV, extra</option>
+                </select>
+            </div>
+        </aside>
+
+        <!-- PRINCIPAL -->
+        <main class="tp-main">
+            <header class="tp-head">
+                <div class="tp-title-row">
+                    <h1 class="tp-title">Tarefas</h1>
+                    <span class="tk-stats ui-mono" id="tk-stats">0 tarefas</span>
+                </div>
+                <div class="tp-search">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="text" id="tk-search" class="tp-search-input" placeholder="Buscar" aria-label="Buscar tarefas por título, descrição ou local">
                 </div>
             </header>
 
-            <!-- FILTROS -->
-            <div class="tk-filters" id="tk-filters">
-                <button class="tk-filter active" data-filter="all">Todas</button>
-                <button class="tk-filter" data-filter="today">Hoje</button>
-                <button class="tk-filter" data-filter="upcoming">Próximas</button>
-                <button class="tk-filter" data-filter="done">Concluídas</button>
-            </div>
-
-            <!-- SEARCH + URGENCY FILTER -->
-            <div class="tk-search-row">
-                <input type="text" id="tk-search" class="input tk-search-input" placeholder="🔍 Buscar tarefas..." aria-label="Buscar tarefas por título, descrição ou local">
-                <select id="tk-urgency-filter" class="input select tk-urgency-select" aria-label="Filtrar por urgência">
-                    <option value="all">Todas urgências</option>
-                    <option value="low">I — Baixa</option>
-                    <option value="medium">II — Média</option>
-                    <option value="high">III — Alta</option>
-                    <option value="extra">IV — Extra</option>
-                </select>
-            </div>
-
-            <!-- QUICK ADD BAR -->
-            <div class="tk-quick-add" id="tk-quick-add">
-                <input type="text" id="tk-quick-input" class="tk-quick-input" placeholder="Adicionar tarefa... Pressione Enter" maxlength="200" autocomplete="off">
-                <input type="date" id="tk-date" class="tk-quick-date" title="Data da tarefa">
-                <div class="tk-quick-urgency">
-                    <button class="tk-urgency-btn" data-urgency="low" title="I — Baixa">●</button>
-                    <button class="tk-urgency-btn active" data-urgency="medium" title="II — Média">●</button>
-                    <button class="tk-urgency-btn" data-urgency="high" title="III — Alta">●</button>
-                    <button class="tk-urgency-btn" data-urgency="extra" title="IV — Extra">●</button>
+            <!-- Nova tarefa: os detalhes abrem dentro do próprio campo -->
+            <div class="tk-composer" id="tk-quick-add">
+                <div class="tk-composer-row">
+                    <input type="text" id="tk-quick-input" class="tk-quick-input" placeholder="Nova tarefa" maxlength="200" autocomplete="off" aria-label="Título da nova tarefa">
+                    <input type="date" id="tk-date" class="tk-quick-date" title="Data da tarefa" aria-label="Data da tarefa">
+                    <div class="tk-quick-urgency" role="radiogroup" aria-label="Urgência">
+                        <button class="tk-urgency-btn" data-urgency="low" role="radio" aria-checked="false" title="Urgência I, baixa">I</button>
+                        <button class="tk-urgency-btn active" data-urgency="medium" role="radio" aria-checked="true" title="Urgência II, média">II</button>
+                        <button class="tk-urgency-btn" data-urgency="high" role="radio" aria-checked="false" title="Urgência III, alta">III</button>
+                        <button class="tk-urgency-btn" data-urgency="extra" role="radio" aria-checked="false" title="Urgência IV, extra">IV</button>
+                    </div>
+                    <button id="tk-quick-btn" class="ui-btn ui-btn--primary ui-icon-btn" title="Adicionar tarefa" aria-label="Adicionar tarefa">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                    </button>
                 </div>
-                <button id="tk-quick-btn" class="btn btn-primary" title="Adicionar tarefa">+</button>
-            </div>
 
-            <!-- Fica fora do #tk-expanded: dentro dele o link sumia junto com o painel e nunca podia ser clicado -->
-            <div class="tk-expanded-actions">
-                <span id="tk-details-toggle" class="tk-toggle-link">👇 Mais detalhes</span>
-            </div>
-
-            <!-- EXPANDED FORM (details) -->
-            <div class="tk-expanded" id="tk-expanded" style="display:none">
-                <div class="tk-expanded-row">
-                    <div class="tk-field">
-                        <label class="tk-label">⏰ Hora</label>
-                        <input type="time" id="tk-time" class="input">
+                <div class="tk-expanded" id="tk-expanded" style="display:none">
+                    <div class="tk-expanded-row">
+                        <div class="tk-field">
+                            <label class="tk-label" for="tk-time">Hora</label>
+                            <input type="time" id="tk-time" class="tk-input">
+                        </div>
+                        <div class="tk-field tk-field--wide">
+                            <label class="tk-label" for="tk-location">Local</label>
+                            <input type="text" id="tk-location" class="tk-input" placeholder="Sala 204, biblioteca, online" maxlength="200">
+                        </div>
                     </div>
                     <div class="tk-field">
-                        <label class="tk-label">📍 Local</label>
-                        <input type="text" id="tk-location" class="input" placeholder="Adicionar local" maxlength="200">
+                        <label class="tk-label" for="tk-desc">Descrição</label>
+                        <textarea id="tk-desc" class="tk-input tk-desc-input" placeholder="Capítulos, links, o que levar" maxlength="1000" rows="2"></textarea>
                     </div>
                 </div>
-                <div class="tk-field">
-                    <label class="tk-label">📝 Descrição</label>
-                    <textarea id="tk-desc" class="input tk-desc-input" placeholder="Adicione detalhes..." maxlength="1000" rows="2"></textarea>
+
+                <div class="tk-composer-foot">
+                    <button id="tk-details-toggle" class="tk-toggle-link" aria-expanded="false" aria-controls="tk-expanded">
+                        <span class="ui-swap">
+                            <svg class="ui-icon ui-swap-a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                            <svg class="ui-icon ui-swap-b" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+                        </span>
+                        <span class="tk-toggle-text">Mais detalhes</span>
+                    </button>
+                    <span class="tk-hint"><span class="ui-kbd">Enter</span> adiciona <span class="tk-hint-sep" aria-hidden="true"></span><span class="ui-kbd">Ctrl</span><span class="ui-kbd">K</span> volta para cá</span>
                 </div>
             </div>
 
-            <!-- TASK LIST -->
-            <div class="tk-list" id="tk-list"></div>
-
-        </div>
+            <div class="tk-list" id="tk-list" role="list"></div>
+        </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

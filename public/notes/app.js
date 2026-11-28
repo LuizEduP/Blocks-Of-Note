@@ -1,6 +1,6 @@
 // ============================================
 // notes/app.js — Notes Application
-// Grid de cards com editor modal
+// Grade de fichas com editor que abre a partir da ficha
 // Data Layer: shared/notes-storage-supabase.js
 // ============================================
 
@@ -9,6 +9,16 @@ const NotesApp = (() => {
         TITLE_MAX: 200,
         CONTENT_MAX: 5000,
     };
+
+    const ICONS = {
+        note: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 17H8"/><path d="M16 13h-2"/>',
+        search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+        trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+    };
+
+    function icon(name) {
+        return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+    }
 
     const state = {
         currentNoteId: null,
@@ -19,13 +29,17 @@ const NotesApp = (() => {
         grid: document.getElementById('notes-grid'),
         btnCreate: document.getElementById('btn-create'),
         btnRemove: document.getElementById('btn-remove'),
+        btnRemoveLabel: document.querySelector('.np-remove-label'),
+        removeHint: document.getElementById('remove-hint'),
         btnExport: document.getElementById('btn-export'),
         searchInput: document.getElementById('notes-search-input'),
         stats: document.getElementById('notes-stats'),
         modal: document.getElementById('note-modal'),
+        modalContent: document.querySelector('#note-modal .modal-content'),
         titleInput: document.getElementById('note-title-input'),
         noteText: document.getElementById('note-text'),
         dateDisplay: document.getElementById('note-date-display'),
+        charCount: document.getElementById('note-char-count'),
         btnSave: document.getElementById('btn-save'),
         btnCancel: document.getElementById('btn-cancel'),
         btnModalClose: document.getElementById('btn-modal-close'),
@@ -39,54 +53,71 @@ const NotesApp = (() => {
 
     function renderCard(note) {
         const card = document.createElement('div');
-        card.className = 'note-card';
+        card.className = 'note-card' + (note.content ? '' : ' is-empty');
         card.dataset.id = note.id;
+        card.setAttribute('role', 'listitem');
+        card.tabIndex = 0;
 
         const title = note.title || 'Sem título';
         const preview = note.content || 'Nota vazia';
-        const date = Utils.formatDate(note.createdAt);
 
         card.innerHTML = `
             <div class="note-card-title">${Utils.escapeHtml(title)}</div>
-            <div class="note-card-preview">${Utils.escapeHtml(preview.substring(0, 150))}${preview.length > 150 ? '...' : ''}</div>
-            <div class="note-card-date">${date}</div>
+            <div class="note-card-preview">${Utils.escapeHtml(preview.substring(0, 180))}</div>
+            <div class="note-card-date">${Utils.formatDate(note.createdAt)}</div>
+            <span class="note-card-del">${icon('trash')}</span>
         `;
 
-        card.addEventListener('click', () => {
-            if (state.isRemovingMode) {
-                handleDelete(note.id, card);
-            } else {
-                openEditor(note.id);
-            }
+        const activate = () => {
+            if (state.isRemovingMode) handleDelete(note.id, card);
+            else openEditor(note.id);
+        };
+        card.addEventListener('click', activate);
+        card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
         });
 
         return card;
     }
 
-    function render(notes) {
+    function renderEmpty(isSearch) {
+        elements.grid.innerHTML = isSearch
+            ? `<div class="empty-notes">
+                    <div class="empty-notes-icon">${icon('search')}</div>
+                    <p class="empty-notes-title">Nenhuma nota com esse termo</p>
+                    <p class="empty-notes-desc">Busque por outra palavra do título ou do texto</p>
+               </div>`
+            : `<div class="empty-notes">
+                    <div class="empty-notes-icon">${icon('note')}</div>
+                    <p class="empty-notes-title">Nenhuma nota ainda</p>
+                    <p class="empty-notes-desc">Anotações de aula, resumos e ideias ficam aqui</p>
+                    <button class="ui-btn ui-btn--primary" onclick="NotesApp.createAndRender()">Criar primeira nota</button>
+               </div>`;
+    }
+
+    function render(notes, isSearch = false) {
         elements.grid.innerHTML = '';
+        const total = getNotes().length;
+        elements.stats.textContent = `${total} nota${total !== 1 ? 's' : ''}`;
 
         if (notes.length === 0) {
-            elements.grid.innerHTML = `
-                <div class="empty-notes">
-                    <p>📝 Nenhuma nota encontrada</p>
-                    <button class="btn btn-primary" onclick="NotesApp.createAndRender()">CRIAR PRIMEIRA NOTA</button>
-                </div>
-            `;
-            elements.stats.textContent = '0 notas';
+            renderEmpty(isSearch);
             return;
         }
-
-        notes.forEach(note => {
-            elements.grid.appendChild(renderCard(note));
-        });
-
-        elements.stats.textContent = `${notes.length} nota${notes.length !== 1 ? 's' : ''}`;
+        notes.forEach(note => elements.grid.appendChild(renderCard(note)));
     }
 
     function loadAndRender() {
-        const notes = getNotes();
-        render(notes);
+        render(getNotes());
+    }
+
+    function findCard(id) {
+        return elements.grid.querySelector(`.note-card[data-id="${CSS.escape(String(id))}"]`);
+    }
+
+    function updateCharCount() {
+        const n = elements.noteText.value.length;
+        elements.charCount.textContent = `${n} caractere${n !== 1 ? 's' : ''}`;
     }
 
     // ==========================================
@@ -107,17 +138,29 @@ const NotesApp = (() => {
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
 
-        if (e.shiftKey) {
-            if (document.activeElement === first) {
-                e.preventDefault();
-                last.focus();
-            }
-        } else {
-            if (document.activeElement === last) {
-                e.preventDefault();
-                first.focus();
-            }
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
         }
+    }
+
+    /** Expand the same element: a folha do editor nasce na posição e no tamanho da ficha */
+    function expandFromCard(id) {
+        const content = elements.modalContent;
+        const card = findCard(id);
+        content.classList.remove('is-expanding');
+        if (card) {
+            const from = card.getBoundingClientRect();
+            const to = content.getBoundingClientRect();
+            content.style.setProperty('--dx', `${(from.left + from.width / 2) - (to.left + to.width / 2)}px`);
+            content.style.setProperty('--dy', `${(from.top + from.height / 2) - (to.top + to.height / 2)}px`);
+            content.style.setProperty('--s', Math.max(0.2, from.width / to.width).toFixed(3));
+        }
+        void content.offsetWidth;
+        content.classList.add('is-expanding');
     }
 
     function openEditor(id) {
@@ -126,11 +169,11 @@ const NotesApp = (() => {
 
         elements.titleInput.value = note?.title || '';
         elements.noteText.value = note?.content || '';
-
-        const date = new Date(note?.createdAt || id);
-        elements.dateDisplay.innerText = date.toLocaleDateString('pt-BR');
+        elements.dateDisplay.textContent = new Date(note?.createdAt || id).toLocaleDateString('pt-BR');
+        updateCharCount();
 
         elements.modal.classList.add('modal-open');
+        expandFromCard(id);
         document.addEventListener('keydown', trapFocus);
         setTimeout(() => elements.titleInput.focus(), 100);
     }
@@ -138,6 +181,8 @@ const NotesApp = (() => {
     function closeEditor() {
         elements.modal.classList.remove('modal-open');
         document.removeEventListener('keydown', trapFocus);
+        const card = findCard(state.currentNoteId);
+        if (card) card.focus({ preventScroll: true });
         state.currentNoteId = null;
     }
 
@@ -146,6 +191,7 @@ const NotesApp = (() => {
     // ==========================================
 
     function handleCreate() {
+        setRemoving(false);
         const note = createNote();
         loadAndRender();
         openEditor(note.id);
@@ -156,10 +202,16 @@ const NotesApp = (() => {
         handleCreate();
     }
 
+    function setRemoving(on) {
+        state.isRemovingMode = on;
+        elements.grid.classList.toggle('removing', on);
+        elements.btnRemove.setAttribute('aria-pressed', String(on));
+        elements.btnRemoveLabel.textContent = on ? 'Cancelar' : 'Remover';
+        elements.removeHint.hidden = !on;
+    }
+
     function handleRemoveToggle() {
-        state.isRemovingMode = !state.isRemovingMode;
-        elements.grid.classList.toggle('removing', state.isRemovingMode);
-        elements.btnRemove.textContent = state.isRemovingMode ? 'CANCELAR' : 'REMOVER';
+        setRemoving(!state.isRemovingMode);
     }
 
     function handleDelete(id, cardElement) {
@@ -168,16 +220,16 @@ const NotesApp = (() => {
         setTimeout(() => {
             loadAndRender();
             Toast.show('Nota excluída', { type: 'info', duration: 2000 });
-        }, 300);
+        }, 260);
     }
 
     function validateNote(title, content) {
         if (title.length > LIMITS.TITLE_MAX) {
-            Toast.show(`O título deve ter no máximo ${LIMITS.TITLE_MAX} caracteres.`, { type: 'error', duration: 3000 });
+            Toast.show(`O título deve ter no máximo ${LIMITS.TITLE_MAX} caracteres`, { type: 'error', duration: 3000 });
             return false;
         }
         if (content.length > LIMITS.CONTENT_MAX) {
-            Toast.show(`O conteúdo deve ter no máximo ${LIMITS.CONTENT_MAX} caracteres.`, { type: 'error', duration: 3000 });
+            Toast.show(`O conteúdo deve ter no máximo ${LIMITS.CONTENT_MAX} caracteres`, { type: 'error', duration: 3000 });
             return false;
         }
         return true;
@@ -189,11 +241,12 @@ const NotesApp = (() => {
 
         if (!validateNote(title, content)) return;
 
+        const savedId = state.currentNoteId;
         elements.btnSave.classList.add('btn-loading');
         elements.btnSave.disabled = true;
 
         setTimeout(() => {
-            const saved = updateNote(state.currentNoteId, { title, content });
+            const saved = updateNote(savedId, { title, content });
             closeEditor();
             loadAndRender();
 
@@ -201,6 +254,8 @@ const NotesApp = (() => {
             elements.btnSave.disabled = false;
 
             if (saved) {
+                // Pulse to confirm na própria ficha que acabou de ser salva
+                Utils.pulse(findCard(savedId));
                 Toast.show('Nota salva', { type: 'success', duration: 2000 });
             } else {
                 Toast.show('Erro ao salvar nota', { type: 'error', duration: 3000 });
@@ -216,7 +271,6 @@ const NotesApp = (() => {
         const query = (elements.searchInput.value || '').toLowerCase().trim();
 
         let notes = getNotes();
-
         if (query) {
             notes = notes.filter(n =>
                 (n.title && n.title.toLowerCase().includes(query)) ||
@@ -224,14 +278,13 @@ const NotesApp = (() => {
             );
         }
 
-        render(notes);
+        render(notes, Boolean(query));
 
         const announce = document.getElementById('search-announce');
         if (announce) {
-            const msg = query
+            announce.textContent = query
                 ? `${notes.length} nota${notes.length !== 1 ? 's' : ''} encontrada${notes.length !== 1 ? 's' : ''} para "${query}"`
                 : `Mostrando todas as ${notes.length} nota${notes.length !== 1 ? 's' : ''}`;
-            announce.textContent = msg;
         }
     }
 
@@ -254,6 +307,7 @@ const NotesApp = (() => {
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
 
+            Utils.pulse(elements.btnExport);
             Toast.show(`${notes.length} nota(s) exportada(s)`, { type: 'success', duration: 2500 });
         } catch (e) {
             console.error('Erro ao exportar notas:', e);
@@ -263,9 +317,7 @@ const NotesApp = (() => {
 
     function handleOutsideClick(e) {
         if (state.isRemovingMode && !elements.grid.contains(e.target) && !elements.btnRemove.contains(e.target)) {
-            state.isRemovingMode = false;
-            elements.grid.classList.remove('removing');
-            elements.btnRemove.textContent = 'REMOVER';
+            setRemoving(false);
         }
     }
 
@@ -275,16 +327,15 @@ const NotesApp = (() => {
         elements.btnExport.addEventListener('click', handleExport);
         elements.btnSave.addEventListener('click', handleSave);
         elements.btnCancel.addEventListener('click', handleCancel);
-        if (elements.btnModalClose) {
-            elements.btnModalClose.addEventListener('click', handleCancel);
-        }
+        elements.btnModalClose.addEventListener('click', handleCancel);
         elements.searchInput.addEventListener('input', handleSearch);
+        elements.noteText.addEventListener('input', updateCharCount);
         document.addEventListener('click', handleOutsideClick);
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && elements.modal.classList.contains('modal-open')) {
-                closeEditor();
-            }
+            if (e.key !== 'Escape') return;
+            if (elements.modal.classList.contains('modal-open')) closeEditor();
+            else if (state.isRemovingMode) setRemoving(false);
         });
     }
 

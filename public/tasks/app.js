@@ -6,13 +6,30 @@
 
 const TaskApp = (() => {
     const URGENCY = {
-        low:    { label: 'Baixa',  emoji: '🟢' },
-        medium: { label: 'Média',  emoji: '🟡' },
-        high:   { label: 'Alta',   emoji: '🔴' },
-        extra:  { label: 'Extra',  emoji: '🔵' },
+        low:    { label: 'baixa', roman: 'I',   level: 1 },
+        medium: { label: 'média', roman: 'II',  level: 2 },
+        high:   { label: 'alta',  roman: 'III', level: 3 },
+        extra:  { label: 'extra', roman: 'IV',  level: 4 },
     };
 
     const URGENCY_ORDER = ['low', 'medium', 'high', 'extra'];
+    const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+    const ICONS = {
+        check: '<path d="M20 6 9 17l-5-5"/>',
+        trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+        calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+        clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+        pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+        list: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+        sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/>',
+        done: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+        search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    };
+
+    function icon(name) {
+        return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+    }
 
     const elements = {
         quickInput: document.getElementById('tk-quick-input'),
@@ -24,6 +41,7 @@ const TaskApp = (() => {
         location:   document.getElementById('tk-location'),
         desc:       document.getElementById('tk-desc'),
         detailsToggle: document.getElementById('tk-details-toggle'),
+        detailsText: document.querySelector('.tk-toggle-text'),
         list:       document.getElementById('tk-list'),
         stats:      document.getElementById('tk-stats'),
         filters:    document.querySelectorAll('.tk-filter'),
@@ -39,26 +57,21 @@ const TaskApp = (() => {
 
     // =========================== FILTERS ===========================
 
+    function matchesTab(task, filter, today) {
+        if (filter === 'today') return task.date === today;
+        if (filter === 'upcoming') return Boolean(task.date) && task.date >= today && !task.done;
+        if (filter === 'done') return task.done;
+        return true;
+    }
+
     function getFilteredTasks() {
-        let tasks = TasksStorage.getTasks() || [];
+        const today = Utils.toDateKey(new Date());
+        let tasks = (TasksStorage.getTasks() || []).filter(t => matchesTab(t, currentFilter, today));
 
-        // Tab filter
-        if (currentFilter === 'today') {
-            const today = Utils.toDateKey(new Date());
-            tasks = tasks.filter(t => t.date === today);
-        } else if (currentFilter === 'upcoming') {
-            const today = Utils.toDateKey(new Date());
-            tasks = tasks.filter(t => t.date && t.date >= today && !t.done);
-        } else if (currentFilter === 'done') {
-            tasks = tasks.filter(t => t.done);
-        }
-
-        // Urgency filter (dropdown)
         if (filterUrgency !== 'all') {
             tasks = tasks.filter(t => t.urgency === filterUrgency);
         }
 
-        // Text search
         if (searchQuery) {
             const q = searchQuery.toLowerCase();
             tasks = tasks.filter(t =>
@@ -68,12 +81,12 @@ const TaskApp = (() => {
             );
         }
 
-        // Sort: undone first (by urgency, then date), done at bottom
+        // Pendentes primeiro (urgência maior antes, depois data), concluídas no fim
         const undone = tasks.filter(t => !t.done);
         const done = tasks.filter(t => t.done);
 
         undone.sort((a, b) => {
-            const uDiff = URGENCY_ORDER.indexOf(a.urgency) - URGENCY_ORDER.indexOf(b.urgency);
+            const uDiff = URGENCY_ORDER.indexOf(b.urgency) - URGENCY_ORDER.indexOf(a.urgency);
             if (uDiff !== 0) return uDiff;
             if (a.date && b.date) return a.date.localeCompare(b.date);
             if (a.date) return -1;
@@ -86,114 +99,114 @@ const TaskApp = (() => {
 
     // =========================== RENDER ===========================
 
+    const EMPTY = {
+        all:      ['list', 'Nenhuma tarefa ainda', 'Escreva no campo acima e aperte Enter'],
+        today:    ['sun', 'Nada para hoje', 'Tarefas com a data de hoje aparecem aqui'],
+        upcoming: ['calendar', 'Nenhuma tarefa pela frente', 'Dê uma data futura às próximas tarefas'],
+        done:     ['done', 'Nenhuma tarefa concluída', 'Marque o círculo de uma tarefa para concluir'],
+    };
+
     function render() {
         const tasks = getFilteredTasks();
         const el = elements.list;
         if (!el) return;
 
         if (tasks.length === 0) {
-            const msgs = {
-                all:     ['📋', 'Nenhuma tarefa ainda', 'Adicione sua primeira tarefa acima'],
-                today:   ['☀️', 'Nenhuma tarefa para hoje', 'Crie uma tarefa com data de hoje'],
-                upcoming: ['📅', 'Nenhuma tarefa futura', 'Crie tarefas com datas futuras'],
-                done:    ['🎉', 'Nenhuma tarefa concluída', 'Marque tarefas como concluídas para vê-las aqui'],
-            };
-            const [icon, title, hint] = msgs[currentFilter] || msgs.all;
+            const [iconName, title, hint] = searchQuery
+                ? ['search', 'Nenhuma tarefa com esse termo', 'Busque por outra palavra do título, local ou descrição']
+                : (EMPTY[currentFilter] || EMPTY.all);
             el.innerHTML = `
                 <div class="tk-empty">
-                    <div class="tk-empty-icon">${icon}</div>
+                    <div class="tk-empty-icon">${icon(iconName)}</div>
                     <div class="tk-empty-title">${title}</div>
                     <div class="tk-empty-hint">${hint}</div>
-                </div>
-            `;
+                </div>`;
         } else {
-            let html = '';
-            for (let i = 0; i < tasks.length; i++) {
-                html += renderCard(tasks[i]);
-            }
-            el.innerHTML = html;
+            el.innerHTML = tasks.map(renderCard).join('');
         }
 
-        // Stats
-        const total = TasksStorage.getTasks().length;
-        const doneCount = TasksStorage.getTasks().filter(t => t.done).length;
-        if (elements.stats) {
-            if (doneCount > 0) {
-                elements.stats.textContent = `${total} tarefas · ${doneCount} concluída${doneCount !== 1 ? 's' : ''}`;
-            } else {
-                elements.stats.textContent = `${total} tarefa${total !== 1 ? 's' : ''}`;
-            }
-        }
-
-        // Bind events
+        renderCounts();
         bindCardEvents();
     }
 
-    function renderCard(task) {
-        const t = task.title || 'Sem título';
-        const u = task.urgency || 'medium';
-        const uInfo = URGENCY[u] || URGENCY.medium;
-        const isDone = task.done;
+    function renderCounts() {
+        const all = TasksStorage.getTasks();
+        const today = Utils.toDateKey(new Date());
+        const doneCount = all.filter(t => t.done).length;
 
-        let metaHtml = '';
+        if (elements.stats) {
+            elements.stats.textContent = doneCount > 0
+                ? `${all.length} tarefas · ${doneCount} concluída${doneCount !== 1 ? 's' : ''}`
+                : `${all.length} tarefa${all.length !== 1 ? 's' : ''}`;
+        }
+
+        document.querySelectorAll('[data-count]').forEach(span => {
+            span.textContent = all.filter(t => matchesTab(t, span.dataset.count, today)).length;
+        });
+    }
+
+    function formatDay(dateKey, today) {
+        if (dateKey === today) return 'hoje';
+        const [, m, d] = dateKey.split('-').map(Number);
+        return `${d} ${MONTHS_SHORT[m - 1]}`;
+    }
+
+    function renderCard(task) {
+        const today = Utils.toDateKey(new Date());
+        const u = URGENCY[task.urgency] ? task.urgency : 'medium';
+        const info = URGENCY[u];
+        const late = task.date && task.date < today && !task.done;
+
+        let meta = '';
         if (task.date) {
-            const d = new Date(task.date + (task.time ? 'T' + task.time : ''));
-            const label = d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
-            metaHtml += `<span class="tk-card-meta-item"><strong>📅</strong> ${label}</span>`;
+            meta += `<span class="tk-card-meta-item is-mono${late ? ' is-late' : ''}">${icon('calendar')}${formatDay(task.date, today)}${late ? ', atrasada' : ''}</span>`;
         }
         if (task.time) {
-            metaHtml += `<span class="tk-card-meta-item"><strong>⏰</strong> ${task.time.substring(0, 5)}</span>`;
+            meta += `<span class="tk-card-meta-item is-mono">${icon('clock')}${task.time.substring(0, 5)}</span>`;
         }
         if (task.location) {
-            metaHtml += `<span class="tk-card-meta-item"><strong>📍</strong> ${escapeHtml(task.location)}</span>`;
+            meta += `<span class="tk-card-meta-item">${icon('pin')}${escapeHtml(task.location)}</span>`;
         }
 
-        let descHtml = '';
-        if (task.description) {
-            descHtml = `<div class="tk-card-desc">${escapeHtml(task.description)}</div>`;
-        }
-
-        const badgeHtml = `<span class="tk-card-badge ${u}">${uInfo.emoji} ${uInfo.label}</span>`;
+        const desc = task.description ? `<div class="tk-card-desc">${escapeHtml(task.description)}</div>` : '';
 
         return `
-            <div class="tk-card ${isDone ? 'done' : ''}" data-id="${task.id}">
-                <div class="tk-card-urgency ${u}"></div>
-                <button class="tk-check" data-id="${task.id}" aria-label="${isDone ? 'Reabrir' : 'Concluir'} tarefa">${isDone ? '✓' : ''}</button>
+            <div class="tk-card${task.done ? ' done' : ''}" data-id="${task.id}" role="listitem">
+                <button class="tk-check" data-id="${task.id}" aria-label="${task.done ? 'Reabrir' : 'Concluir'} tarefa">${icon('check')}</button>
                 <div class="tk-card-body">
-                    <div class="tk-card-top">
-                        <span class="tk-card-title">${escapeHtml(t)}</span>
-                        ${badgeHtml}
-                    </div>
-                    <div class="tk-card-meta">${metaHtml}</div>
-                    ${descHtml}
+                    <div class="tk-card-top"><span class="tk-card-title">${escapeHtml(task.title || 'Sem título')}</span></div>
+                    <div class="tk-card-meta">${meta}</div>
+                    ${desc}
                 </div>
-                <button class="tk-card-delete" data-id="${task.id}" title="Excluir tarefa">✕</button>
+                <span class="tk-card-badge ${u}" title="Urgência ${info.roman}, ${info.label}">
+                    <span class="tk-signal" data-level="${info.level}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${info.roman}
+                </span>
+                <button class="tk-card-delete" data-id="${task.id}" title="Excluir tarefa" aria-label="Excluir tarefa">${icon('trash')}</button>
             </div>
         `;
     }
 
+    function pulseCard(id) {
+        Utils.pulse(elements.list.querySelector(`.tk-card[data-id="${CSS.escape(String(id))}"]`));
+    }
+
     function bindCardEvents() {
-        // Checkboxes
-        document.querySelectorAll('.tk-check').forEach(btn => {
+        elements.list.querySelectorAll('.tk-check').forEach(btn => {
             btn.addEventListener('click', function(e) {
                 e.stopPropagation();
                 toggleDone(this.dataset.id);
             });
         });
 
-        // Delete buttons
-        document.querySelectorAll('.tk-card-delete').forEach(btn => {
+        elements.list.querySelectorAll('.tk-card-delete').forEach(btn => {
             btn.addEventListener('click', function(e) {
                 e.stopPropagation();
                 deleteTask(this.dataset.id);
             });
         });
 
-        // Click on card to view details (future: open editor)
-        document.querySelectorAll('.tk-card').forEach(card => {
-            card.addEventListener('click', function(e) {
-                // If clicking on the checkbox or delete, ignore
-                if (e.target.closest('.tk-check') || e.target.closest('.tk-card-delete')) return;
+        elements.list.querySelectorAll('.tk-card').forEach(card => {
+            card.addEventListener('click', function() {
                 toggleDone(this.dataset.id);
             });
         });
@@ -208,7 +221,7 @@ const TaskApp = (() => {
             return;
         }
 
-        const taskData = {
+        const task = TasksStorage.createTask({
             title: title,
             urgency: currentUrgency,
             date: elements.date.value || '',
@@ -216,17 +229,13 @@ const TaskApp = (() => {
             location: elements.location.value || '',
             description: elements.desc.value || '',
             done: false,
-        };
-
-        TasksStorage.createTask(taskData);
+        });
         elements.quickInput.value = '';
         elements.quickInput.focus();
 
-        // Reset date to today for convenience
-        const today = Utils.toDateKey(new Date());
-        elements.date.value = today;
+        // A data volta para hoje para a próxima tarefa
+        elements.date.value = Utils.toDateKey(new Date());
 
-        // Reset expanded fields if they were shown
         if (showDetails) {
             elements.time.value = '';
             elements.location.value = '';
@@ -234,22 +243,22 @@ const TaskApp = (() => {
         }
 
         render();
-        Toast.show('Tarefa adicionada! ✅', { type: 'success', duration: 1500 });
+        pulseCard(task.id);
+        Toast.show('Tarefa adicionada', { type: 'success', duration: 1500 });
     }
 
     function toggleDone(id) {
         const task = TasksStorage.getTaskById(id);
         if (!task) return;
-        task.done = !task.done;
-        TasksStorage.updateTask(id, task);
+        TasksStorage.updateTask(id, { done: !task.done });
         render();
+        pulseCard(id);
     }
 
     function deleteTask(id) {
         const task = TasksStorage.getTaskById(id);
         if (!task) return;
-        const title = task.title || 'tarefa';
-        if (!confirm(`Excluir "${title}"?`)) return;
+        if (!confirm(`Excluir "${task.title || 'tarefa'}"?`)) return;
         TasksStorage.deleteTaskById(id);
         render();
         Toast.show('Tarefa excluída', { type: 'info', duration: 1500 });
@@ -258,7 +267,9 @@ const TaskApp = (() => {
     function setFilter(filter) {
         currentFilter = filter;
         elements.filters.forEach(f => {
-            f.classList.toggle('active', f.dataset.filter === filter);
+            const on = f.dataset.filter === filter;
+            f.classList.toggle('active', on);
+            f.setAttribute('aria-pressed', String(on));
         });
         render();
     }
@@ -266,14 +277,20 @@ const TaskApp = (() => {
     function setUrgency(urgency) {
         currentUrgency = urgency;
         elements.urgencyBtns.forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.urgency === urgency);
+            const on = btn.dataset.urgency === urgency;
+            btn.classList.toggle('active', on);
+            btn.setAttribute('aria-checked', String(on));
         });
     }
 
     function toggleDetails() {
         showDetails = !showDetails;
         elements.expanded.style.display = showDetails ? 'block' : 'none';
-        elements.detailsToggle.textContent = showDetails ? '☝️ Menos detalhes' : '👇 Mais detalhes';
+        // Crossfade da seta para baixo/para cima com desfoque (ui.css: .ui-swap)
+        elements.detailsToggle.classList.toggle('is-swapped', showDetails);
+        elements.detailsToggle.setAttribute('aria-expanded', String(showDetails));
+        elements.detailsText.textContent = showDetails ? 'Menos detalhes' : 'Mais detalhes';
+        if (showDetails) elements.time.focus();
     }
 
     // =========================== UTILS ===========================
@@ -287,7 +304,6 @@ const TaskApp = (() => {
     // =========================== BIND EVENTS ===========================
 
     function bindEvents() {
-        // Quick add on Enter
         elements.quickInput.addEventListener('keydown', e => {
             if (e.key === 'Enter') {
                 e.preventDefault();
@@ -295,39 +311,33 @@ const TaskApp = (() => {
             }
         });
 
-        // Quick add button
         elements.quickBtn.addEventListener('click', addQuickTask);
 
-        // Urgency selectors
         elements.urgencyBtns.forEach(btn => {
             btn.addEventListener('click', function() {
                 setUrgency(this.dataset.urgency);
             });
         });
 
-        // Filters
         elements.filters.forEach(btn => {
             btn.addEventListener('click', function() {
                 setFilter(this.dataset.filter);
             });
         });
 
-        // Toggle details
         elements.detailsToggle.addEventListener('click', toggleDetails);
 
-        // Search input
         elements.searchInput.addEventListener('input', function() {
             searchQuery = this.value.trim();
             render();
         });
 
-        // Urgency filter dropdown
         elements.urgencyFilter.addEventListener('change', function() {
             filterUrgency = this.value;
             render();
         });
 
-        // Keyboard shortcut: Ctrl+K to focus quick input
+        // Ctrl+K volta para o campo de nova tarefa
         document.addEventListener('keydown', e => {
             if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
                 e.preventDefault();
@@ -339,10 +349,7 @@ const TaskApp = (() => {
     // =========================== INIT ===========================
 
     function init() {
-        // Set today's date as default for date picker
-        const today = Utils.toDateKey(new Date());
-        elements.date.value = today;
-
+        elements.date.value = Utils.toDateKey(new Date());
         bindEvents();
         render();
     }
