@@ -99,15 +99,17 @@
             <div id="note-view" class="note-prose" hidden></div>
 
             <div class="modal-footer">
-                <span class="modal-tip">
-                    <span><span class="ui-kbd">Ctrl</span><span class="ui-kbd">S</span> salva</span>
-                    <span><span class="ui-kbd">Ctrl</span><span class="ui-kbd">E</span> ler ou escrever</span>
-                    <span><span class="ui-kbd">Esc</span> fecha sem salvar</span>
-                    <span id="note-dirty" class="modal-dirty" hidden>Não salvo</span>
-                </span>
+                <div class="modal-footer-left">
+                    <!-- A nota grava sozinha numa pausa da digitação; aqui aparece quando gravou -->
+                    <span id="note-save-status" class="modal-save-status" data-state="saved" role="status" aria-live="polite">Salva sozinha enquanto você escreve</span>
+                    <span class="modal-tip">
+                        <span><span class="ui-kbd">Ctrl</span><span class="ui-kbd">E</span> ler ou escrever</span>
+                        <span><span class="ui-kbd">Esc</span> fecha</span>
+                    </span>
+                </div>
                 <div class="modal-footer-right">
-                    <button id="btn-cancel" class="ui-btn ui-btn--ghost" aria-label="Descartar alterações">Descartar</button>
-                    <button id="btn-save" class="ui-btn ui-btn--primary" aria-label="Salvar nota">Salvar</button>
+                    <button id="btn-cancel" class="ui-btn ui-btn--ghost" hidden>Desfazer alterações</button>
+                    <button id="btn-save" class="ui-btn ui-btn--primary" aria-label="Fechar a nota">Pronto</button>
                 </div>
             </div>
         </div>

@@ -261,9 +261,28 @@ body { background: var(--color-bg); color: var(--color-text); }
 }
 .modal-tip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font: 400 12px/16px var(--font-sans); color: var(--color-text-muted); }
 .modal-tip > span { display: inline-flex; align-items: center; gap: 4px; }
-.modal-dirty { color: var(--color-text-secondary); }
-.modal-dirty::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--color-accent); }
-.modal-dirty[hidden] { display: none; }
+.modal-footer-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+/* Status do salvamento: ponto âmbar enquanto espera a pausa, texto discreto depois de gravar */
+.modal-save-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    border-radius: 6px;
+    font: 400 12px/16px var(--font-sans);
+    color: var(--color-text-muted);
+}
+.modal-save-status[data-state="pending"] { color: var(--color-text-secondary); }
+.modal-save-status[data-state="pending"]::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-accent);
+}
+.modal-save-status[data-state="error"] { color: color-mix(in srgb, #e5484d 72%, var(--color-text)); }
+.modal-footer .ui-btn[hidden] { display: none; }
 
 /* ============ NOTA RENDERIZADA (modo leitura) ============ */
 .note-prose {
@@ -418,8 +437,6 @@ body { background: var(--color-bg); color: var(--color-text); }
 .link-suggest-item:hover, .link-suggest-item.is-active { background: var(--ui-raised-3); }
 .link-suggest-empty { padding: 8px 10px; font: 400 13px/18px var(--font-sans); color: var(--color-text-muted); }
 .modal-footer-right { display: flex; align-items: center; gap: 8px; }
-
-.btn-loading { opacity: 0.7; pointer-events: none; }
 
 /* ============ RESPONSIVO ============ */
 @media (max-width: 768px) {

@@ -24,9 +24,15 @@ const NotesApp = (() => {
         currentNoteId: null,
         isRemovingMode: false,
         mode: 'write',           // 'write' (Markdown) | 'read' (renderizado)
-        original: { title: '', content: '' },
+        opened: { title: '', content: '' },  // como a nota estava ao abrir (para "Desfazer alterações")
+        saved: { title: '', content: '' },   // o que já está gravado
+        linkTitle: '',           // título para o qual os [[links]] das outras notas apontam
+        saveTimer: null,
         suggest: null,           // { items, index, start, query } enquanto a lista de [[ está aberta
     };
+
+    // Salva sozinho este tempo depois da última tecla
+    const AUTOSAVE_DELAY = 700;
 
     const elements = {
         grid: document.getElementById('notes-grid'),
@@ -46,10 +52,10 @@ const NotesApp = (() => {
         noteView: document.getElementById('note-view'),
         btnMode: document.getElementById('btn-mode'),
         btnModeLabel: document.getElementById('btn-mode-label'),
-        dirty: document.getElementById('note-dirty'),
+        saveStatus: document.getElementById('note-save-status'),
         suggest: document.getElementById('link-suggest'),
         btnSave: document.getElementById('btn-save'),
-        btnCancel: document.getElementById('btn-cancel'),
+        btnUndo: document.getElementById('btn-cancel'),
         btnModalClose: document.getElementById('btn-modal-close'),
     };
 
@@ -129,10 +135,82 @@ const NotesApp = (() => {
         elements.charCount.textContent = `${n} caractere${n !== 1 ? 's' : ''}`;
     }
 
-    function updateDirty() {
-        const changed = elements.titleInput.value !== state.original.title
-            || elements.noteText.value !== state.original.content;
-        elements.dirty.hidden = !changed;
+    // ==========================================
+    // SALVAR SOZINHO
+    // ==========================================
+
+    function currentFields() {
+        return { title: elements.titleInput.value, content: elements.noteText.value };
+    }
+
+    /** 'pending' enquanto espera a pausa na digitação, 'saved' depois de gravar, 'error' se não deu */
+    function setSaveStatus(kind, text) {
+        const el = elements.saveStatus;
+        el.dataset.state = kind;
+        el.textContent = text;
+    }
+
+    function updateUndo() {
+        const { title, content } = currentFields();
+        elements.btnUndo.hidden = title === state.opened.title && content === state.opened.content;
+    }
+
+    /** Grava agora o que está no editor, se mudou desde a última gravação */
+    function flushSave() {
+        clearTimeout(state.saveTimer);
+        state.saveTimer = null;
+        if (!state.currentNoteId) return true;
+
+        const { title, content } = currentFields();
+        if (title === state.saved.title && content === state.saved.content) return true;
+        if (!validateNote(title, content)) {
+            setSaveStatus('error', 'Não foi possível salvar');
+            return false;
+        }
+
+        updateNote(state.currentNoteId, { title, content });
+        state.saved = { title, content };
+        const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        setSaveStatus('saved', `Salvo às ${time}`);
+        Utils.pulse(elements.saveStatus);
+        return true;
+    }
+
+    /** Chamado a cada mudança: mostra "Salvando" e grava depois de uma pausa */
+    function scheduleSave() {
+        updateUndo();
+        const { title, content } = currentFields();
+        if (title === state.saved.title && content === state.saved.content) return;
+        setSaveStatus('pending', 'Salvando');
+        clearTimeout(state.saveTimer);
+        state.saveTimer = setTimeout(flushSave, AUTOSAVE_DELAY);
+    }
+
+    /**
+     * O título ficou definido (saiu do campo, fechou a nota, seguiu um link):
+     * os [[links]] das outras notas passam a apontar para ele.
+     * Não roda a cada letra para não reescrever as outras notas enquanto se digita.
+     */
+    function settleTitle() {
+        const title = elements.titleInput.value.trim();
+        if (!state.currentNoteId || !title) return 0;
+        const relinked = propagateRename(state.linkTitle, title, state.currentNoteId);
+        state.linkTitle = title;
+        if (relinked) {
+            Toast.show(`Links atualizados em ${relinked} nota${relinked > 1 ? 's' : ''}`, { type: 'success', duration: 2500 });
+        }
+        return relinked;
+    }
+
+    function handleUndo() {
+        elements.titleInput.value = state.opened.title;
+        elements.noteText.value = state.opened.content;
+        updateCharCount();
+        flushSave();
+        settleTitle();
+        if (state.mode === 'read') renderView();
+        updateUndo();
+        setSaveStatus('saved', 'Alterações desfeitas');
     }
 
     // ==========================================
@@ -211,7 +289,7 @@ const NotesApp = (() => {
             box.addEventListener('change', () => {
                 elements.noteText.value = Markdown.toggleTask(elements.noteText.value, index);
                 updateCharCount();
-                updateDirty();
+                scheduleSave();
                 renderView();
                 Utils.pulse(view.querySelectorAll('input[type="checkbox"]')[index]?.closest('li'));
             });
@@ -224,15 +302,10 @@ const NotesApp = (() => {
     // NAVEGAR ENTRE NOTAS LIGADAS
     // ==========================================
 
-    /** Antes de trocar de nota pelo link, guarda o que estava sendo editado */
+    /** Antes de trocar de nota pelo link, grava o que estava sendo editado */
     function saveCurrentQuietly() {
-        if (!state.currentNoteId) return;
-        const title = elements.titleInput.value;
-        const content = elements.noteText.value;
-        if (title === state.original.title && content === state.original.content) return;
-        if (!validateNote(title, content)) return;
-        propagateRename(state.original.title, title, state.currentNoteId);
-        updateNote(state.currentNoteId, { title, content });
+        flushSave();
+        settleTitle();
     }
 
     function goToNote(id) {
@@ -369,7 +442,7 @@ const NotesApp = (() => {
         elements.noteText.value = value;
         elements.noteText.setSelectionRange(selStart, selEnd);
         updateCharCount();
-        updateDirty();
+        scheduleSave();
     }
 
     /** Atalhos do editor: Enter continua listas, Ctrl B/I/K formatam a seleção */
@@ -468,9 +541,12 @@ const NotesApp = (() => {
         elements.titleInput.value = note?.title || '';
         elements.noteText.value = note?.content || '';
         elements.dateDisplay.textContent = new Date(note?.createdAt || id).toLocaleDateString('pt-BR');
-        state.original = { title: elements.titleInput.value, content: elements.noteText.value };
+        state.opened = currentFields();
+        state.saved = currentFields();
+        state.linkTitle = elements.titleInput.value.trim();
         updateCharCount();
-        updateDirty();
+        updateUndo();
+        setSaveStatus('saved', 'Salva sozinha enquanto você escreve');
         // Nota com conteúdo abre para ler; nota vazia abre para escrever
         setMode(elements.noteText.value.trim() ? 'read' : 'write');
 
@@ -480,13 +556,29 @@ const NotesApp = (() => {
         setTimeout(() => elements.titleInput.focus(), 100);
     }
 
+    /** Fechar grava. Nota que ficou sem título e sem texto não vira uma ficha vazia na grade */
     function closeEditor() {
+        if (!state.currentNoteId) return;
         closeSuggest();
+        const id = state.currentNoteId;
+        const saved = flushSave();
+        settleTitle();
+
+        const { title, content } = currentFields();
+        const isEmpty = !title.trim() && !content.trim();
+        if (isEmpty) deleteNoteById(id);
+
         elements.modal.classList.remove('modal-open');
         document.removeEventListener('keydown', trapFocus);
-        const card = findCard(state.currentNoteId);
-        if (card) card.focus({ preventScroll: true });
         state.currentNoteId = null;
+        handleSearch();
+
+        const card = findCard(id);
+        if (card) {
+            card.focus({ preventScroll: true });
+            // Pulse to confirm na ficha que acabou de ser gravada
+            if (saved && !isEmpty) Utils.pulse(card);
+        }
     }
 
     // ==========================================
@@ -495,10 +587,10 @@ const NotesApp = (() => {
 
     function handleCreate() {
         setRemoving(false);
+        // Sem aviso: se a nota ficar vazia, ela some ao fechar
         const note = createNote();
         loadAndRender();
         openEditor(note.id);
-        Toast.show('Nova nota criada', { type: 'success', duration: 2000 });
     }
 
     function createAndRender() {
@@ -538,40 +630,6 @@ const NotesApp = (() => {
         return true;
     }
 
-    function handleSave() {
-        const title = elements.titleInput.value;
-        const content = elements.noteText.value;
-
-        if (!validateNote(title, content)) return;
-
-        const savedId = state.currentNoteId;
-        elements.btnSave.classList.add('btn-loading');
-        elements.btnSave.disabled = true;
-
-        setTimeout(() => {
-            // Mudou o título: os [[links]] das outras notas acompanham
-            const relinked = propagateRename(state.original.title, title, savedId);
-            const saved = updateNote(savedId, { title, content });
-            closeEditor();
-            loadAndRender();
-
-            elements.btnSave.classList.remove('btn-loading');
-            elements.btnSave.disabled = false;
-
-            if (saved) {
-                // Pulse to confirm na própria ficha que acabou de ser salva
-                Utils.pulse(findCard(savedId));
-                const extra = relinked ? `, links atualizados em ${relinked} nota${relinked > 1 ? 's' : ''}` : '';
-                Toast.show(`Nota salva${extra}`, { type: 'success', duration: 2500 });
-            } else {
-                Toast.show('Erro ao salvar nota', { type: 'error', duration: 3000 });
-            }
-        }, 300);
-    }
-
-    function handleCancel() {
-        closeEditor();
-    }
 
     function handleSearch() {
         const query = (elements.searchInput.value || '').toLowerCase().trim();
@@ -631,24 +689,32 @@ const NotesApp = (() => {
         elements.btnCreate.addEventListener('click', handleCreate);
         elements.btnRemove.addEventListener('click', handleRemoveToggle);
         elements.btnExport.addEventListener('click', handleExport);
-        elements.btnSave.addEventListener('click', handleSave);
-        elements.btnCancel.addEventListener('click', handleCancel);
-        elements.btnModalClose.addEventListener('click', handleCancel);
+        // "Pronto" e o X só fecham: o que foi escrito já está salvo
+        elements.btnSave.addEventListener('click', closeEditor);
+        elements.btnModalClose.addEventListener('click', closeEditor);
+        elements.btnUndo.addEventListener('click', handleUndo);
         elements.searchInput.addEventListener('input', handleSearch);
-        elements.noteText.addEventListener('input', () => { updateCharCount(); updateDirty(); updateSuggest(); });
+        elements.noteText.addEventListener('input', () => { updateCharCount(); scheduleSave(); updateSuggest(); });
         elements.noteText.addEventListener('click', updateSuggest);
         elements.noteText.addEventListener('blur', closeSuggest);
-        elements.titleInput.addEventListener('input', updateDirty);
+        elements.titleInput.addEventListener('input', scheduleSave);
+        elements.titleInput.addEventListener('blur', () => { flushSave(); settleTitle(); });
+
+        // Fechar ou recarregar a aba no meio da pausa não perde a última frase
+        window.addEventListener('beforeunload', flushSave);
         elements.noteText.addEventListener('keydown', handleEditorKeys);
         elements.btnMode.addEventListener('click', () => setMode(state.mode === 'read' ? 'write' : 'read'));
         document.addEventListener('click', handleOutsideClick);
 
-        // Com o editor aberto: Ctrl+E alterna ler/escrever e Ctrl+S salva, esteja o foco onde estiver
+        // Com o editor aberto: Ctrl+E alterna ler/escrever e Ctrl+S grava na hora, esteja o foco onde estiver
         document.addEventListener('keydown', (e) => {
             if (!(e.ctrlKey || e.metaKey) || !elements.modal.classList.contains('modal-open')) return;
             const key = e.key.toLowerCase();
             if (key === 'e') { e.preventDefault(); setMode(state.mode === 'read' ? 'write' : 'read'); }
-            if (key === 's') { e.preventDefault(); handleSave(); }
+            if (key === 's') {
+                e.preventDefault();
+                if (flushSave()) setSaveStatus('saved', `Salvo às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`);
+            }
         });
 
         // Outro aparelho mudou as notas: a sincronização trouxe e a grade se atualiza

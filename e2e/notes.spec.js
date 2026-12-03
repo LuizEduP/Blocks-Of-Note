@@ -29,7 +29,7 @@ test.describe('Notas — CRUD E2E', () => {
         await expect(page.locator('#note-modal')).toBeVisible();
         await expect(page.locator('#note-title-input')).toBeVisible();
         await expect(page.locator('#note-text')).toBeVisible();
-        await expect(page.locator('.toast-success', { hasText: 'Nova nota criada' })).toBeVisible();
+        await expect(page.locator('#note-save-status')).toHaveText('Salva sozinha enquanto você escreve');
     });
 
     test('deve editar título e conteúdo de uma nota', async ({ page }) => {
@@ -39,7 +39,6 @@ test.describe('Notas — CRUD E2E', () => {
         await page.click('#btn-save');
 
         await expect(page.locator('#note-modal')).toBeHidden();
-        await expect(page.locator('.toast-success', { hasText: 'Nota salva' })).toBeVisible();
         const cards = page.locator('.note-card');
         await expect(cards).toHaveCount(1);
         await expect(cards.first()).toContainText('Minha Nota E2E');
@@ -47,7 +46,8 @@ test.describe('Notas — CRUD E2E', () => {
 
     test('deve excluir uma nota', async ({ page }) => {
         await page.click('#btn-create');
-        await page.click('#btn-cancel');
+        await page.locator('#note-title-input').fill('Para apagar');
+        await page.click('#btn-modal-close');
 
         await page.click('#btn-remove');
         await expect(page.locator('#btn-remove')).toHaveText('Cancelar');
@@ -119,7 +119,10 @@ test.describe('Notas — CRUD E2E', () => {
 
         await view.locator('input[type="checkbox"]').first().check();
         await expect(page.locator('#note-text')).toHaveValue(/- \[x\] Ler capítulo 3/);
-        await expect(page.locator('#note-dirty')).toBeVisible();
+        // A marcação também é gravada sozinha
+        await expect(page.locator('#note-save-status')).toHaveText(/^Salvo às/);
+        const content = await page.evaluate(() => NotesStorage.getNotes()[0].content);
+        expect(content).toContain('- [x] Ler capítulo 3');
     });
 
     test('não deve executar HTML perigoso escrito na nota', async ({ page }) => {
@@ -149,9 +152,12 @@ test.describe('Notas — CRUD E2E', () => {
         await page.click('#btn-create');
         await page.locator('#note-title-input').fill('Com conteúdo');
         await page.locator('#note-text').fill('Texto da nota');
+        // Ctrl+S grava na hora e mantém a nota aberta
         await page.keyboard.press('Control+s');
+        await expect(page.locator('#note-save-status')).toHaveText(/^Salvo às/);
+        await expect(page.locator('#note-modal')).toBeVisible();
+        await page.keyboard.press('Escape');
         await expect(page.locator('#note-modal')).toBeHidden();
-        await expect(page.locator('.toast-success', { hasText: 'Nota salva' })).toBeVisible();
 
         await page.click('.note-card');
         await expect(page.locator('#note-view')).toBeVisible();
@@ -172,6 +178,58 @@ test.describe('Notas — CRUD E2E', () => {
         await expect(preview).toContainText('Tópicos');
         await expect(preview).not.toContainText('##');
         await expect(preview).not.toContainText('**');
+    });
+
+    test.describe('Salvar sozinho', () => {
+        test('grava numa pausa da digitação, sem clicar em nada', async ({ page }) => {
+            await page.click('#btn-create');
+            await page.locator('#note-title-input').fill('Aula 12');
+            await page.locator('#note-text').fill('Resumo da aula');
+
+            await expect(page.locator('#note-save-status')).toHaveText(/^Salvo às/);
+            // Recarregar a página sem fechar a nota não perde nada
+            await page.reload();
+            await expect(page.locator('.note-card')).toHaveCount(1);
+            await expect(page.locator('.note-card')).toContainText('Aula 12');
+            await expect(page.locator('.note-card')).toContainText('Resumo da aula');
+        });
+
+        test('Esc fecha e mantém o que foi escrito', async ({ page }) => {
+            await page.click('#btn-create');
+            await page.locator('#note-title-input').fill('Rascunho');
+            await page.locator('#note-text').fill('Escrito e fechado com Esc');
+            await page.keyboard.press('Escape');
+
+            await expect(page.locator('#note-modal')).toBeHidden();
+            await expect(page.locator('.note-card')).toContainText('Escrito e fechado com Esc');
+        });
+
+        test('nota que ficou vazia não vira ficha ao fechar', async ({ page }) => {
+            await page.click('#btn-create');
+            await page.click('#btn-save');
+
+            await expect(page.locator('.note-card')).toHaveCount(0);
+            await expect(page.locator('.empty-notes')).toBeVisible();
+        });
+
+        test('Desfazer alterações volta a nota ao que era ao abrir', async ({ page }) => {
+            await page.click('#btn-create');
+            await page.locator('#note-title-input').fill('Original');
+            await page.locator('#note-text').fill('Texto original');
+            await page.click('#btn-save');
+
+            await page.click('.note-card');
+            await expect(page.locator('#btn-cancel')).toBeHidden();
+            await page.keyboard.press('Control+e');
+            await page.locator('#note-text').fill('Texto mudado sem querer');
+            await expect(page.locator('#btn-cancel')).toBeVisible();
+
+            await page.click('#btn-cancel');
+            await expect(page.locator('#note-text')).toHaveValue('Texto original');
+            await expect(page.locator('#btn-cancel')).toBeHidden();
+            const content = await page.evaluate(() => NotesStorage.getNotes()[0].content);
+            expect(content).toBe('Texto original');
+        });
     });
 
     test.describe('Links entre notas', () => {
