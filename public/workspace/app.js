@@ -14,6 +14,13 @@ function snapToGrid(value, gridSize) {
     return Math.round(value / gridSize) * gridSize;
 }
 
+// Elemento SVG com atributos (setAttribute escapa os valores, ao contrário de montar HTML)
+function svgEl(tag, attrs) {
+    var el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (var name in attrs) el.setAttribute(name, attrs[name]);
+    return el;
+}
+
 class Workspace {
     constructor() {
         this.ws = null;
@@ -23,12 +30,14 @@ class Workspace {
         this.messages = [];
         this.docTitle = 'Sem título';
         this.blocks = [];
+        this.arrows = [];               // setas do fluxograma: { id, from, to } (ids de blocos)
         this.strokes = [];
         this.reconnectAttempts = 0;
         this.maxReconnect = 5;
 
         // Board state
-        this.activeTool = 'draw';       // 'draw' | 'text' | 'image'
+        this.activeTool = 'draw';       // 'draw' | 'text' | 'shape' | 'image'
+        this._shape = 'process';        // forma criada pela ferramenta Forma (Flow.SHAPES)
         this.gridSize = 20;             // pixels per grid cell
         this.panX = 0;
         this.panY = 0;
@@ -65,8 +74,12 @@ class Workspace {
         this._resizeStart = { x: 0, y: 0, w: 0, h: 0 };
         this._resizeMin = 40;
 
-        // Selected block
+        // Selected block / arrow
         this._selectedBlockId = null;
+        this._selectedArrowId = null;
+
+        // Seta sendo puxada de um bloco: { from, x, y, target } (x/y no mundo)
+        this._connecting = null;
 
         // Text mode pending
         this._textFontSize = 16;
@@ -101,6 +114,7 @@ class Workspace {
 
         this.renderChat();
         this.renderAllBlocks();
+        this.renderArrows();
         this.updateBoardHint();
         // Canvas must be initialized AFTER room is visible (display:flex),
         // otherwise clientWidth/clientHeight are 0 and buffer is never sized
@@ -168,6 +182,7 @@ class Workspace {
             case 'room-created':
                 this.docTitle = (data.doc && data.doc.title) || 'Sem título';
                 this.blocks = data.blocks || [];
+                this.arrows = data.arrows || [];
                 this.strokes = data.strokes || [];
                 this.messages = data.messages || [];
                 this.showRoom(data.code);
@@ -179,6 +194,7 @@ class Workspace {
             case 'room-joined':
                 this.docTitle = (data.doc && data.doc.title) || 'Sem título';
                 this.blocks = data.blocks || [];
+                this.arrows = data.arrows || [];
                 this.strokes = data.strokes || [];
                 this.messages = data.messages || [];
                 this.showRoom(data.code);
@@ -245,7 +261,22 @@ class Workspace {
             case 'block-delete':
                 this.blocks = this.blocks.filter(function(b) { return b.id !== data.id; });
                 this.removeBlockDOM(data.id);
+                this._dropArrowsOf(data.id);
                 this.updateBoardHint();
+                break;
+
+            // Setas do fluxograma
+            case 'arrow-create':
+                if (data.arrow && !this.arrows.find(function(a) { return a.id === data.arrow.id; })) {
+                    this.arrows.push(data.arrow);
+                    this.renderArrows();
+                }
+                break;
+
+            case 'arrow-delete':
+                this.arrows = this.arrows.filter(function(a) { return a.id !== data.id; });
+                if (this._selectedArrowId === data.id) this._selectedArrowId = null;
+                this.renderArrows();
                 break;
 
             case 'blocks-sync':
@@ -299,6 +330,12 @@ class Workspace {
         if (type === 'text') {
             block.content = extra && extra.content ? extra.content : '';
             block.fontSize = this._textFontSize || 16;
+        } else if (type === 'shape') {
+            var shape = extra && Flow.SHAPES[extra.shape] ? extra.shape : 'process';
+            block.shape = shape;
+            block.width = Flow.SHAPES[shape].width;
+            block.height = Flow.SHAPES[shape].height;
+            block.content = '';
         } else if (type === 'image') {
             block.content = extra && extra.data ? extra.data : '';
             block.name = extra && extra.name ? extra.name : 'imagem';
@@ -319,6 +356,8 @@ class Workspace {
         this.showConfirm('Remover este bloco?', function() {
             self.blocks = self.blocks.filter(function(b) { return b.id !== blockId; });
             self.removeBlockDOM(blockId);
+            // O servidor também apaga as setas do bloco, então não precisa avisar uma a uma
+            self._dropArrowsOf(blockId);
             self.updateBoardHint();
             self.send('block-delete', { id: blockId });
             if (self._selectedBlockId === blockId) self._selectedBlockId = null;
@@ -326,6 +365,7 @@ class Workspace {
     }
 
     selectBlock(blockId) {
+        if (blockId) this.selectArrow(null);
         if (this._selectedBlockId) {
             var old = document.querySelector('.ws-block[data-id="' + this._selectedBlockId + '"]');
             if (old) old.classList.remove('selected');
@@ -389,6 +429,7 @@ class Workspace {
                     if (h !== block.height) {
                         block.height = h;
                         el.style.height = h + 'px';
+                        self.renderArrows();
                     }
                     self.send('block-update', {
                         id: block.id,
@@ -422,6 +463,9 @@ class Workspace {
             });
             imgWrap.appendChild(img);
             el.appendChild(imgWrap);
+
+        } else if (block.type === 'shape') {
+            this._renderShape(block, el);
         }
 
         // Delete button
@@ -436,6 +480,21 @@ class Workspace {
             self.deleteBlock(block.id);
         });
         el.appendChild(delBtn);
+
+        // Pontos de ligação: arrastar um deles até outro bloco cria uma seta
+        ['top', 'right', 'bottom', 'left'].forEach(function(side) {
+            var port = document.createElement('span');
+            port.className = 'ws-block-port';
+            port.dataset.side = side;
+            port.title = 'Arraste até outro bloco para ligar com uma seta';
+            port.addEventListener('mousedown', function(e) {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                e.stopPropagation();
+                self._startConnect(block.id, e.clientX, e.clientY);
+            });
+            el.appendChild(port);
+        });
 
         // Resize handle
         var resizeHandle = document.createElement('div');
@@ -485,12 +544,233 @@ class Workspace {
             if (textEl && document.activeElement !== textEl) {
                 textEl.textContent = block.content || '';
             }
+        } else if (block.type === 'shape') {
+            this._sizeShape(el, block);
+            var label = el.querySelector('.ws-shape-label');
+            if (label && document.activeElement !== label) {
+                label.textContent = block.content || '';
+            }
         }
+        this.renderArrows();
     }
 
     removeBlockDOM(blockId) {
         var el = document.querySelector('.ws-block[data-id="' + blockId + '"]');
         if (el) el.remove();
+    }
+
+    _blockEl(blockId) {
+        return document.querySelector('.ws-block[data-id="' + CSS.escape(blockId) + '"]');
+    }
+
+    // ======================== BOARD: FORMAS DE FLUXOGRAMA ========================
+
+    /** Forma = contorno em SVG + texto centralizado. Um clique arrasta, dois cliques editam o texto */
+    _renderShape(block, el) {
+        var info = Flow.SHAPES[block.shape] || Flow.SHAPES.process;
+        el.classList.add('ws-block--shape');
+        el.dataset.shape = block.shape;
+
+        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'ws-shape');
+        svg.setAttribute('aria-hidden', 'true');
+        var outline = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        outline.setAttribute('class', 'ws-shape-outline');
+        svg.appendChild(outline);
+        el.appendChild(svg);
+        this._sizeShape(el, block);
+
+        var textWrap = document.createElement('div');
+        textWrap.className = 'ws-shape-text';
+        var label = document.createElement('div');
+        label.className = 'ws-shape-label';
+        label.contentEditable = 'true';
+        label.dataset.placeholder = info.label;
+        label.setAttribute('aria-label', info.label);
+        label.textContent = block.content || '';
+        textWrap.appendChild(label);
+        el.appendChild(textWrap);
+
+        var self = this;
+        var editTimer = null;
+        label.addEventListener('input', function() {
+            clearTimeout(editTimer);
+            editTimer = setTimeout(function() {
+                // innerText guarda as quebras de linha que o Enter cria
+                block.content = label.innerText.replace(/\n$/, '');
+                self.send('block-update', { id: block.id, content: block.content });
+            }, 300);
+        });
+        label.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') label.blur();
+        });
+        label.addEventListener('focus', function() { self.selectBlock(block.id); });
+        el.addEventListener('dblclick', function(e) {
+            if (e.target.closest('.ws-block-delete, .ws-block-port, .ws-block-resize')) return;
+            self._editShapeLabel(label);
+        });
+    }
+
+    /** Redesenha o contorno no tamanho atual do bloco (cantos e inclinação não esticam) */
+    _sizeShape(el, block) {
+        var svg = el.querySelector('.ws-shape');
+        if (!svg) return;
+        svg.setAttribute('viewBox', '0 0 ' + block.width + ' ' + block.height);
+        svg.firstChild.setAttribute('d', Flow.shapePath(block.shape, block.width, block.height));
+    }
+
+    /** Foca o texto da forma com o cursor no fim */
+    _editShapeLabel(label) {
+        label.focus();
+        var range = document.createRange();
+        range.selectNodeContents(label);
+        range.collapse(false);
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+
+    // ======================== BOARD: SETAS ========================
+
+    /** Caixa do bloco no mundo, no formato que Flow.arrowLine espera */
+    _blockBox(blockId) {
+        var b = this.blocks.find(function(x) { return x.id === blockId; });
+        if (!b) return null;
+        return { x: b.x, y: b.y, width: b.width, height: b.height, shape: b.type === 'shape' ? b.shape : null };
+    }
+
+    createArrow(fromId, toId) {
+        if (fromId === toId) return null;
+        var exists = this.arrows.some(function(a) { return a.from === fromId && a.to === toId; });
+        if (exists) return null;
+        var arrow = { id: 'a-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), from: fromId, to: toId };
+        this.arrows.push(arrow);
+        this.renderArrows();
+        this.send('arrow-create', { arrow: arrow });
+        return arrow;
+    }
+
+    deleteArrow(arrowId) {
+        if (!arrowId) return;
+        this.arrows = this.arrows.filter(function(a) { return a.id !== arrowId; });
+        if (this._selectedArrowId === arrowId) this._selectedArrowId = null;
+        this.renderArrows();
+        this.send('arrow-delete', { id: arrowId });
+    }
+
+    /** Tira as setas que entram ou saem de um bloco apagado */
+    _dropArrowsOf(blockId) {
+        this.arrows = this.arrows.filter(function(a) { return a.from !== blockId && a.to !== blockId; });
+        var selected = this._selectedArrowId;
+        if (selected && !this.arrows.some(function(a) { return a.id === selected; })) {
+            this._selectedArrowId = null;
+        }
+        this.renderArrows();
+    }
+
+    selectArrow(arrowId) {
+        if (arrowId === this._selectedArrowId) return;
+        this._selectedArrowId = arrowId;
+        if (arrowId) this.selectBlock(null);
+        this.renderArrows();
+    }
+
+    renderArrows() {
+        var layer = document.getElementById('board-arrows');
+        if (!layer) return;
+        var nodes = [];
+
+        for (var i = 0; i < this.arrows.length; i++) {
+            var arrow = this.arrows[i];
+            var from = this._blockBox(arrow.from);
+            var to = this._blockBox(arrow.to);
+            var line = from && to ? Flow.arrowLine(from, to) : null;
+            if (!line) continue;
+
+            var selected = arrow.id === this._selectedArrowId;
+            var group = this._arrowNode(line, selected ? 'ws-arrow is-selected' : 'ws-arrow', true);
+            group.dataset.id = arrow.id;
+            nodes.push(group);
+            if (selected) nodes.push(this._arrowDeleteNode(line));
+        }
+
+        // Prévia enquanto a seta é puxada: encosta na borda do bloco alvo quando há um
+        if (this._connecting) {
+            var source = this._blockBox(this._connecting.from);
+            var target = this._connecting.target ? this._blockBox(this._connecting.target) : null;
+            var preview = source ? Flow.arrowLine(source, target || this._connecting) : null;
+            if (preview) nodes.push(this._arrowNode(preview, 'ws-arrow is-preview', false));
+        }
+
+        layer.replaceChildren.apply(layer, nodes);
+    }
+
+    _arrowNode(line, className, clickable) {
+        var group = svgEl('g', { 'class': className });
+        var coords = { x1: line.x1, y1: line.y1, x2: line.x2, y2: line.y2 };
+        // Linha larga e invisível por baixo: facilita acertar a seta com o mouse
+        if (clickable) group.appendChild(svgEl('line', Object.assign({ 'class': 'ws-arrow-hit' }, coords)));
+        group.appendChild(svgEl('line', Object.assign({ 'class': 'ws-arrow-line' }, coords)));
+        group.appendChild(svgEl('path', { 'class': 'ws-arrow-head', d: Flow.arrowHead(line) }));
+        return group;
+    }
+
+    /** Botão de apagar no meio da seta selecionada, perto de onde a pessoa clicou */
+    _arrowDeleteNode(line) {
+        var mx = (line.x1 + line.x2) / 2;
+        var my = (line.y1 + line.y2) / 2;
+        var group = svgEl('g', { 'class': 'ws-arrow-del', transform: 'translate(' + mx + ' ' + my + ')' });
+        group.appendChild(svgEl('title', {})).textContent = 'Apagar seta';
+        group.appendChild(svgEl('circle', { r: 10 }));
+        group.appendChild(svgEl('path', { d: 'M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5' }));
+        return group;
+    }
+
+    /** Puxa uma seta a partir de um bloco; soltar sobre outro bloco liga os dois */
+    _startConnect(fromId, clientX, clientY) {
+        var start = this._clientToWorld(clientX, clientY);
+        this._connecting = { from: fromId, x: start.x, y: start.y, target: null };
+        this.selectBlock(null);
+        var wrap = document.getElementById('board-wrap');
+        if (wrap) wrap.classList.add('is-connecting');
+        this.renderArrows();
+
+        var self = this;
+        var move = function(e) {
+            var p = self._clientToWorld(e.clientX, e.clientY);
+            self._connecting.x = p.x;
+            self._connecting.y = p.y;
+            var hit = document.elementFromPoint(e.clientX, e.clientY);
+            var targetEl = hit && hit.closest('.ws-block');
+            var targetId = targetEl && targetEl.dataset.id !== fromId ? targetEl.dataset.id : null;
+            self._setConnectTarget(targetId);
+            self.renderArrows();
+        };
+        var end = function() {
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup', end);
+            if (wrap) wrap.classList.remove('is-connecting');
+            var targetId = self._connecting.target;
+            self._setConnectTarget(null);
+            self._connecting = null;
+            if (targetId && self.createArrow(fromId, targetId)) {
+                Utils.pulse(self._blockEl(targetId)); // pulso no bloco que recebeu a seta
+            }
+            self.renderArrows();
+        };
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', end);
+    }
+
+    /** Destaca o bloco que vai receber a seta se a pessoa soltar agora */
+    _setConnectTarget(blockId) {
+        var current = this._connecting.target;
+        if (current === blockId) return;
+        var oldEl = current && this._blockEl(current);
+        if (oldEl) oldEl.classList.remove('is-connect-target');
+        this._connecting.target = blockId;
+        var newEl = blockId && this._blockEl(blockId);
+        if (newEl) newEl.classList.add('is-connect-target');
     }
 
     // ======================== BOARD: BLOCK DRAG & RESIZE ========================
@@ -522,6 +802,12 @@ class Workspace {
             el.style.left = sx + 'px';
             el.style.top = sy + 'px';
             self._dragSnapped = { x: sx, y: sy };
+            // A posição vale já durante o arraste para as setas acompanharem o bloco
+            if (block) {
+                block.x = sx;
+                block.y = sy;
+                self.renderArrows();
+            }
         };
 
         this._dragEnd = function() {
@@ -531,7 +817,7 @@ class Workspace {
 
             // Save final position
             var block = self.blocks.find(function(b) { return b.id === blockId; });
-            if (block && (block.x !== self._dragSnapped.x || block.y !== self._dragSnapped.y)) {
+            if (block && (self._dragOrigPos.x !== self._dragSnapped.x || self._dragOrigPos.y !== self._dragSnapped.y)) {
                 block.x = self._dragSnapped.x;
                 block.y = self._dragSnapped.y;
                 self.send('block-move', { id: blockId, x: block.x, y: block.y });
@@ -553,6 +839,7 @@ class Workspace {
         };
 
         var self = this;
+        var resized = this.blocks.find(function(b) { return b.id === blockId; });
         this._resizeMove = function(e) {
             var dx = (e.clientX - self._resizeStart.x) / self.zoom;
             var dy = (e.clientY - self._resizeStart.y) / self.zoom;
@@ -560,6 +847,13 @@ class Workspace {
             var nh = snapToGrid(Math.max(self._resizeMin, self._resizeStart.h + dy), self.gridSize);
             el.style.width = nw + 'px';
             el.style.height = nh + 'px';
+            // Contorno da forma e setas acompanham o tamanho enquanto a pessoa arrasta
+            if (resized) {
+                resized.width = nw;
+                resized.height = nh;
+                self._sizeShape(el, resized);
+                self.renderArrows();
+            }
         };
 
         this._resizeEnd = function() {
@@ -653,11 +947,12 @@ class Workspace {
         if (!this._ctx) return;
         this._ctx.setTransform(this.zoom, 0, 0, this.zoom, this.panX, this.panY);
 
-        // Also transform blocks overlay
+        // Also transform blocks overlay (e as setas, que ficam numa camada logo abaixo)
+        var layerTransform = 'translate(' + this.panX + 'px, ' + this.panY + 'px) scale(' + this.zoom + ')';
         var blocksEl = document.getElementById('board-blocks');
-        if (blocksEl) {
-            blocksEl.style.transform = 'translate(' + this.panX + 'px, ' + this.panY + 'px) scale(' + this.zoom + ')';
-        }
+        if (blocksEl) blocksEl.style.transform = layerTransform;
+        var arrowsEl = document.getElementById('board-arrows');
+        if (arrowsEl) arrowsEl.style.transform = layerTransform;
 
         // A grade de pontos da lousa acompanha o pan e o zoom
         var wrap = document.getElementById('board-wrap');
@@ -698,6 +993,18 @@ class Workspace {
             this._panStartPan = { x: this.panX, y: this.panY };
             var canvas = document.getElementById('board-canvas');
             if (canvas) canvas.style.cursor = 'grabbing';
+            return;
+        }
+
+        this.selectArrow(null);
+
+        // Forma: clique cria a forma escolhida e já abre o texto dela
+        if (this.activeTool === 'shape') {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            var shapeBlock = this.createBlock('shape', e.clientX, e.clientY, { shape: this._shape });
+            // Foco na hora: o preventDefault acima impede o clique de tirá-lo
+            this._editShapeLabel(this._blockEl(shapeBlock.id).querySelector('.ws-shape-label'));
             return;
         }
 
@@ -1048,7 +1355,7 @@ class Workspace {
 
         var canvas = document.getElementById('board-canvas');
         if (canvas) {
-            canvas.style.cursor = tool === 'draw' ? 'crosshair' : tool === 'text' ? 'cell' : 'copy';
+            canvas.style.cursor = tool === 'draw' ? 'crosshair' : (tool === 'text' || tool === 'shape') ? 'cell' : 'copy';
         }
 
         // Update tool buttons
@@ -1063,8 +1370,11 @@ class Workspace {
         var textTools = document.getElementById('text-tools');
         var textToolsSep = document.getElementById('text-tools-sep');
 
+        var shapeTools = document.getElementById('shape-tools');
+
         if (drawTools) drawTools.style.display = tool === 'draw' ? 'flex' : 'none';
         if (textTools) textTools.style.display = tool === 'text' ? 'flex' : 'none';
+        if (shapeTools) shapeTools.style.display = tool === 'shape' ? 'flex' : 'none';
         if (textToolsSep) textToolsSep.style.display = tool === 'text' ? '' : 'none';
 
         // Deselect block when switching to draw mode
@@ -1344,8 +1654,38 @@ class Workspace {
         var toolText = document.getElementById('tool-text');
         if (toolText) toolText.addEventListener('click', function() { self.setActiveTool('text'); });
 
+        var toolShape = document.getElementById('tool-shape');
+        if (toolShape) toolShape.addEventListener('click', function() { self.setActiveTool('shape'); });
+
         var toolImage = document.getElementById('tool-image');
         if (toolImage) toolImage.addEventListener('click', function() { self.setActiveTool('image'); });
+
+        // Qual forma a ferramenta Forma cria
+        var shapeOpts = document.querySelectorAll('.shape-opt');
+        shapeOpts.forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                self._shape = btn.dataset.shape;
+                shapeOpts.forEach(function(opt) {
+                    var on = opt === btn;
+                    opt.classList.toggle('is-active', on);
+                    opt.setAttribute('aria-checked', String(on));
+                });
+            });
+        });
+
+        // Setas: clicar seleciona; o botão do meio da seta selecionada apaga
+        var arrowsLayer = document.getElementById('board-arrows');
+        if (arrowsLayer) {
+            arrowsLayer.addEventListener('mousedown', function(e) {
+                var del = e.target.closest('.ws-arrow-del');
+                var arrow = e.target.closest('.ws-arrow');
+                if (!del && !arrow) return;
+                e.preventDefault();
+                e.stopPropagation();
+                if (del) self.deleteArrow(self._selectedArrowId);
+                else self.selectArrow(arrow.dataset.id);
+            });
+        }
 
         // Giz: quatro cores do tema + uma cor livre
         var chalks = document.querySelectorAll('.chalk');
@@ -1434,7 +1774,10 @@ class Workspace {
                         self.send('block-delete', { id: self.blocks[i].id });
                     }
                     self.blocks = [];
+                    self.arrows = []; // o servidor apaga as setas junto com os blocos
+                    self._selectedArrowId = null;
                     self.renderAllBlocks();
+                    self.renderArrows();
                     self.updateBoardHint();
                 });
             });
@@ -1490,18 +1833,25 @@ class Workspace {
                 case 't':
                     self.setActiveTool('text');
                     break;
+                case 'f':
+                    self.setActiveTool('shape');
+                    break;
                 case 'i':
                     self.setActiveTool('image');
                     break;
                 case 'delete':
                 case 'backspace':
-                    if (self._selectedBlockId) {
+                    if (self._selectedArrowId) {
+                        e.preventDefault();
+                        self.deleteArrow(self._selectedArrowId);
+                    } else if (self._selectedBlockId) {
                         e.preventDefault();
                         self.deleteBlock(self._selectedBlockId);
                     }
                     break;
                 case 'escape':
                     self.selectBlock(null);
+                    self.selectArrow(null);
                     break;
                 case '0':
                     if (e.ctrlKey || e.metaKey) {

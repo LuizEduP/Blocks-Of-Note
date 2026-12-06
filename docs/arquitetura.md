@@ -1,6 +1,6 @@
 # Arquitetura — Commentarium
 
-> **Atualizado em:** 28/11/2026
+> **Atualizado em:** 29/11/2026
 > **Propósito:** Descrever como o sistema está montado hoje: stack, pastas, servidor, front, dados e testes.
 > **Documentos relacionados:** [`visão.md`](visão.md), [`roadmap.md`](roadmap.md), [`resumo.md`](resumo.md)
 
@@ -49,8 +49,9 @@ Cada página tem o trio `index.html` + `app.js` + `style.css`.
 
 - **Arquivos estáticos** de `public/`. `/pasta` redireciona para `/pasta/` para os caminhos relativos funcionarem; `/taskboard` redireciona para `/tasks/` (página antiga).
 - **API** `GET/POST /api/workspaces` e `DELETE /api/workspaces/:code`, gravando em `data/workspaces.json`.
-- **WebSocket** do quadro colaborativo. As salas ficam **só na memória** (`Map<código, sala>`): até 500 blocos, 500 traços e 200 mensagens por sala. Reiniciar o servidor apaga as salas.
-- Mensagens do protocolo (JSON com `type`): `create-room`, `join-room`, `doc-title`, `block-create`, `block-update`, `block-move`, `block-delete`, `blocks-sync`, `draw-stroke`, `draw-clear`, `draw-undo`, `send-message`. O servidor responde com `room-created` e `room-joined` (com `count` de pessoas), `user-joined`, `user-left`, `draw-sync`, `new-message` (com `userId` para o cliente reconhecer as próprias mensagens) e `error`.
+- **WebSocket** do quadro colaborativo. As salas ficam **só na memória** (`Map<código, sala>`): até 500 blocos, 500 setas, 500 traços e 200 mensagens por sala. Reiniciar o servidor apaga as salas.
+- Mensagens do protocolo (JSON com `type`): `create-room`, `join-room`, `doc-title`, `block-create`, `block-update`, `block-move`, `block-delete`, `blocks-sync`, `arrow-create`, `arrow-delete`, `draw-stroke`, `draw-clear`, `draw-undo`, `send-message`. O servidor responde com `room-created` e `room-joined` (com `count` de pessoas e as `arrows` da sala), `user-joined`, `user-left`, `draw-sync`, `new-message` (com `userId` para o cliente reconhecer as próprias mensagens) e `error`.
+- **Setas** (`{ id, from, to }`) ligam dois blocos pelo id. O servidor só aceita seta entre blocos que existem na sala, ignora seta repetida e, ao apagar um bloco, apaga as setas dele.
 
 ---
 
@@ -86,7 +87,7 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `/` | `homepage.js` | IIFE + Three.js/GSAP |
 | `/notes/` | `NotesApp` | IIFE (state, elements, UI, controller) |
 | `/tasks/` | `TaskApp` | IIFE |
-| `/workspace/` | classe `Workspace` | Canvas para desenho + blocos DOM, zoom/pan, reconexão |
+| `/workspace/` | classe `Workspace` | Canvas para desenho + blocos DOM (texto, imagem e formas de fluxograma), setas num SVG entre o desenho e os blocos, zoom/pan, reconexão. A geometria das formas e das setas fica em `workspace/flow.js` (global `Flow`) |
 | `/chat/` | IIFE | Usa `ChatStorage` e `Friends` |
 | `/hub/` | classe `Dashboard` | Lê `TasksStorage` e recarrega no evento `tasks-synced`. O mostrador do dia é um SVG gerado em JS (`_renderDial`) |
 | `/hub/workspace/` | classe `WorkspaceInternal` | Só localStorage hoje; nenhuma página aponta para ela |

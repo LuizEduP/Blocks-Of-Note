@@ -61,6 +61,8 @@ A paleta é aplicada consistentemente em **todas** as páginas via CSS custom pr
 - Giz em quatro cores do tema + cor livre
 - Blocos de texto arrastáveis com snap, redimensionáveis
 - Blocos de imagem com lightbox e zoom
+- Formas de fluxograma (processo, início/fim, decisão, entrada/saída, conector) com texto dentro
+- Setas entre blocos: arraste um ponto da borda até outro bloco; a seta acompanha quando o bloco se move
 - Desenho livre (pincel com cor e espessura ajustáveis)
 - Chat da sala em painel ao lado do quadro, com contador de não lidas
 - Presença ao vivo (quantas pessoas estão na sala)
@@ -236,6 +238,12 @@ Commentarium/
 ---
 
 ## 📋 Changelog
+
+### 29/11/2026 — Fluxograma no Workspace
+- Ferramenta Forma (`F`): processo (retângulo), início ou fim (pílula), decisão (losango), entrada ou saída (paralelogramo) e conector (círculo); a forma nasce com o texto em edição e dois cliques voltam a editar
+- Setas: cada bloco mostra pontos na borda; arrastar um deles até outro bloco cria a seta, que acompanha os blocos quando eles se movem ou mudam de tamanho
+- Clicar numa seta seleciona; o × no meio dela ou a tecla Delete apaga. Apagar um bloco leva as setas dele junto
+- Formas e setas aparecem para todos na sala
 
 ### 28/11/2026 — Links entre notas
 - `[[Nota]]` e `[[Nota|texto]]` ligam notas pelo título; no modo leitura o link abre a nota, e um link para nota que não existe aparece tracejado e cria a nota ao clicar

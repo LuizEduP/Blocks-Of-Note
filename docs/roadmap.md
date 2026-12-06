@@ -1,6 +1,6 @@
 # Roadmap — Commentarium
 
-> **Atualizado em:** 28/11/2026
+> **Atualizado em:** 29/11/2026
 > **Propósito:** O que já foi feito e o que falta, em ordem de prioridade.
 > **Documentos relacionados:** [`arquitetura.md`](arquitetura.md), [`visão.md`](visão.md)
 
@@ -18,6 +18,7 @@
 | 28/11/2026 | Todas as páginas repaginadas (direção "mesa de estudo à noite", `shared/ui.css`) |
 | 28/11/2026 | Sincronização item a item (`sync.js`): exclusões não voltam mais e a edição mais recente vence. Notas em Markdown com modo leitura, checkboxes clicáveis, Enter que continua listas e atalhos (Ctrl B/I/K/E/S) |
 | 28/11/2026 | Links entre notas `[[Nota]]` e `[[Nota\|texto]]`: abrem a nota ou a criam, sugestões ao digitar `[[`, seção "Mencionada em" com os backlinks e links atualizados quando a nota muda de título |
+| 29/11/2026 | Fluxograma no Workspace: ferramenta Forma (processo, início/fim, decisão, entrada/saída, conector) e setas que ligam blocos, sincronizadas na sala |
 
 ---
 

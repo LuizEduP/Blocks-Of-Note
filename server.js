@@ -201,10 +201,12 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server });
 
-// rooms: Map<roomCode, { clients: Set<ws>, doc: {title}, blocks: Array, strokes: Array, messages: Array }>
+// rooms: Map<roomCode, { clients: Set<ws>, doc: {title}, blocks: Array, arrows: Array, strokes: Array, messages: Array }>
 const rooms = new Map();
 const MAX_HISTORY = 200;
 const MAX_BLOCKS = 500;
+const MAX_ARROWS = 500;
+const ARROW_ID = /^[\w-]{1,64}$/;
 
 function getRoom(code, createIfMissing = true) {
     let room = rooms.get(code);
@@ -213,6 +215,7 @@ function getRoom(code, createIfMissing = true) {
             clients: new Set(),
             doc: { title: 'Sem título' },
             blocks: [],
+            arrows: [], // setas do fluxograma: { id, from, to } com ids de blocos da sala
             strokes: [],
             messages: []
         };
@@ -264,6 +267,7 @@ wss.on('connection', (ws) => {
                         count: room.clients.size,
                         doc: room.doc,
                         blocks: room.blocks,
+                        arrows: room.arrows,
                         strokes: room.strokes,
                         messages: room.messages
                     });
@@ -302,6 +306,7 @@ wss.on('connection', (ws) => {
                         count: room.clients.size,
                         doc: room.doc,
                         blocks: room.blocks,
+                        arrows: room.arrows,
                         strokes: room.strokes,
                         messages: room.messages
                     });
@@ -364,7 +369,35 @@ wss.on('connection', (ws) => {
                     const room = rooms.get(currentRoom);
                     if (!room) return;
                     room.blocks = room.blocks.filter(b => b.id !== data.id);
+                    // Seta sem bloco numa das pontas não tem o que ligar
+                    room.arrows = room.arrows.filter(a => a.from !== data.id && a.to !== data.id);
                     broadcast(currentRoom, { type: 'block-delete', id: data.id });
+                    break;
+                }
+
+                // Setas do fluxograma (ligam dois blocos da sala)
+                case 'arrow-create': {
+                    if (!currentRoom) return;
+                    const room = rooms.get(currentRoom);
+                    if (!room) return;
+                    const { id, from, to } = data.arrow || {};
+                    const hasBlock = (blockId) => room.blocks.some(b => b.id === blockId);
+                    if (typeof id !== 'string' || !ARROW_ID.test(id)) return;
+                    if (from === to || !hasBlock(from) || !hasBlock(to)) return;
+                    if (room.arrows.some(a => a.id === id || (a.from === from && a.to === to))) return;
+                    const arrow = { id, from, to };
+                    room.arrows.push(arrow);
+                    if (room.arrows.length > MAX_ARROWS) room.arrows = room.arrows.slice(-MAX_ARROWS);
+                    broadcast(currentRoom, { type: 'arrow-create', arrow });
+                    break;
+                }
+
+                case 'arrow-delete': {
+                    if (!currentRoom) return;
+                    const room = rooms.get(currentRoom);
+                    if (!room) return;
+                    room.arrows = room.arrows.filter(a => a.id !== data.id);
+                    broadcast(currentRoom, { type: 'arrow-delete', id: data.id });
                     break;
                 }
 

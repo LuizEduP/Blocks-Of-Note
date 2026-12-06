@@ -469,6 +469,103 @@ body { background: var(--color-bg); color: var(--color-text); }
 }
 .ws-block:hover .ws-block-resize, .ws-block.selected .ws-block-resize { opacity: 1; }
 
+/* --- Pontos de ligação: aparecem no bloco sob o cursor e puxam uma seta --- */
+.ws-block-port {
+    position: absolute;
+    z-index: 200;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border: 2px solid var(--color-bg);
+    border-radius: 50%;
+    background: var(--color-accent);
+    cursor: crosshair;
+    opacity: 0;
+    transition: opacity var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease);
+}
+.ws-block-port::before { content: ''; position: absolute; inset: -7px; } /* alvo maior que o ponto */
+.ws-block-port[data-side="top"] { left: 50%; top: 0; }
+.ws-block-port[data-side="right"] { left: 100%; top: 50%; }
+.ws-block-port[data-side="bottom"] { left: 50%; top: 100%; }
+.ws-block-port[data-side="left"] { left: 0; top: 50%; }
+.ws-block:hover .ws-block-port, .ws-block.selected .ws-block-port { opacity: 1; }
+.ws-block-port:hover { transform: scale(1.3); }
+
+.ws-block.is-connect-target { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+.ws-board-wrap.is-connecting,
+.ws-board-wrap.is-connecting * { cursor: crosshair; }
+
+/* --- Formas de fluxograma: o contorno é um SVG no tamanho do bloco --- */
+.ws-block--shape,
+.ws-block--shape:hover,
+.ws-block--shape.selected,
+.ws-block--shape.is-connect-target { border-color: transparent; background: transparent; box-shadow: none; }
+.ws-block--shape.dragging { box-shadow: none; filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.35)); }
+
+.ws-shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ws-shape-outline {
+    fill: var(--ui-raised-2);
+    stroke: color-mix(in srgb, var(--color-text) 45%, transparent);
+    stroke-width: 1.5;
+    transition: stroke var(--ui-fast) var(--ui-ease);
+}
+.ws-block--shape:hover .ws-shape-outline { stroke: color-mix(in srgb, var(--color-text) 70%, transparent); }
+.ws-block--shape.selected .ws-shape-outline { stroke: var(--color-text); stroke-width: 2; }
+.ws-block--shape.is-connect-target .ws-shape-outline { stroke: var(--color-accent); stroke-width: 2; }
+
+/* O texto fica dentro da área útil de cada forma */
+.ws-shape-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding: 6px 14px;
+    overflow: hidden;
+}
+.ws-block--shape[data-shape="decision"] .ws-shape-text { padding: 6px 24%; }
+.ws-block--shape[data-shape="io"] .ws-shape-text { padding: 6px 26px; }
+.ws-block--shape[data-shape="connector"] .ws-shape-text { padding: 6px 15%; }
+.ws-shape-label {
+    width: 100%;
+    max-height: 100%;
+    min-height: 1.35em;
+    font: 500 14px/1.35 var(--font-sans);
+    color: var(--color-text);
+    text-align: center;
+    white-space: pre-wrap;
+    word-break: break-word;
+    outline: none;
+}
+.ws-shape-label:focus { cursor: text; }
+.ws-shape-label:focus:empty::before { content: attr(data-placeholder); color: var(--color-text-muted); pointer-events: none; }
+
+/* --- Setas do fluxograma: camada entre o desenho e os blocos --- */
+.ws-board-arrows {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    pointer-events: none;
+    transform-origin: 0 0;
+}
+.ws-arrow { color: color-mix(in srgb, var(--color-text) 70%, transparent); }
+.ws-arrow:hover { color: var(--color-text); }
+.ws-arrow.is-selected,
+.ws-arrow.is-preview { color: var(--color-accent); }
+.ws-arrow-hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.ws-arrow-line { stroke: currentColor; stroke-width: 2; }
+.ws-arrow.is-preview .ws-arrow-line { stroke-dasharray: 6 5; }
+.ws-arrow-head { fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.ws-arrow-del { pointer-events: all; cursor: pointer; }
+.ws-arrow-del circle { fill: var(--ui-raised-3); stroke: var(--ui-hair-strong); }
+.ws-arrow-del path { stroke: var(--color-text-secondary); stroke-width: 1.6; stroke-linecap: round; }
+.ws-arrow-del:hover circle { fill: #d9484c; stroke: transparent; }
+.ws-arrow-del:hover path { stroke: #fff; }
+
+.shape-opt.is-active { background: var(--ui-raised-3); color: var(--color-text); }
+
 /* --- Chat: abre a partir do botão, por cima do quadro --- */
 .room-chat {
     position: absolute;
