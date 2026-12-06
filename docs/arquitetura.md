@@ -23,6 +23,7 @@
 
 ```
 ├── server.js                  # HTTP estático + API /api/workspaces + WebSocket
+├── focus-rooms.js             # Salas do Focar junto (usado pelo server.js)
 ├── data/workspaces.json       # Workspaces salvos pelo lobby do /workspace/
 ├── supabase/migration.sql     # Tabelas e políticas RLS
 ├── public/                    # Tudo que o navegador recebe
@@ -51,6 +52,7 @@ Cada página tem o trio `index.html` + `app.js` + `style.css`.
 - **API** `GET/POST /api/workspaces` e `DELETE /api/workspaces/:code`, gravando em `data/workspaces.json`.
 - **WebSocket** do quadro colaborativo. As salas ficam **só na memória** (`Map<código, sala>`): até 500 blocos, 500 setas, 500 traços e 200 mensagens por sala. Reiniciar o servidor apaga as salas.
 - Mensagens do protocolo (JSON com `type`): `create-room`, `join-room`, `doc-title`, `block-create`, `block-update`, `block-move`, `block-delete`, `blocks-sync`, `arrow-create`, `arrow-delete`, `draw-stroke`, `draw-clear`, `draw-undo`, `send-message`. O servidor responde com `room-created` e `room-joined` (com `count` de pessoas e as `arrows` da sala), `user-joined`, `user-left`, `draw-sync`, `new-message` (com `userId` para o cliente reconhecer as próprias mensagens) e `error`.
+- **Focar junto** (`focus-rooms.js`): salas de foco do Hub no mesmo WebSocket, separadas das salas do quadro. Também só na memória, até 12 pessoas, e a sala some quando a última sai. O cliente manda `focus-create`, `focus-join` (com `code`), `focus-status` e `focus-leave`, sempre com `name` e `status` (`{ state: idle | running | paused, taskTitle, remainingMs }`, conferido e cortado no servidor). O servidor responde `focus-room` (com `you`, o id desta conexão), `focus-members` para todos da sala e `focus-error`. O fim do foco é guardado pelo relógio do servidor, então quem entra depois vê o tempo certo. Cada um grava a própria sessão pelo `Focus`; a sala não grava nada
 - **Setas** (`{ id, from, to }`) ligam dois blocos pelo id. O servidor só aceita seta entre blocos que existem na sala, ignora seta repetida e, ao apagar um bloco, apaga as setas dele.
 
 ---

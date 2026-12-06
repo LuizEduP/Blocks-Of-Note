@@ -173,6 +173,7 @@ npx playwright test               # E2E (sobe o servidor na porta 3000 sozinho)
 ```
 Commentarium/
 ├── server.js                            # Servidor HTTP + WebSocket
+├── focus-rooms.js                       # Salas do Focar junto (Hub)
 ├── package.json
 ├── public/                              # Frontend estático
 │   ├── index.html                       # Homepage com cubo 3D (Three.js)
@@ -248,6 +249,7 @@ Commentarium/
 - Modo prova: marque provas no Hub (nome, data e a `#tag` da matéria) e veja a contagem. Na semana da prova, os cartões das notas com a tag entram na revisão todo dia e vêm primeiro, e as tarefas com a tag sobem em Tarefas com o selo "prova em N dias"
 - Relatório da semana no Hub: foco dos últimos 7 dias no total e por matéria (a `#tag` da tarefa focada), cartões revisados e tarefas atrasadas
 - Mapa das notas: o botão "Mapa" (ou "Mapa das notas" no Ctrl+K) desenha as notas e os `[[links]]` entre elas. Apontar uma nota destaca as ligadas a ela, e clicar abre a nota
+- Focar junto: o botão ao lado de "Focar" no Hub cria uma sala com código e convite. Cada um foca na sua tarefa e grava a sua sessão, e a sala mostra o nome, a tarefa e quanto falta de cada um
 
 ### 06/12/2026 — Banco de dados mais seguro
 - `supabase/migration.sql` roda do zero e pode rodar de novo sem erro (antes parava no primeiro `CREATE POLICY`)

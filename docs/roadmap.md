@@ -34,6 +34,7 @@
 | 06/12/2026 | Modo prova: provas no Hub com contagem; na semana da prova, cartões e tarefas da `#tag` vêm primeiro (tabela `exams`) |
 | 06/12/2026 | Relatório da semana no Hub: foco por matéria, cartões revisados e atrasadas, sem tabela nova |
 | 06/12/2026 | Mapa das notas: grafo dos `[[links]]` na página de Notas, com a nota apontada e as vizinhas em destaque |
+| 06/12/2026 | Focar junto: salas de foco no Hub pelo WebSocket (código e convite `/hub/?sala=`), cada um com o seu timer e a sua sessão |
 
 ---
 

@@ -160,6 +160,11 @@
                             </button>
                             <button id="focus-stop" class="ui-btn ui-btn--sm ui-btn--ghost">Encerrar</button>
                         </div>
+
+                        <!-- Focar junto: abre a sala logo abaixo dos botões do Hub -->
+                        <button id="room-open" class="ui-btn ui-btn--sm ui-icon-btn room-open" aria-label="Focar junto" title="Focar junto" aria-expanded="false" aria-controls="room">
+                            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -182,6 +187,39 @@
                     Workspaces
                 </button>
             </div>
+
+            <!-- Focar junto: cada um foca na sua tarefa e grava a sua sessão; a sala mostra o tempo de todos -->
+            <section id="room" class="room" aria-labelledby="room-title" hidden>
+                <header class="room-head">
+                    <h2 id="room-title" class="room-title">Focar junto</h2>
+                    <span id="room-code" class="room-code ui-mono" hidden></span>
+                    <button id="room-close" class="ui-btn ui-btn--ghost ui-btn--sm ui-icon-btn" aria-label="Fechar Focar junto">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </header>
+
+                <!-- Antes de entrar: criar uma sala ou entrar com o código -->
+                <form id="room-lobby" class="room-lobby" novalidate>
+                    <p class="room-text">Cada um foca na sua tarefa. Na sala, todos veem o seu nome, a tarefa e quanto falta.</p>
+                    <label class="room-label" for="room-name">Seu nome na sala</label>
+                    <input id="room-name" class="room-input" type="text" maxlength="30" placeholder="Anônimo" autocomplete="nickname">
+                    <div class="room-lobby-row">
+                        <button type="button" id="room-create" class="ui-btn ui-btn--primary ui-btn--sm">Criar sala</button>
+                        <span class="room-or">ou</span>
+                        <input id="room-code-input" class="room-input room-input--code ui-mono" type="text" maxlength="6" placeholder="CÓDIGO" aria-label="Código da sala" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                        <button type="submit" id="room-join" class="ui-btn ui-btn--sm">Entrar</button>
+                    </div>
+                </form>
+
+                <!-- Dentro da sala -->
+                <div id="room-inside" class="room-inside" hidden>
+                    <ul id="room-members" class="room-members" aria-label="Quem está na sala"></ul>
+                    <div class="room-actions">
+                        <button id="room-copy" class="ui-btn ui-btn--sm">Copiar convite</button>
+                        <button id="room-leave" class="ui-btn ui-btn--ghost ui-btn--sm">Sair da sala</button>
+                    </div>
+                </div>
+            </section>
         </section>
 
         <!-- DIREITA: progresso + anéis -->
@@ -336,6 +374,7 @@
     <div class="toast-container" id="toast-container"></div>
 
     <script src="app.js"></script>
+    <script src="focus-room.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('navbar').classList.add('visible');

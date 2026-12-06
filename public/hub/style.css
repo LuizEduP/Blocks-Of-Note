@@ -261,7 +261,7 @@ body { background: var(--color-bg); color: var(--color-text); }
 /* ============ FOCO ============ */
 /* O centro do mostrador deixa passar cliques para as tarefas do anel; só os controles do foco recebem */
 .dial-next[hidden] { display: none; }
-.focus { margin-top: 16px; pointer-events: auto; }
+.focus { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; pointer-events: auto; }
 .focus [hidden] { display: none !important; }
 
 /* Expand the same element: o botão Focar se abre no preparo, revelado por máscara */
@@ -324,6 +324,70 @@ body { background: var(--color-bg); color: var(--color-text); }
 .hub.is-focusing .hub-col--right > *:hover,
 .hub.is-focusing .hub-actions:hover,
 .hub.is-focusing .activity > *:hover { opacity: 1; }
+
+/* ============ FOCAR JUNTO ============ */
+/* No preparo do foco só a escolha da tarefa importa */
+.focus[data-state="setup"] .room-open { display: none; }
+
+.room {
+    width: min(440px, 100%);
+    padding: 16px 20px 18px;
+    border: 1px solid var(--ui-hair-strong);
+    border-radius: 16px;
+    background: var(--ui-raised);
+}
+.room[hidden] { display: none; }
+.room-head { display: flex; align-items: center; gap: 10px; }
+.room-title { margin: 0; font: 500 15px/20px var(--font-sans); color: var(--color-text); }
+.room-code {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--ui-raised-2);
+    color: var(--color-accent);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+}
+.room-code[hidden], .room-head .ui-btn[hidden] { display: none; }
+.room-head .ui-icon-btn { margin-left: auto; }
+
+.room-lobby { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.room-lobby[hidden], .room-inside[hidden] { display: none; }
+.room-text { margin: 0 0 4px; font: 400 13px/20px var(--font-sans); color: var(--color-text-secondary); }
+.room-label { font: 400 12px/16px var(--font-sans); color: var(--color-text-muted); }
+.room-input {
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--ui-hair);
+    border-radius: 8px;
+    background: var(--ui-raised-2);
+    color: var(--color-text);
+    font: 400 13px/1 var(--font-sans);
+}
+.room-input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.room-input--code { width: 96px; font-family: var(--font-mono-ui); text-transform: uppercase; letter-spacing: 0.08em; }
+.room-lobby-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.room-or { font: 400 12px/1 var(--font-sans); color: var(--color-text-muted); }
+
+.room-members { display: flex; flex-direction: column; gap: 2px; margin: 12px 0 0; padding: 0; list-style: none; }
+.room-member {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+    grid-template-areas: "dot name time" ". task time";
+    column-gap: 10px;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 10px;
+}
+.room-member.is-you { background: var(--ui-raised-2); }
+.room-dot { grid-area: dot; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--color-text-muted); }
+.room-member.is-running .room-dot { border-color: var(--color-accent); background: var(--color-accent); }
+.room-member.is-paused .room-dot { border-color: var(--color-text-secondary); background: var(--color-text-secondary); }
+.room-member-name { grid-area: name; font: 500 13px/20px var(--font-sans); color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room-you { font-weight: 400; color: var(--color-text-muted); }
+.room-member-task { grid-area: task; font: 400 12px/16px var(--font-sans); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room-member-time { grid-area: time; font-size: 13px; color: var(--color-text-secondary); }
+.room-member.is-running .room-member-time { color: var(--color-accent); }
+.room-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
 
 /* ============ PROGRESSO + ANÉIS ============ */
 .progress-figure { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 16px; }

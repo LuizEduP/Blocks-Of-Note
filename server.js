@@ -1,13 +1,15 @@
 // ============================================
 // server.js — Servidor HTTP + WebSocket
-// Workspace Colaborativo (board modular + desenho + chat)
+// Workspace Colaborativo (board modular + desenho + chat) e salas do Focar junto
 // ============================================
 
 import http from 'node:http';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+import { createFocusRooms } from './focus-rooms.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
@@ -244,8 +246,44 @@ function generateCode() {
     return code;
 }
 
+// ============================================
+// WebSocket — Focar junto (salas de foco do Hub)
+// ============================================
+
+const focusRooms = createFocusRooms({ generateCode });
+// id da pessoa → conexão, para mandar a lista da sala a cada um
+const focusClients = new Map();
+
+function broadcastFocus(code) {
+    const members = focusRooms.members(code);
+    const msg = JSON.stringify({ type: 'focus-members', members });
+    for (const member of members) {
+        const ws = focusClients.get(member.id);
+        if (ws && ws.readyState === 1) ws.send(msg);
+    }
+}
+
 wss.on('connection', (ws) => {
     let currentRoom = null;
+    // Focar junto: cada conexão é uma pessoa, em no máximo uma sala
+    const focusMemberId = randomUUID();
+    let focusCode = null;
+
+    function leaveFocus() {
+        if (!focusCode) return;
+        const code = focusCode;
+        focusCode = null;
+        focusRooms.leave(code, focusMemberId);
+        focusClients.delete(focusMemberId);
+        broadcastFocus(code);
+    }
+
+    function enterFocus(code, members) {
+        focusCode = code;
+        focusClients.set(focusMemberId, ws);
+        sendTo(ws, { type: 'focus-room', code, you: focusMemberId, members });
+        broadcastFocus(code);
+    }
 
     ws.on('message', (raw) => {
         try {
@@ -440,6 +478,35 @@ wss.on('connection', (ws) => {
                     break;
                 }
 
+                // Focar junto
+                case 'focus-create': {
+                    leaveFocus();
+                    const { code, members } = focusRooms.create(focusMemberId, data.name, data.status);
+                    enterFocus(code, members);
+                    break;
+                }
+
+                case 'focus-join': {
+                    const result = focusRooms.join(data.code, focusMemberId, data.name, data.status);
+                    if (result.error) {
+                        sendTo(ws, { type: 'focus-error', message: result.error });
+                        return;
+                    }
+                    if (focusCode && focusCode !== result.code) leaveFocus();
+                    enterFocus(result.code, result.members);
+                    break;
+                }
+
+                case 'focus-status': {
+                    if (focusCode && focusRooms.update(focusCode, focusMemberId, data.status)) broadcastFocus(focusCode);
+                    break;
+                }
+
+                case 'focus-leave': {
+                    leaveFocus();
+                    break;
+                }
+
                 // Chat
                 case 'send-message': {
                     if (!currentRoom) return;
@@ -466,6 +533,7 @@ wss.on('connection', (ws) => {
     });
 
     ws.on('close', () => {
+        leaveFocus();
         if (currentRoom && rooms.has(currentRoom)) {
             const room = rooms.get(currentRoom);
             room.clients.delete(ws);
