@@ -30,6 +30,7 @@
 | 06/12/2026 | Cartões de lacuna na revisão: `{{trecho}}` numa linha esconde o trecho na pergunta |
 | 06/12/2026 | Tarefas para o calendário: arquivo `.ics` com as pendentes que têm data (com hora vira evento de 1 h; sem hora, dia inteiro) |
 | 06/12/2026 | Tarefas escritas na nota (`- [ ] texto @sexta`) aparecem em Tarefas, no Hub e no `.ics`; concluir em qualquer lugar muda a nota |
+| 06/12/2026 | Nota do dia: botão no Hub e ação no Ctrl+K; a nota nasce com as tarefas de hoje, as atrasadas e o foco |
 
 ---
 

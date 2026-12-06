@@ -32,6 +32,7 @@ const Palette = (() => {
     const ACTIONS = [
         { label: 'Nova nota', detail: 'Abre o editor numa nota em branco', path: '/notes/?new=1', icon: 'plus', keywords: 'criar escrever anotar' },
         { label: 'Nova tarefa', detail: 'Vai para o campo de nova tarefa', path: '/tasks/?new=1', icon: 'plus', keywords: 'criar adicionar fazer' },
+        { label: 'Nota do dia', detail: 'Abre a nota de hoje, com as tarefas do dia', path: '/notes/?today=1', icon: 'note', keywords: 'diário hoje agenda dia' },
         { label: 'Revisar cartões', detail: 'Os cartões das notas que voltam hoje', path: '/notes/?review=1', icon: 'cards', keywords: 'revisão espaçada flashcards memorizar estudar lacuna' },
     ];
 
@@ -303,6 +304,7 @@ const Palette = (() => {
         if (item.kind === 'task' && here.startsWith('/tasks') && typeof TaskApp !== 'undefined') return TaskApp.focusTask(item.id);
         if (item.path === '/notes/?new=1' && here.startsWith('/notes') && typeof NotesApp !== 'undefined') return NotesApp.createAndRender();
         if (item.path === '/tasks/?new=1' && here.startsWith('/tasks') && typeof TaskApp !== 'undefined') return TaskApp.focusNew();
+        if (item.path === '/notes/?today=1' && here.startsWith('/notes') && typeof NotesApp !== 'undefined') return NotesApp.openToday();
         if (item.path === '/notes/?review=1' && here.startsWith('/notes') && typeof ReviewSession !== 'undefined') return ReviewSession.open();
         location.href = item.path;
     }

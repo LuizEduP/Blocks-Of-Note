@@ -77,6 +77,7 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `Focus` | `focus.js` | Timer de foco; sessões em `commentarium_focus_sessions`, sincronizadas com `focus_sessions` |
 | `Review` | `review.js` | Revisão espaçada (SM-2) dos cartões `pergunta :: resposta` e `{{lacuna}}` das notas; agenda em `commentarium_review_cards`, sincronizada com `review_cards` |
 | `NoteTasks` | `note-tasks.js` | Tarefas escritas nas notas: checkbox com `@data` (`@hoje`, `@amanhã`, dia da semana, `@7/12`). Não têm tabela: saem do texto da nota, e concluir usa `Markdown.toggleTask`. Tarefas e Hub juntam essas com as do `TasksStorage` |
+| `DailyNote` | `daily-note.js` | Nota do dia ("Dia DD/MM/AAAA"), achada pelo título; a página de Notas a abre com `?today=1` |
 | `Ics` | `ics.js` | Monta o arquivo de calendário (.ics) com as tarefas pendentes que têm data |
 | `ChatStorage` | `chat-storage-supabase.js` | Mensagens diretas + Realtime |
 | `Friends` | `friends.js` | Amigos e solicitações |

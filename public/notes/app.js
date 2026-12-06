@@ -854,13 +854,19 @@ const NotesApp = (() => {
         goToNote(id);
     }
 
-    /** ?open=<id> abre a nota; ?new=1 cria uma; ?review=1 abre a revisão. Depois limpa o endereço */
+    /** Abre a nota do dia, criando-a com as tarefas de hoje se ainda não existe */
+    function openToday() {
+        goToNote(DailyNote.ensure(Utils.toDateKey(new Date())));
+    }
+
+    /** ?open=<id> abre a nota; ?new=1 cria uma; ?today=1 abre a do dia; ?review=1 abre a revisão. Depois limpa o endereço */
     function handleUrlParams() {
         const params = new URLSearchParams(location.search);
         if (params.has('open')) openNote(params.get('open'));
         else if (params.has('new')) handleCreate();
+        else if (params.has('today')) openToday();
         else if (params.has('review')) ReviewSession.open();
-        if (['open', 'new', 'review'].some(p => params.has(p))) history.replaceState(null, '', location.pathname);
+        if (['open', 'new', 'today', 'review'].some(p => params.has(p))) history.replaceState(null, '', location.pathname);
     }
 
     function init() {
@@ -869,7 +875,7 @@ const NotesApp = (() => {
         handleUrlParams();
     }
 
-    return { init, createAndRender, openNote };
+    return { init, createAndRender, openNote, openToday };
 })();
 
 document.addEventListener('DOMContentLoaded', () => NotesApp.init());

@@ -694,6 +694,7 @@ class Dashboard {
         });
 
         document.getElementById('btn-new-note').addEventListener('click', () => { window.location.href = '../notes/'; });
+        document.getElementById('btn-today-note').addEventListener('click', () => { window.location.href = '../notes/?today=1'; });
         document.getElementById('btn-new-task').addEventListener('click', () => { window.location.href = '../tasks/'; });
         document.getElementById('btn-new-workspace').addEventListener('click', () => { window.location.href = '../workspace/'; });
 
