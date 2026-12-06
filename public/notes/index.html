@@ -170,10 +170,10 @@
     <script src="../shared/toast.js"></script>
     <script src="../shared/utils.js"></script>
     <script src="../shared/palette.js"></script>
-    <script src="../shared/focus.js"></script>
     <script src="../shared/supabase.js"></script>
     <script src="../shared/auth-supabase.js"></script>
     <script src="../shared/sync.js"></script>
+    <script src="../shared/focus.js"></script>
     <script src="../shared/notes-storage-supabase.js"></script>
     <script src="../shared/markdown.js"></script>
     <script src="../shared/review.js"></script>
@@ -191,6 +191,7 @@
             ChatWidget.init();
             Auth.renderButton('auth-google');
             if (typeof NotesStorage?.init === 'function') NotesStorage.init();
+            Review.init();
             ProfilesSync.syncMyProfile();
         });
     </script>

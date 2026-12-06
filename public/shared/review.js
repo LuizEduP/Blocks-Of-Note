@@ -2,7 +2,8 @@
    review.js — Revisão espaçada a partir das notas
    Uma linha "pergunta :: resposta" em qualquer nota vira um cartão.
    A agenda de cada cartão (quando volta, intervalo, facilidade) fica em
-   commentarium_review; o texto do cartão continua só na nota.
+   commentarium_review_cards e sincroniza com a tabela review_cards (sync.js);
+   o texto do cartão continua só na nota.
    Agenda no estilo SM-2 (o do Anki), contada em dias.
    As funções puras são testadas em tests/review.test.js
    ============================================ */
@@ -10,7 +11,7 @@
 const Review = (() => {
     'use strict';
 
-    const STATES_KEY = 'commentarium_review';
+    const STATES_KEY = 'commentarium_review_cards';
     const GRADES = ['again', 'hard', 'good', 'easy'];
     const NEW_CARD = { interval: 0, ease: 2.5, reps: 0 };
     const MIN_EASE = 1.3;
@@ -114,21 +115,41 @@ const Review = (() => {
 
     /* ---------- Agenda gravada ---------- */
 
+    // Agenda de cartão que sumiu da nota fica guardada: num aparelho cujas notas
+    // ainda não sincronizaram, apagá-la perderia o progresso do cartão
+    const sync = SyncEngine.create({
+        table: 'review_cards',
+        localKey: STATES_KEY,
+        eventName: 'review-synced',
+        toRecord: (item, userId) => ({
+            id: item.id,
+            user_id: userId,
+            interval_days: item.interval,
+            ease: item.ease,
+            reps: item.reps,
+            due: item.due,
+            updated_at: item.updatedAt,
+        }),
+        fromRecord: (row) => ({
+            id: row.id,
+            interval: row.interval_days,
+            ease: Number(row.ease),   // numeric pode chegar como texto
+            reps: row.reps,
+            due: row.due,
+            updatedAt: row.updated_at,
+        }),
+    });
+
+    /** Agenda por id do cartão: { [cardId]: { interval, ease, reps, due } } */
     function getStates() {
-        return Storage.safeGet(STATES_KEY, {});
+        return Object.fromEntries(sync.readLocal().map(item => [item.id, item]));
     }
 
     function saveState(cardId, state) {
-        Storage.safeSet(STATES_KEY, { ...getStates(), [cardId]: state });
-    }
-
-    /** Tira da agenda os cartões que não existem mais (pergunta mudou ou linha apagada) */
-    function prune(cards) {
-        const ids = new Set(cards.map(c => c.id));
-        const states = getStates();
-        const kept = Object.fromEntries(Object.entries(states).filter(([id]) => ids.has(id)));
-        if (Object.keys(kept).length !== Object.keys(states).length) Storage.safeSet(STATES_KEY, kept);
-        return kept;
+        const items = sync.readLocal().filter(item => item.id !== cardId);
+        items.push({ id: cardId, ...state, updatedAt: new Date().toISOString() });
+        sync.writeLocal(items);
+        sync.schedule();
     }
 
     return {
@@ -143,6 +164,6 @@ const Review = (() => {
         formatInterval,
         getStates,
         saveState,
-        prune,
+        init: sync.start,
     };
 })();

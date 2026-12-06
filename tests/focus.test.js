@@ -8,10 +8,21 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const code = fs.readFileSync(path.resolve(__dirname, '../public/shared/focus.js'), 'utf-8');
-eval(code.replace('const Focus =', 'globalThis.Focus ='));
 
-// O que o módulo usa da página: armazenamento, data local e o evento de mudança
+function loadModule(file, globalName) {
+    const code = fs.readFileSync(path.resolve(__dirname, '../public/shared', file), 'utf-8');
+    eval(code.replace(`const ${globalName} =`, `globalThis.${globalName} =`));
+}
+loadModule('sync.js', 'SyncEngine');
+// Guarda as opções da sincronização para testar a conversão de e para a tabela
+let syncOptions = null;
+const realCreate = SyncEngine.create;
+SyncEngine.create = (options) => { syncOptions = options; return realCreate(options); };
+loadModule('focus.js', 'Focus');
+
+// O que o módulo usa da página: armazenamento, data local, o evento de mudança e o login (desligado)
+globalThis.SupabaseClient = { isAvailable: () => false };
+globalThis.Auth = { getUser: () => null };
 const store = new Map();
 globalThis.Storage = {
     safeGet: (key, fallback) => (store.has(key) ? JSON.parse(store.get(key)) : fallback),
@@ -105,6 +116,43 @@ describe('Focus: começar, pausar e encerrar', () => {
         vi.advanceTimersByTime(40000);
         expect(Focus.stop()).toBe(0);
         expect(Focus.getSessions()).toEqual([]);
+    });
+
+    it('sessões de mais de um ano saem daqui e do servidor', () => {
+        const old = Date.now() - 400 * 86400000;
+        store.set('commentarium_focus_sessions', JSON.stringify([
+            { id: 'velha', date: '2025-10-31', minutes: 25, taskId: null, taskTitle: '', endedAt: old },
+        ]));
+        Focus.start({ minutes: 25 });
+        vi.advanceTimersByTime(5 * MIN);
+        Focus.stop();
+        expect(Focus.getSessions().map(s => s.id)).not.toContain('velha');
+        expect(Focus.getSessions()).toHaveLength(1);
+        expect(JSON.parse(store.get('commentarium_focus_sessions_pending_deletes'))).toEqual(['velha']);
+    });
+
+    it('a sessão vira uma linha de focus_sessions e volta igual', () => {
+        Focus.start({ minutes: 25, taskId: 't1', taskTitle: 'Prova' });
+        vi.advanceTimersByTime(12 * MIN);
+        Focus.stop();
+        const [session] = Focus.getSessions();
+        const endedAt = new Date(2026, 11, 5, 14, 12, 0).toISOString();
+
+        expect(syncOptions.table).toBe('focus_sessions');
+        const row = syncOptions.toRecord(session, 'u1');
+        expect(row).toEqual({
+            id: session.id, user_id: 'u1', date: '2026-12-05', minutes: 12,
+            task_id: 't1', task_title: 'Prova', ended_at: endedAt, updated_at: endedAt,
+        });
+        expect(syncOptions.fromRecord(row)).toEqual(session);
+    });
+
+    it('o id do foco não se repete entre focos', () => {
+        Focus.start({ minutes: 25 });
+        const first = Focus.getRun().id;
+        Focus.stop();
+        Focus.start({ minutes: 25 });
+        expect(Focus.getRun().id).not.toBe(first);
     });
 
     it('avisa a página a cada mudança', () => {

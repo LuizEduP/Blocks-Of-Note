@@ -8,9 +8,22 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const code = fs.readFileSync(path.resolve(__dirname, '../public/shared/review.js'), 'utf-8');
-eval(code.replace('const Review =', 'globalThis.Review ='));
 
+function loadModule(file, globalName) {
+    const code = fs.readFileSync(path.resolve(__dirname, '../public/shared', file), 'utf-8');
+    eval(code.replace(`const ${globalName} =`, `globalThis.${globalName} =`));
+}
+loadModule('sync.js', 'SyncEngine');
+// Guarda as opções da sincronização para testar a conversão de e para a tabela
+let syncOptions = null;
+const realCreate = SyncEngine.create;
+SyncEngine.create = (options) => { syncOptions = options; return realCreate(options); };
+loadModule('review.js', 'Review');
+
+// Login desligado: saveState só agenda a sincronização, que não faz nada
+globalThis.SupabaseClient = { isAvailable: () => false };
+globalThis.Auth = { getUser: () => null };
+globalThis.window = new EventTarget();
 const store = new Map();
 globalThis.Storage = {
     safeGet: (key, fallback) => (store.has(key) ? JSON.parse(store.get(key)) : fallback),
@@ -117,12 +130,34 @@ describe('Review: fila e agenda', () => {
         expect(Review.formatInterval(400)).toBe('1 ano');
     });
 
+});
+
+describe('Review: agenda gravada e sincronizada', () => {
     beforeEach(() => store.clear());
 
-    it('prune tira da agenda os cartões que sumiram das notas', () => {
-        Review.saveState('a', { due: '2026-12-05' });
-        Review.saveState('velho', { due: '2026-12-01' });
-        expect(Object.keys(Review.prune(cards))).toEqual(['a']);
-        expect(Object.keys(Review.getStates())).toEqual(['a']);
+    it('saveState troca a agenda do cartão e getStates devolve por id', () => {
+        Review.saveState('a', { interval: 1, ease: 2.5, reps: 1, due: '2026-12-06' });
+        Review.saveState('b', { interval: 0, ease: 2.3, reps: 0, due: '2026-12-05' });
+        Review.saveState('a', { interval: 3, ease: 2.5, reps: 2, due: '2026-12-08' });
+
+        const states = Review.getStates();
+        expect(Object.keys(states).sort()).toEqual(['a', 'b']);
+        expect(states.a).toMatchObject({ interval: 3, reps: 2, due: '2026-12-08' });
+        expect(Date.parse(states.a.updatedAt)).not.toBeNaN();
+    });
+
+    it('a agenda vira uma linha de review_cards e volta igual', () => {
+        Review.saveState('n1:abc', { interval: 3, ease: 2.35, reps: 2, due: '2026-12-08' });
+        const item = JSON.parse(store.get('commentarium_review_cards'))[0];
+
+        expect(syncOptions.table).toBe('review_cards');
+        const row = syncOptions.toRecord(item, 'u1');
+        expect(row).toEqual({
+            id: 'n1:abc', user_id: 'u1', interval_days: 3, ease: 2.35, reps: 2,
+            due: '2026-12-08', updated_at: item.updatedAt,
+        });
+        expect(syncOptions.fromRecord(row)).toEqual(item);
+        // numeric do Postgres pode chegar como texto
+        expect(syncOptions.fromRecord({ ...row, ease: '2.35' }).ease).toBe(2.35);
     });
 });

@@ -2,8 +2,9 @@
    focus.js — Timer de foco
    Conta pelo relógio (início e pausas gravados), não por um contador em memória:
    a sessão continua certa ao trocar de página, recarregar ou abrir outra aba.
-   Sessões terminadas ficam em commentarium_focus_sessions e alimentam o Hub.
-   Fora do Hub, um selo na navbar mostra o tempo que falta.
+   Sessões terminadas ficam em commentarium_focus_sessions, sincronizam com a
+   tabela focus_sessions (sync.js) e alimentam o Hub. O foco em andamento fica
+   só neste aparelho. Fora do Hub, um selo na navbar mostra o tempo que falta.
    Funções puras e o registro das sessões são testados em tests/focus.test.js
    ============================================ */
 
@@ -46,12 +47,44 @@ const Focus = (() => {
 
     /* ---------- Estado gravado ---------- */
 
+    // Sessões não mudam depois de gravadas: updatedAt é o fim da sessão.
+    // O evento é o mesmo das mudanças locais, então Hub e selo se atualizam sozinhos
+    const sessionsSync = SyncEngine.create({
+        table: 'focus_sessions',
+        localKey: SESSIONS_KEY,
+        eventName: 'focus-changed',
+        toRecord: (s, userId) => ({
+            id: s.id,
+            user_id: userId,
+            date: s.date,
+            minutes: s.minutes,
+            task_id: s.taskId,
+            task_title: s.taskTitle || '',
+            ended_at: new Date(s.endedAt).toISOString(),
+            updated_at: s.updatedAt || new Date(s.endedAt).toISOString(),
+        }),
+        fromRecord: (row) => ({
+            id: row.id,
+            date: row.date,
+            minutes: row.minutes,
+            taskId: row.task_id,
+            taskTitle: row.task_title || '',
+            endedAt: Date.parse(row.ended_at),
+            updatedAt: row.updated_at,
+        }),
+    });
+
+    /** Id único entre aparelhos e contas (é a chave da tabela) */
+    function newId() {
+        return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2);
+    }
+
     function getRun() {
         return Storage.safeGet(RUN_KEY, null);
     }
 
     function getSessions() {
-        return Storage.safeGet(SESSIONS_KEY, []);
+        return sessionsSync.readLocal();
     }
 
     /** Avisa a página (e o selo) que o foco mudou */
@@ -69,7 +102,7 @@ const Focus = (() => {
         }
         if (getRun()) return false;
         const now = Date.now();
-        Storage.safeSet(RUN_KEY, { id: `focus-${now}`, startedAt: now, minutes, taskId, taskTitle, pausedAt: null, pausedMs: 0 });
+        Storage.safeSet(RUN_KEY, { id: newId(), startedAt: now, minutes, taskId, taskTitle, pausedAt: null, pausedMs: 0 });
         changed();
         return true;
     }
@@ -100,8 +133,13 @@ const Focus = (() => {
             taskId: run.taskId,
             taskTitle: run.taskTitle,
             endedAt: now,
+            updatedAt: new Date(now).toISOString(),
         });
-        Storage.safeSet(SESSIONS_KEY, sessions.filter(s => now - s.endedAt < KEEP_MS));
+        // As antigas saem também do servidor; senão a próxima sincronização as traria de volta
+        const old = sessions.filter(s => now - s.endedAt >= KEEP_MS);
+        old.forEach(s => sessionsSync.markDeleted(s.id));
+        sessionsSync.writeLocal(sessions.filter(s => now - s.endedAt < KEEP_MS));
+        sessionsSync.schedule();
     }
 
     /**
@@ -205,6 +243,7 @@ const Focus = (() => {
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden && titleNote) { titleNote = ''; paint(); }
         });
+        sessionsSync.start();
     }
 
     return {

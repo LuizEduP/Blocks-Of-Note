@@ -173,8 +173,7 @@ const ReviewSession = (() => {
     function open() {
         if (session.open) return;
         const all = cards();
-        const states = Review.prune(all);
-        session.queue = Review.dueCards(all, states, today());
+        session.queue = Review.dueCards(all, Review.getStates(), today());
         session.done = 0;
         session.open = true;
         session.returnFocus = document.activeElement;
@@ -234,6 +233,8 @@ const ReviewSession = (() => {
         });
         el.modal.addEventListener('click', (e) => { if (e.target === el.modal) close(); });
         document.addEventListener('keydown', handleKeys);
+        // Revisões feitas em outro aparelho mudam quantos cartões faltam hoje
+        window.addEventListener('review-synced', updateCount);
         updateCount();
     }
 

@@ -67,8 +67,8 @@ test.describe('Revisão espaçada', () => {
         await expect(page.locator('#review-modal')).toBeHidden();
         await expect(page.locator('#review-count')).toBeHidden();
 
-        const states = await page.evaluate(() => JSON.parse(localStorage.getItem('commentarium_review') || '{}'));
-        expect(Object.values(states).map(s => s.interval).sort()).toEqual([1, 4]);
+        const states = await page.evaluate(() => JSON.parse(localStorage.getItem('commentarium_review_cards') || '[]'));
+        expect(states.map(s => s.interval).sort()).toEqual([1, 4]);
     });
 
     test('com tudo em dia, diz quando é a próxima revisão', async ({ page }) => {

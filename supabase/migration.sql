@@ -180,3 +180,53 @@ CREATE POLICY IF NOT EXISTS "Users can upsert their own profile"
 CREATE POLICY IF NOT EXISTS "Users can update their own profile"
     ON profiles FOR UPDATE
     USING (auth.uid() = id);
+
+-- ==================== FOCO E REVISÃO ====================
+-- Se o banco já existe, rode só desta linha até o fim no SQL Editor.
+-- Pode rodar de novo sem erro: as tabelas só são criadas se faltarem
+-- e as políticas são recriadas (DROP POLICY IF EXISTS + CREATE POLICY).
+
+-- Sessões de foco terminadas (o timer do Hub). O id vem do aparelho.
+CREATE TABLE IF NOT EXISTS focus_sessions (
+    id TEXT PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    date DATE NOT NULL,
+    minutes INTEGER NOT NULL CHECK (minutes BETWEEN 1 AND 180),
+    task_id TEXT,
+    task_title TEXT NOT NULL DEFAULT '',
+    ended_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE focus_sessions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can manage their own focus sessions" ON focus_sessions;
+CREATE POLICY "Users can manage their own focus sessions"
+    ON focus_sessions FOR ALL
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+CREATE INDEX IF NOT EXISTS idx_focus_sessions_user_date ON focus_sessions(user_id, date);
+
+-- Agenda da revisão espaçada: uma linha por cartão "pergunta :: resposta".
+-- O texto do cartão fica na nota; aqui só quando ele volta.
+-- id = "<id da nota>:<hash da pergunta>"
+CREATE TABLE IF NOT EXISTS review_cards (
+    id TEXT PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    interval_days INTEGER NOT NULL DEFAULT 0 CHECK (interval_days >= 0),
+    ease NUMERIC(4,2) NOT NULL DEFAULT 2.5 CHECK (ease >= 1.3),
+    reps INTEGER NOT NULL DEFAULT 0 CHECK (reps >= 0),
+    due DATE NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE review_cards ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can manage their own review cards" ON review_cards;
+CREATE POLICY "Users can manage their own review cards"
+    ON review_cards FOR ALL
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+CREATE INDEX IF NOT EXISTS idx_review_cards_user_id ON review_cards(user_id);
