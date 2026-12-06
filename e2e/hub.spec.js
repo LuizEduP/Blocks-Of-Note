@@ -125,3 +125,48 @@ test.describe('Hub — semana', () => {
         await expect(page.locator('.week-tag-min')).toHaveText(['50m', '25m']);
     });
 });
+
+test.describe('Hub — dia do calendário', () => {
+
+    test('clicar no dia mostra as tarefas e a prova, conclui e cria tarefa no dia', async ({ page }) => {
+        await page.goto(HUB_URL);
+        await page.evaluate(() => {
+            const today = Utils.toDateKey(new Date());
+            const now = new Date().toISOString();
+            localStorage.clear();
+            localStorage.setItem('my_3d_tasks', JSON.stringify([
+                { id: 't1', title: 'Lista 4', date: today, time: '14:00', location: '', description: '', urgency: 'medium', done: false, createdAt: now, updatedAt: now },
+            ]));
+            localStorage.setItem('commentarium_exams', JSON.stringify([
+                { id: 'p1', title: 'P2 de Física', date: today, tag: 'fisica', createdAt: now, updatedAt: now },
+            ]));
+        });
+        await page.reload();
+
+        const today = await page.evaluate(() => Utils.toDateKey(new Date()));
+        const day = page.locator(`.cal-day[data-date="${today}"]`);
+        await expect(day).toHaveClass(/has-exam/);
+        await expect(page.locator('#cal-panel')).toBeHidden();
+
+        await day.click();
+        const panel = page.locator('#cal-panel');
+        await expect(panel).toBeVisible();
+        await expect(panel.locator('.cal-panel-exam')).toContainText('P2 de Física');
+        await expect(panel.locator('.upcoming-item')).toContainText('Lista 4');
+
+        await panel.locator('.upcoming-item').click();
+        await expect(panel.locator('.upcoming-item')).toHaveClass(/is-done/);
+        await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('my_3d_tasks'))[0].done)).toBe(true);
+
+        await panel.locator('.cal-panel-input').fill('Revisar slides');
+        await panel.locator('.cal-panel-input').press('Enter');
+        await expect(panel.locator('.upcoming-item')).toHaveCount(2);
+        await expect(panel.locator('.cal-panel-input')).toBeFocused();
+        const created = await page.evaluate(() => JSON.parse(localStorage.getItem('my_3d_tasks')).find(t => t.title === 'Revisar slides'));
+        expect(created.date).toBe(today);
+
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(day).toBeFocused();
+    });
+});

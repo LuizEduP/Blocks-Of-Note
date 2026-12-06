@@ -278,12 +278,13 @@ const TaskApp = (() => {
             });
         });
 
-        // Expand the same element: clicar no cartão abre a edição nele mesmo.
-        // Concluir é pelo círculo; tarefa de nota se edita na nota (o link abre)
-        elements.list.querySelectorAll('.tk-card:not(.is-editing):not(.is-note):not(.done)').forEach(card => {
+        // Expand the same element: clicar numa tarefa pendente abre a edição no próprio cartão.
+        // A da nota (que se edita na nota) e a concluída continuam alternando o feito
+        elements.list.querySelectorAll('.tk-card:not(.is-editing)').forEach(card => {
             card.addEventListener('click', function(e) {
                 if (e.target.closest('a, button')) return;
-                startEdit(this.dataset.id);
+                if (this.classList.contains('is-note') || this.classList.contains('done')) toggleDone(this.dataset.id);
+                else startEdit(this.dataset.id);
             });
         });
 

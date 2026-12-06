@@ -39,6 +39,7 @@
     <script defer src="../shared/markdown.js"></script>
     <script defer src="../shared/note-tasks.js"></script>
     <script defer src="../shared/exams.js"></script>
+    <script defer src="../shared/agenda.js"></script>
     <script defer src="../shared/review.js"></script>
     <script defer src="../shared/week-report.js"></script>
     <script defer src="../shared/chat-storage-supabase.js"></script>
@@ -86,6 +87,8 @@
                     <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
                 </div>
                 <div id="cal-days" class="cal-grid"></div>
+                <!-- O dia clicado abre aqui: provas, tarefas e "+ tarefa neste dia" -->
+                <div id="cal-panel" class="cal-panel" aria-live="polite" hidden></div>
             </section>
 
             <section class="hub-section" aria-labelledby="upcoming-title">

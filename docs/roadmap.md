@@ -37,6 +37,7 @@
 | 06/12/2026 | Focar junto: salas de foco no Hub pelo WebSocket (código e convite `/hub/?sala=`), cada um com o seu timer e a sua sessão |
 | 06/12/2026 | PDF ao lado da nota: leitor pdf.js no editor, PDF no IndexedDB do aparelho e citações `[p. N]` que voltam à página |
 | 06/12/2026 | Tarefas: editar e remarcar no próprio cartão; filtro "Semana" com os 7 dias, provas, atrasadas, "+" por dia e arrastar para remarcar (`shared/agenda.js`) |
+| 06/12/2026 | Hub: clicar num dia do calendário abre o dia (provas, tarefas, "+ tarefa neste dia"); dias de prova marcados no calendário |
 
 ---
 

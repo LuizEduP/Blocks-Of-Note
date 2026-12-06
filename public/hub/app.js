@@ -38,6 +38,7 @@ const HUB_ICONS = {
     down: '<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>',
     flat: '<path d="M5 12h14"/>',
     close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    flag: '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
 };
 
 function hubIcon(name) {
@@ -116,6 +117,8 @@ class Dashboard {
         this.dialNext = document.getElementById('dial-next');
         this.calMonthYear = document.getElementById('cal-month-year');
         this.calDays = document.getElementById('cal-days');
+        this.calPanel = document.getElementById('cal-panel');
+        this.calSelected = null; // dia aberto no calendário (YYYY-MM-DD)
         this.upcomingList = document.getElementById('upcoming-list');
         this.upcomingEmpty = document.getElementById('upcoming-empty');
         this.progressDone = document.getElementById('progress-done');
@@ -329,46 +332,112 @@ class Dashboard {
     _renderCalendar() {
         this.calMonthYear.textContent = `${capitalize(HUB_MONTHS[this.calMonth])} ${this.calYear}`;
 
-        const today = new Date();
+        const todayKey = Utils.toDateKey(new Date());
         const firstDay = new Date(this.calYear, this.calMonth, 1).getDay();
         const daysInMonth = new Date(this.calYear, this.calMonth + 1, 0).getDate();
         const daysInPrev = new Date(this.calYear, this.calMonth, 0).getDate();
 
         const monthKey = `${this.calYear}-${String(this.calMonth + 1).padStart(2, '0')}`;
-        const taskDates = new Set();
-        this.tasks.forEach(task => {
-            if (task.date && task.date.startsWith(monthKey)) taskDates.add(Number(task.date.slice(8, 10)));
-        });
+        const taskDates = new Set(this.tasks.filter(t => t.date && t.date.startsWith(monthKey)).map(t => t.date));
+        const examDates = new Set(Exams.getExams().filter(e => e.date && e.date.startsWith(monthKey)).map(e => e.date));
 
         let html = '';
-        for (let i = firstDay - 1; i >= 0; i--) html += `<div class="cal-day other-month">${daysInPrev - i}</div>`;
+        for (let i = firstDay - 1; i >= 0; i--) html += `<span class="cal-day other-month" aria-hidden="true">${daysInPrev - i}</span>`;
         for (let d = 1; d <= daysInMonth; d++) {
+            const key = `${monthKey}-${String(d).padStart(2, '0')}`;
             let cls = 'cal-day';
-            if (d === today.getDate() && this.calMonth === today.getMonth() && this.calYear === today.getFullYear()) cls += ' today';
-            if (taskDates.has(d)) cls += ' has-tasks';
-            html += `<div class="${cls}" data-day="${d}">${d}</div>`;
+            if (key === todayKey) cls += ' today';
+            if (taskDates.has(key)) cls += ' has-tasks';
+            if (examDates.has(key)) cls += ' has-exam';
+            if (key === this.calSelected) cls += ' selected';
+            const extra = examDates.has(key) ? ', tem prova' : '';
+            html += `<button type="button" class="${cls}" data-date="${key}" aria-pressed="${key === this.calSelected}" aria-label="${Agenda.dayLabel(key)}${extra}">${d}</button>`;
         }
         const filled = firstDay + daysInMonth;
         const rest = filled % 7 === 0 ? 0 : 7 - (filled % 7);
-        for (let i = 1; i <= rest; i++) html += `<div class="cal-day other-month">${i}</div>`;
+        for (let i = 1; i <= rest; i++) html += `<span class="cal-day other-month" aria-hidden="true">${i}</span>`;
 
         this.calDays.innerHTML = html;
-        this.calDays.querySelectorAll('.cal-day:not(.other-month)').forEach(el => {
-            el.addEventListener('click', () => {
-                this.calDays.querySelectorAll('.cal-day.selected').forEach(d => d.classList.remove('selected'));
-                el.classList.add('selected');
-                this._highlightDay(Number(el.dataset.day));
-            });
+        this.calDays.querySelectorAll('button.cal-day').forEach(el => {
+            el.addEventListener('click', () => this._toggleDay(el.dataset.date));
         });
+        this._renderDayPanel();
     }
 
-    _highlightDay(day) {
-        const key = `${this.calYear}-${String(this.calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        this.upcomingList.querySelectorAll('.upcoming-item').forEach(item => {
-            if (item.dataset.date !== key) return;
-            item.classList.add('is-highlight');
-            Utils.pulse(item);
-            setTimeout(() => item.classList.remove('is-highlight'), 2500);
+    /** Expand the same element: o dia abre dentro do próprio calendário; clicar de novo fecha */
+    _toggleDay(key) {
+        this.calSelected = this.calSelected === key ? null : key;
+        this._renderCalendar();
+        if (this.calSelected) this.calPanel.classList.add('ui-reveal');
+        else this.calDays.querySelector(`[data-date="${key}"]`)?.focus();
+    }
+
+    _closeDay() {
+        const key = this.calSelected;
+        this.calSelected = null;
+        this._renderCalendar();
+        this.calDays.querySelector(`[data-date="${key}"]`)?.focus();
+    }
+
+    /** O dia escolhido: provas, tarefas (concluir com um clique) e "+ tarefa neste dia" */
+    _renderDayPanel() {
+        const key = this.calSelected;
+        // Outro mês na tela: o dia aberto fica guardado, mas o painel sai
+        if (!key || !key.startsWith(`${this.calYear}-${String(this.calMonth + 1).padStart(2, '0')}`)) {
+            this.calPanel.hidden = true;
+            this.calPanel.classList.remove('ui-reveal');
+            return;
+        }
+        const [day] = Agenda.byDay(this.tasks, Exams.getExams(), [key]);
+        const exams = day.exams.map(e => `
+            <div class="cal-panel-exam">${hubIcon('flag')}<span>${this._esc(e.title)}</span>${e.tag ? `<span class="cal-panel-tag">#${this._esc(e.tag)}</span>` : ''}</div>`).join('');
+        const tasks = day.tasks.map(t => `
+            <div class="upcoming-item${t.done ? ' is-done' : ''}" role="listitem" tabindex="0" data-id="${this._esc(t.id)}">
+                <span class="upcoming-check">${hubIcon('check')}</span>
+                <span class="upcoming-title">${this._esc(t.title || 'Sem título')}</span>
+                <span class="upcoming-date">${t.time ? this._esc(t.time.slice(0, 5)) : ''}</span>
+            </div>`).join('');
+        const empty = !day.tasks.length && !day.exams.length ? '<p class="cal-panel-empty">Nada marcado</p>' : '';
+
+        this.calPanel.hidden = false;
+        this.calPanel.innerHTML = `
+            <header class="cal-panel-head">
+                <h3 class="cal-panel-title">${Agenda.dayLabel(key)}</h3>
+                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm ui-icon-btn cal-panel-close" aria-label="Fechar o dia">${hubIcon('close')}</button>
+            </header>
+            ${exams}
+            <div class="upcoming" role="list">${tasks}</div>
+            ${empty}
+            <form class="cal-panel-add" novalidate>
+                <input class="cal-panel-input" maxlength="200" placeholder="+ tarefa neste dia" aria-label="Nova tarefa em ${Agenda.dayLabel(key)}" autocomplete="off">
+            </form>`;
+
+        this.calPanel.querySelector('.cal-panel-close').addEventListener('click', () => this._closeDay());
+        this.calPanel.addEventListener('keydown', this._onPanelKey ||= (e) => { if (e.key === 'Escape') this._closeDay(); });
+        this.calPanel.querySelectorAll('.upcoming-item').forEach(item => {
+            const toggle = () => {
+                const done = !item.classList.contains('is-done');
+                item.classList.toggle('is-done', done);
+                Utils.pulse(item);
+                setTimeout(() => this._setDone(item.dataset.id, done), 320);
+            };
+            item.addEventListener('click', toggle);
+            item.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+            });
+        });
+        const form = this.calPanel.querySelector('.cal-panel-add');
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = form.querySelector('.cal-panel-input');
+            const title = input.value.trim();
+            if (!title) return;
+            const task = TasksStorage.createTask({ title, date: key, urgency: 'medium' });
+            this._loadData();
+            this._refreshAll();
+            Utils.pulse(this.calPanel.querySelector(`.upcoming-item[data-id="${CSS.escape(task.id)}"]`));
+            // O campo continua pronto para a próxima tarefa do dia
+            this.calPanel.querySelector('.cal-panel-input').focus();
         });
     }
 
@@ -473,7 +542,7 @@ class Dashboard {
             const button = this.examsList.querySelector(`.exam-delete[data-id="${CSS.escape(result.exam.id)}"]`);
             Utils.pulse(button && button.closest('.exam-item'));
         });
-        window.addEventListener('exams-changed', () => this._renderExams());
+        window.addEventListener('exams-changed', () => { this._renderExams(); this._renderCalendar(); });
     }
 
     /* ============ SEMANA ============ */

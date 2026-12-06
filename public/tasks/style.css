@@ -333,8 +333,6 @@ body { background: var(--color-bg); color: var(--color-text); }
 .tk-card-focus:hover { background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-text); }
 :is(.tk-card-delete, .tk-card-focus, .tk-card-edit):focus-visible { opacity: 1; outline: 2px solid var(--color-accent); outline-offset: 1px; }
 @media (hover: none) { .tk-card-delete, .tk-card-focus, .tk-card-edit { opacity: 1; } }
-/* Concluída ou da nota: clicar não edita */
-.tk-card.done, .tk-card.is-note { cursor: default; }
 
 /* ============ EDITAR NO CARTÃO ============ */
 /* Expand the same element: o cartão vira o formulário, com o mesmo contorno */
