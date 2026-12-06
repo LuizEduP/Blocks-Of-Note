@@ -1,8 +1,8 @@
 # Roadmap — Commentarium
 
-> **Atualizado em:** 29/11/2026
+> **Atualizado em:** 06/12/2026
 > **Propósito:** O que já foi feito e o que falta, em ordem de prioridade.
-> **Documentos relacionados:** [`arquitetura.md`](arquitetura.md), [`visão.md`](visão.md)
+> **Documentos relacionados:** [`arquitetura.md`](arquitetura.md), [`visão.md`](visão.md), [`banco-de-dados.md`](banco-de-dados.md)
 
 ---
 
@@ -19,16 +19,23 @@
 | 28/11/2026 | Sincronização item a item (`sync.js`): exclusões não voltam mais e a edição mais recente vence. Notas em Markdown com modo leitura, checkboxes clicáveis, Enter que continua listas e atalhos (Ctrl B/I/K/E/S) |
 | 28/11/2026 | Links entre notas `[[Nota]]` e `[[Nota\|texto]]`: abrem a nota ou a criam, sugestões ao digitar `[[`, seção "Mencionada em" com os backlinks e links atualizados quando a nota muda de título |
 | 29/11/2026 | Fluxograma no Workspace: ferramenta Forma (processo, início/fim, decisão, entrada/saída, conector) e setas que ligam blocos, sincronizadas na sala |
+| 03/12/2026 | Notas salvam sozinhas 700 ms depois da última tecla ("Salvo às HH:MM"); Esc e "Pronto" fecham mantendo o texto; "Desfazer alterações" volta ao texto de quando a nota abriu; nota vazia some ao fechar |
+| 05/12/2026 | Busca rápida com Ctrl+K (`shared/palette.js`) em notas, tarefas, páginas e ações, sem ligar para acentos |
+| 05/12/2026 | Tags nas notas: `#tag` no texto cria a tag; fichas mostram as tags, barra filtra por tag e o editor sugere as existentes |
+| 05/12/2026 | Timer de foco no Hub (`shared/focus.js`), ligado às tarefas: 25 ou 50 min, selo na navbar fora do Hub, botão de focar em cada tarefa. O anel "Tempo de foco" passou a mostrar os minutos gravados (antes estimava 30 min por tarefa) |
+| 05/12/2026 | Revisão espaçada (`shared/review.js`): linha `pergunta :: resposta` numa nota vira cartão; agenda SM-2 com Errei/Difícil/Bom/Fácil |
+| 05/12/2026 | Sessões de foco e agenda da revisão sincronizadas com o Supabase (tabelas `focus_sessions` e `review_cards`) |
+| 06/12/2026 | Banco: `migration.sql` roda do zero e de novo sem erro; imagens do chat no Storage (antes chegavam cortadas); e-mails dos outros deixam de ser visíveis e a busca de amigos passa pela função `search_profiles`; `updated_at` das notas e tarefas não é mais trocado pelo servidor; chat das salas fechado ao público |
 
 ---
 
 ## 🔴 Próximo
 
 ### 0. Notas no nível do Obsidian
-Feito: links `[[Nota]]` com backlinks, sugestões e renomeação. Na ordem, falta: **salvar sozinho** enquanto escreve (hoje é Salvar ou Ctrl+S, e Esc descarta); **busca com Ctrl+K** em notas, tarefas e páginas; **tags ou pastas**; **exportar e importar `.md`**; **PWA offline**. Depois disso, os diferenciais: timer de foco ligado às tarefas e revisão espaçada a partir das notas.
+Feito: links `[[Nota]]` com backlinks, salvar sozinho, busca com Ctrl+K, tags, timer de foco e revisão espaçada. Falta: **exportar e importar `.md`** (hoje o botão Exportar gera um JSON) e **PWA offline**.
 
-### 1. `supabase/migration.sql` não roda
-`CREATE POLICY IF NOT EXISTS` não existe no PostgreSQL, então o script para no primeiro `CREATE POLICY`. Trocar por `DROP POLICY IF EXISTS ...;` seguido de `CREATE POLICY ...`. Os `CREATE TRIGGER` também falham se o script rodar duas vezes (usar `CREATE OR REPLACE TRIGGER`).
+### 1. Rodar o `supabase/migration.sql` no Supabase
+O script foi consertado (ver [`banco-de-dados.md`](banco-de-dados.md), seção 2), mas ainda precisa rodar no SQL Editor, junto com a publicação do site.
 
 ### 2. Cores de sucesso e erro trocadas
 Em `theme.js`, `success` usa a cor terciária e `error` usa a secundária. No tema padrão isso deixa o sucesso **coral** e o erro **menta**, o contrário do que o README descreve.
@@ -40,8 +47,7 @@ A página está pela metade: o cliente Supabase nunca é ligado (usa `window.sup
 
 ## 🟡 Curto prazo
 
-- **"Tempo de Foco" do Hub é estimado**: nada grava `commentarium_focus_time`, então o valor é *tarefas concluídas × 30 min*. Ou criar um timer de foco, ou trocar o anel por outra métrica.
-- **Testes do Chat**: os E2E cobrem Notas, Tarefas, Hub, Workspace e navbar. O chat entre amigos (`/chat/`, Supabase) não tem testes.
+- **Testes do Chat**: os E2E cobrem Início, Notas, Tarefas, Hub, Workspace, busca Ctrl+K, foco e revisão. O chat entre amigos (`/chat/`, Supabase) não tem testes.
 - **`/hub/workspace/` no visual antigo**: é a única página que não segue a direção nova (ver "Próximo", item 3).
 
 ---
@@ -57,7 +63,9 @@ A página está pela metade: o cliente Supabase nunca é ligado (usa `window.sup
 
 | Ideia | Valor |
 |-------|-------|
-| Tags para notas e tarefas | Alto |
+| Escrita no nível de um Docs ou Notion (em análise) | Alto |
+| Bloco de workspace dentro da nota: criar ou trazer um quadro, que abre expandindo o próprio bloco. Depende das salas salvas no banco (ver [`banco-de-dados.md`](banco-de-dados.md), 4.3) | Alto |
+| Tags nas tarefas (as notas já têm) | Alto |
 | Lembretes de tarefas (Notification API) | Alto |
 | PWA instalável | Médio |
 | Inglês e espanhol | Médio |

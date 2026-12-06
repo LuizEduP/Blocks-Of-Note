@@ -135,9 +135,13 @@ Datas de tarefa são `YYYY-MM-DD` **no fuso local**. Use `Utils.toDateKey(new Da
 |--------|-----|-----|
 | `notes` | Notas | Só o dono |
 | `tasks` | Tarefas (`urgency` em `low/medium/high/extra`) | Só o dono |
-| `workspaces`, `workspace_messages` | Previstas para workspaces; o front ainda não usa | Leitura pública |
-| `direct_messages` | Chat entre amigos (Realtime) | Remetente ou destinatário |
-| `profiles` | Busca de amigos | Leitura para logados; escrita só do próprio |
+| `workspaces` | Prevista para workspaces; só o `/hub/workspace/` usa | Leitura pública |
+| `workspace_messages` | Prevista para o chat das salas; o front não usa | Sem acesso público (só o servidor, com `service_role`) |
+| `direct_messages` | Chat entre amigos (Realtime). Imagem é `image:<caminho>` no bucket privado `chat-images` | Remetente ou destinatário |
+| `profiles` | Perfil de quem está logado | Cada um lê e escreve só o próprio |
+| `focus_sessions`, `review_cards` | Timer de foco e agenda da revisão | Só o dono |
+
+A busca de amigos chama a função `search_profiles(q)`: nome que contém o texto ou e-mail exato, sem devolver o e-mail dos outros. O que o banco ainda vai precisar está em [`banco-de-dados.md`](banco-de-dados.md).
 
 ---
 

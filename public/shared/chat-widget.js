@@ -7,7 +7,6 @@ const ChatWidget = (() => {
     'use strict';
 
     const MAX_VISIBLE_MSGS = 50;
-    const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB
 
     let _initialized = false;
     let _bubbleEl = null;
@@ -80,52 +79,18 @@ const ChatWidget = (() => {
             return;
         }
 
-        if (file.size > MAX_IMAGE_SIZE) {
-            Toast.show('Imagem muito grande (máx 2MB)', { type: 'error', duration: 3000 });
-            return;
-        }
-
         Toast.show('Enviando imagem...', { type: 'info', duration: 1000 });
 
         try {
-            const dataUrl = await readFileAsDataURL(file);
-            // Store image as a data URL in content (prefixed for detection)
-            const content = 'data:image;' + dataUrl;
-
-            const optId = 'opt-img-' + Date.now();
-            const optimisticMsg = {
-                id: optId,
-                sender_id: ChatStorage.getUserId(),
-                sender_name: ChatStorage.getUserName(),
-                recipient_id: _currentFriend.id,
-                recipient_name: _currentFriend.name,
-                content: content,
-                created_at: new Date().toISOString(),
-            };
-            _messages.push(optimisticMsg);
+            // Tipo e tamanho são conferidos no ChatStorage, que devolve a mensagem já gravada
+            const msg = await ChatStorage.sendImage(_currentFriend.id, _currentFriend.name, file);
+            _messages.push(msg);
             renderMessages();
             scrollMessages();
-
-            const msg = await ChatStorage.sendMessage(_currentFriend.id, _currentFriend.name, content);
-            const idx = _messages.findIndex(m => m.id === optId);
-            if (idx >= 0) {
-                _messages[idx] = msg;
-                renderMessages();
-                scrollMessages();
-            }
         } catch (e) {
             console.error('[ChatWidget] Erro ao enviar imagem:', e);
             Toast.show(e.message || 'Erro ao enviar imagem', { type: 'error', duration: 3000 });
         }
-    }
-
-    function readFileAsDataURL(file) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = () => reject(new Error('Erro ao ler arquivo'));
-            reader.readAsDataURL(file);
-        });
     }
 
     // ==========================================
@@ -287,12 +252,16 @@ const ChatWidget = (() => {
             const isMine = msg.sender_id === userId;
             const time = formatTime(msg.created_at);
             const sender = isMine ? 'Você' : (msg.sender_name || 'Amigo');
-            const isImage = msg.content && msg.content.startsWith('data:image;');
+            const imagePath = ChatStorage.imagePath(msg.content);
+            // Imagens antigas iam como data URL no próprio texto
+            const isLegacyImage = !imagePath && msg.content && msg.content.startsWith('data:image;');
 
             return `
                 <div class="chat-widget-msg ${isMine ? 'chat-widget-msg-mine' : 'chat-widget-msg-theirs'}">
                     <div class="chat-widget-msg-sender">${escHtml(sender)}</div>
-                    ${isImage
+                    ${imagePath
+                        ? `<img class="chat-widget-msg-image" data-chat-image="${escHtml(imagePath)}" alt="Imagem enviada" onclick="this.classList.toggle('expanded')">`
+                        : isLegacyImage
                         ? `<img class="chat-widget-msg-image" src="${escHtml(msg.content.replace('data:image;', ''))}" alt="Imagem enviada" loading="lazy" onclick="this.classList.toggle('expanded')">`
                         : `<div class="chat-widget-msg-text">${escHtml(msg.content)}</div>`}
                     <div class="chat-widget-msg-time">${time}</div>
@@ -300,6 +269,7 @@ const ChatWidget = (() => {
             `;
         }).join('');
 
+        ChatStorage.fillImages(container);
         container.scrollTop = container.scrollHeight;
     }
 

@@ -1,6 +1,10 @@
 -- ============================================
 -- Blocks of Note — Database Migration
 -- Execute this SQL in Supabase SQL Editor
+--
+-- Pode rodar de novo sem erro, num banco novo ou num que já existe:
+-- tabelas só são criadas se faltarem, e políticas, gatilhos e funções
+-- são recriados (o Postgres não tem CREATE POLICY IF NOT EXISTS).
 -- ============================================
 
 -- Enable UUID generation
@@ -10,7 +14,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 CREATE TABLE IF NOT EXISTS notes (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     title TEXT DEFAULT '',
     content TEXT DEFAULT '',
     created_at TIMESTAMPTZ DEFAULT now(),
@@ -19,7 +23,8 @@ CREATE TABLE IF NOT EXISTS notes (
 
 ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY IF NOT EXISTS "Users can manage their own notes"
+DROP POLICY IF EXISTS "Users can manage their own notes" ON notes;
+CREATE POLICY "Users can manage their own notes"
     ON notes FOR ALL
     USING (auth.uid() = user_id)
     WITH CHECK (auth.uid() = user_id);
@@ -31,7 +36,7 @@ CREATE INDEX IF NOT EXISTS idx_notes_updated_at ON notes(updated_at DESC);
 
 CREATE TABLE IF NOT EXISTS tasks (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     title TEXT NOT NULL DEFAULT '',
     urgency TEXT DEFAULT 'medium' CHECK (urgency IN ('low','medium','high','extra')),
     date DATE,
@@ -45,7 +50,8 @@ CREATE TABLE IF NOT EXISTS tasks (
 
 ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY IF NOT EXISTS "Users can manage their own tasks"
+DROP POLICY IF EXISTS "Users can manage their own tasks" ON tasks;
+CREATE POLICY "Users can manage their own tasks"
     ON tasks FOR ALL
     USING (auth.uid() = user_id)
     WITH CHECK (auth.uid() = user_id);
@@ -53,6 +59,24 @@ CREATE POLICY IF NOT EXISTS "Users can manage their own tasks"
 CREATE INDEX IF NOT EXISTS idx_tasks_user_id ON tasks(user_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_done ON tasks(done);
 CREATE INDEX IF NOT EXISTS idx_tasks_date ON tasks(date);
+
+-- Bancos criados antes desta versão: user_id passa a ser obrigatório.
+-- Linha sem dono não aparece para ninguém (a política compara com auth.uid()),
+-- então, se houver alguma, só avisa em vez de parar o script.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM notes WHERE user_id IS NULL) THEN
+        RAISE NOTICE 'notes tem linhas sem user_id: apague-as e rode o script de novo para tornar a coluna obrigatória';
+    ELSE
+        ALTER TABLE notes ALTER COLUMN user_id SET NOT NULL;
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM tasks WHERE user_id IS NULL) THEN
+        RAISE NOTICE 'tasks tem linhas sem user_id: apague-as e rode o script de novo para tornar a coluna obrigatória';
+    ELSE
+        ALTER TABLE tasks ALTER COLUMN user_id SET NOT NULL;
+    END IF;
+END $$;
 
 -- ==================== WORKSPACES ====================
 
@@ -68,21 +92,25 @@ CREATE TABLE IF NOT EXISTS workspaces (
 ALTER TABLE workspaces ENABLE ROW LEVEL SECURITY;
 
 -- Anyone can read workspaces (to join by code)
-CREATE POLICY IF NOT EXISTS "Anyone can read workspaces"
+DROP POLICY IF EXISTS "Anyone can read workspaces" ON workspaces;
+CREATE POLICY "Anyone can read workspaces"
     ON workspaces FOR SELECT
     USING (true);
 
 -- Authenticated users can create workspaces
-CREATE POLICY IF NOT EXISTS "Authenticated users can create workspaces"
+DROP POLICY IF EXISTS "Authenticated users can create workspaces" ON workspaces;
+CREATE POLICY "Authenticated users can create workspaces"
     ON workspaces FOR INSERT
     WITH CHECK (auth.role() = 'authenticated');
 
 -- Only creator can update/delete
-CREATE POLICY IF NOT EXISTS "Creator can update workspace"
+DROP POLICY IF EXISTS "Creator can update workspace" ON workspaces;
+CREATE POLICY "Creator can update workspace"
     ON workspaces FOR UPDATE
     USING (auth.uid() = created_by);
 
-CREATE POLICY IF NOT EXISTS "Creator can delete workspace"
+DROP POLICY IF EXISTS "Creator can delete workspace" ON workspaces;
+CREATE POLICY "Creator can delete workspace"
     ON workspaces FOR DELETE
     USING (auth.uid() = created_by);
 
@@ -98,17 +126,15 @@ CREATE TABLE IF NOT EXISTS workspace_messages (
 
 ALTER TABLE workspace_messages ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY IF NOT EXISTS "Anyone can read messages"
-    ON workspace_messages FOR SELECT
-    USING (true);
-
-CREATE POLICY IF NOT EXISTS "Anyone can insert messages"
-    ON workspace_messages FOR INSERT
-    WITH CHECK (true);
+-- Sem política para o público: o chat das salas passa pelo servidor, que grava
+-- com a chave service_role (ela ignora a RLS). Antes qualquer um, até sem login,
+-- podia ler e gravar aqui direto.
+DROP POLICY IF EXISTS "Anyone can read messages" ON workspace_messages;
+DROP POLICY IF EXISTS "Anyone can insert messages" ON workspace_messages;
 
 CREATE INDEX IF NOT EXISTS idx_ws_messages_workspace ON workspace_messages(workspace_id, created_at ASC);
 
--- ==================== FUNCTION: auto update updated_at ====================
+-- ==================== updated_at ====================
 
 CREATE OR REPLACE FUNCTION update_updated_at()
 RETURNS TRIGGER AS $$
@@ -118,14 +144,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Apply to all tables
-CREATE TRIGGER notes_updated_at BEFORE UPDATE ON notes
-    FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+-- notes e tasks não têm gatilho: o aparelho manda o updated_at da edição e o
+-- sync.js decide por ele qual versão vence. Com now() no gatilho, venceria quem
+-- sincronizou por último, não quem editou por último.
+DROP TRIGGER IF EXISTS notes_updated_at ON notes;
+DROP TRIGGER IF EXISTS tasks_updated_at ON tasks;
 
-CREATE TRIGGER tasks_updated_at BEFORE UPDATE ON tasks
-    FOR EACH ROW EXECUTE FUNCTION update_updated_at();
-
-CREATE TRIGGER workspaces_updated_at BEFORE UPDATE ON workspaces
+CREATE OR REPLACE TRIGGER workspaces_updated_at BEFORE UPDATE ON workspaces
     FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
 -- ==================== DIRECT MESSAGES ====================
@@ -136,6 +161,7 @@ CREATE TABLE IF NOT EXISTS direct_messages (
     sender_name TEXT NOT NULL DEFAULT 'Anônimo',
     recipient_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     recipient_name TEXT NOT NULL DEFAULT 'Anônimo',
+    -- Texto, ou "image:<caminho no bucket chat-images>" para imagem
     content TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT now()
 );
@@ -143,17 +169,51 @@ CREATE TABLE IF NOT EXISTS direct_messages (
 ALTER TABLE direct_messages ENABLE ROW LEVEL SECURITY;
 
 -- Usuários podem ver mensagens onde são sender ou recipient
-CREATE POLICY IF NOT EXISTS "Users can see their own messages"
+DROP POLICY IF EXISTS "Users can see their own messages" ON direct_messages;
+CREATE POLICY "Users can see their own messages"
     ON direct_messages FOR SELECT
     USING (auth.uid() = sender_id OR auth.uid() = recipient_id);
 
 -- Usuários autenticados podem enviar mensagens
-CREATE POLICY IF NOT EXISTS "Users can send messages"
+DROP POLICY IF EXISTS "Users can send messages" ON direct_messages;
+CREATE POLICY "Users can send messages"
     ON direct_messages FOR INSERT
     WITH CHECK (auth.uid() = sender_id);
 
 CREATE INDEX IF NOT EXISTS idx_dm_participants ON direct_messages(sender_id, recipient_id);
 CREATE INDEX IF NOT EXISTS idx_dm_created_at ON direct_messages(created_at DESC);
+
+-- ==================== IMAGENS DO CHAT (Storage) ====================
+-- Bucket privado. Caminho: <id de quem enviou>/<id de quem recebe>/<arquivo>.
+-- A página pede um link assinado para mostrar a imagem.
+
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('chat-images', 'chat-images', false, 2097152, ARRAY['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+ON CONFLICT (id) DO UPDATE SET
+    public = EXCLUDED.public,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+-- Quem envia só grava na própria pasta
+DROP POLICY IF EXISTS "Chat images: sender uploads" ON storage.objects;
+CREATE POLICY "Chat images: sender uploads"
+    ON storage.objects FOR INSERT TO authenticated
+    WITH CHECK (bucket_id = 'chat-images' AND (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Quem enviou e quem recebeu podem ver
+DROP POLICY IF EXISTS "Chat images: sender and recipient read" ON storage.objects;
+CREATE POLICY "Chat images: sender and recipient read"
+    ON storage.objects FOR SELECT TO authenticated
+    USING (
+        bucket_id = 'chat-images'
+        AND auth.uid()::text IN ((storage.foldername(name))[1], (storage.foldername(name))[2])
+    );
+
+-- Quem enviou pode apagar (a página apaga a imagem se a mensagem não sair)
+DROP POLICY IF EXISTS "Chat images: sender deletes" ON storage.objects;
+CREATE POLICY "Chat images: sender deletes"
+    ON storage.objects FOR DELETE TO authenticated
+    USING (bucket_id = 'chat-images' AND (storage.foldername(name))[1] = auth.uid()::text);
 
 -- ==================== PROFILES (para busca de amigos) ====================
 
@@ -167,24 +227,50 @@ CREATE TABLE IF NOT EXISTS profiles (
 
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 
--- Qualquer um logado pode ver perfis (para buscar amigos)
-CREATE POLICY IF NOT EXISTS "Users can view all profiles"
+-- Cada um lê só o próprio perfil. Antes qualquer pessoa logada lia todos,
+-- e-mail incluído; a busca de amigos agora passa por search_profiles.
+DROP POLICY IF EXISTS "Users can view all profiles" ON profiles;
+DROP POLICY IF EXISTS "Users can view their own profile" ON profiles;
+CREATE POLICY "Users can view their own profile"
     ON profiles FOR SELECT
-    USING (auth.role() = 'authenticated');
+    USING (auth.uid() = id);
 
 -- O próprio usuário pode inserir/atualizar seu perfil
-CREATE POLICY IF NOT EXISTS "Users can upsert their own profile"
+DROP POLICY IF EXISTS "Users can upsert their own profile" ON profiles;
+CREATE POLICY "Users can upsert their own profile"
     ON profiles FOR INSERT
     WITH CHECK (auth.uid() = id);
 
-CREATE POLICY IF NOT EXISTS "Users can update their own profile"
+DROP POLICY IF EXISTS "Users can update their own profile" ON profiles;
+CREATE POLICY "Users can update their own profile"
     ON profiles FOR UPDATE
     USING (auth.uid() = id);
 
+-- Busca de amigos: nome que contém o texto, ou o e-mail exato.
+-- Devolve nome e foto, nunca o e-mail dos outros (email_match diz se foi o e-mail que bateu).
+-- O texto chega como parâmetro, e % e _ valem como letra, não como curinga.
+CREATE OR REPLACE FUNCTION search_profiles(q TEXT, max_results INTEGER DEFAULT 10)
+RETURNS TABLE (id UUID, name TEXT, picture TEXT, email_match BOOLEAN)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT p.id, p.name, p.picture, lower(p.email) = lower(btrim(q)) AS email_match
+    FROM profiles p
+    WHERE auth.uid() IS NOT NULL
+      AND p.id <> auth.uid()
+      AND length(btrim(q)) >= 2
+      AND (
+          p.name ILIKE '%' || replace(replace(replace(btrim(q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+          OR lower(p.email) = lower(btrim(q))
+      )
+    ORDER BY email_match DESC, p.name
+    LIMIT least(greatest(coalesce(max_results, 10), 1), 20);
+$$;
+
+REVOKE ALL ON FUNCTION search_profiles(TEXT, INTEGER) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION search_profiles(TEXT, INTEGER) TO authenticated;
+
 -- ==================== FOCO E REVISÃO ====================
--- Se o banco já existe, rode só desta linha até o fim no SQL Editor.
--- Pode rodar de novo sem erro: as tabelas só são criadas se faltarem
--- e as políticas são recriadas (DROP POLICY IF EXISTS + CREATE POLICY).
 
 -- Sessões de foco terminadas (o timer do Hub). O id vem do aparelho.
 CREATE TABLE IF NOT EXISTS focus_sessions (

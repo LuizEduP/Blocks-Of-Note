@@ -8,7 +8,18 @@ const ChatStorage = (() => {
 
     const TABLE = 'direct_messages';
     const MAX_MSG_LENGTH = 2000;
-    const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB max for base64 images
+    const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB, o mesmo limite do bucket
+
+    // Imagens ficam no Storage (bucket privado); a mensagem guarda só "image:<caminho>".
+    // Antes iam como data URL no texto e o corte em 2.000 caracteres quebrava a imagem.
+    const IMAGE_BUCKET = 'chat-images';
+    const IMAGE_PREFIX = 'image:';
+    const IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
+    // <id de quem enviou>/<id de quem recebe>/<arquivo>: as políticas do bucket leem as duas pastas
+    const IMAGE_PATH_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-z-]+\.(png|jpg|webp|gif)$/i;
+    const SIGNED_URL_SECONDS = 3600;
+    const _signedUrls = new Map(); // caminho → { url, until }
+
     let _channel = null;
     let _listeners = [];
     let _globalSubscribed = false;
@@ -109,8 +120,7 @@ const ChatStorage = (() => {
             if (typeof ProfilesSync?.searchUsers === 'function') {
                 const results = await ProfilesSync.searchUsers(friendNameOrEmail, 5);
                 let match = results.find(r =>
-                    r.name?.toLowerCase() === friendNameOrEmail?.toLowerCase() ||
-                    r.email?.toLowerCase() === friendNameOrEmail?.toLowerCase()
+                    r.name?.toLowerCase() === friendNameOrEmail?.toLowerCase() || r.email_match
                 );
                 if (match && match.id) return match.id;
             }
@@ -123,14 +133,8 @@ const ChatStorage = (() => {
 
     // ─── Send Messages ───
 
-    async function sendMessage(recipientId, recipientName, content) {
-        const sb = getSb();
-        if (!sb) throw new Error('Chat indisponível');
-
-        const senderId = getUserId();
-        const senderName = getUserName();
-        if (!senderId) throw new Error('Faça login para enviar mensagens');
-
+    /** Id (UUID) de quem recebe; aceita o amigo salvo só com o nome */
+    async function resolveRecipient(recipientId, recipientName, senderId) {
         let resolvedId = recipientId;
         if (!isValidUUID(recipientId)) {
             const realId = await resolveFriendId(recipientName);
@@ -144,6 +148,18 @@ const ChatStorage = (() => {
         if (resolvedId === senderId) {
             throw new Error('Você não pode enviar mensagem para si mesmo');
         }
+        return resolvedId;
+    }
+
+    async function sendMessage(recipientId, recipientName, content) {
+        const sb = getSb();
+        if (!sb) throw new Error('Chat indisponível');
+
+        const senderId = getUserId();
+        const senderName = getUserName();
+        if (!senderId) throw new Error('Faça login para enviar mensagens');
+
+        const resolvedId = await resolveRecipient(recipientId, recipientName, senderId);
 
         const trimmed = (content || '').trim().substring(0, MAX_MSG_LENGTH);
         if (!trimmed) throw new Error('Mensagem vazia');
@@ -166,6 +182,76 @@ const ChatStorage = (() => {
         }
 
         return data;
+    }
+
+    // ─── Images ───
+
+    /** Caminho da imagem guardado na mensagem, ou null se ela não é uma imagem */
+    function imagePath(content) {
+        if (typeof content !== 'string' || !content.startsWith(IMAGE_PREFIX)) return null;
+        const path = content.slice(IMAGE_PREFIX.length);
+        return IMAGE_PATH_RE.test(path) ? path : null;
+    }
+
+    /** Sobe a imagem para o Storage e manda a mensagem que aponta para ela */
+    async function sendImage(recipientId, recipientName, file) {
+        const ext = IMAGE_TYPES[file?.type];
+        if (!ext) throw new Error('Envie uma imagem PNG, JPG, WebP ou GIF');
+        if (file.size > MAX_IMAGE_SIZE) throw new Error('Imagem muito grande (máx 2MB)');
+
+        const sb = getSb();
+        if (!sb) throw new Error('Chat indisponível');
+        const senderId = getUserId();
+        if (!senderId) throw new Error('Faça login para enviar imagens');
+
+        const resolvedId = await resolveRecipient(recipientId, recipientName, senderId);
+        if (!isValidUUID(resolvedId)) {
+            throw new Error(`Amigo "${recipientName}" não encontrado. Peça para ele fazer login primeiro.`);
+        }
+
+        const path = `${senderId}/${resolvedId}/${crypto.randomUUID()}.${ext}`;
+        const { error: uploadError } = await sb.storage
+            .from(IMAGE_BUCKET)
+            .upload(path, file, { contentType: file.type, upsert: false });
+        if (uploadError) {
+            console.error('[ChatStorage] Erro ao subir imagem:', uploadError);
+            throw new Error('Não foi possível enviar a imagem');
+        }
+
+        try {
+            return await sendMessage(resolvedId, recipientName, IMAGE_PREFIX + path);
+        } catch (e) {
+            // A mensagem não saiu: a imagem ficaria no bucket sem ninguém apontar para ela
+            const { error: removeError } = await sb.storage.from(IMAGE_BUCKET).remove([path]);
+            if (removeError) console.error('[ChatStorage] Imagem órfã no bucket:', path, removeError);
+            throw e;
+        }
+    }
+
+    /** Link assinado da imagem (o bucket é privado); renovado antes de expirar */
+    async function imageUrl(path) {
+        const cached = _signedUrls.get(path);
+        if (cached && cached.until > Date.now()) return cached.url;
+
+        const sb = getSb();
+        if (!sb) throw new Error('Chat indisponível');
+        const { data, error } = await sb.storage.from(IMAGE_BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS);
+        if (error) throw error;
+
+        _signedUrls.set(path, { url: data.signedUrl, until: Date.now() + (SIGNED_URL_SECONDS - 300) * 1000 });
+        return data.signedUrl;
+    }
+
+    /** Preenche as <img data-chat-image="caminho"> de um container com o link de cada imagem */
+    function fillImages(container) {
+        container.querySelectorAll('img[data-chat-image]').forEach(img => {
+            imageUrl(img.dataset.chatImage)
+                .then(url => { img.src = url; })
+                .catch(e => {
+                    console.error('[ChatStorage] Erro ao abrir imagem:', e);
+                    img.alt = 'Imagem indisponível';
+                });
+        });
     }
 
     // ─── Load Messages ───
@@ -204,6 +290,9 @@ const ChatStorage = (() => {
 
     return {
         sendMessage,
+        sendImage,
+        imagePath,
+        fillImages,
         getMessages,
         addListener,
         removeListener,

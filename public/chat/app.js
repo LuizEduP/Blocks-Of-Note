@@ -7,7 +7,6 @@ const ChatPage = (() => {
     'use strict';
 
     const MAX_MSGS = 50;
-    const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
 
     let _currentFriend = null; // { name, id }
     let _messages = [];
@@ -59,27 +58,16 @@ const ChatPage = (() => {
     async function sendImage(file) {
         if (!_currentFriend || !_currentFriend.id) return;
 
-        if (file.size > MAX_IMAGE_SIZE) {
-            Toast.show('Imagem muito grande (máx 2MB)', { type: 'error', duration: 3000 });
-            return;
-        }
-
         try {
-            const dataUrl = await readFileAsDataURL(file);
-            const content = 'data:image;' + dataUrl;
-            await sendMessage(content);
+            // Tipo e tamanho são conferidos no ChatStorage, que devolve a mensagem já gravada
+            const msg = await ChatStorage.sendImage(_currentFriend.id, _currentFriend.name, file);
+            _messages.push(msg);
+            renderMessages();
+            scrollMessages();
         } catch (e) {
-            Toast.show('Erro ao enviar imagem', { type: 'error', duration: 3000 });
+            console.error('[ChatPage] Erro ao enviar imagem:', e);
+            Toast.show(e.message || 'Erro ao enviar imagem', { type: 'error', duration: 3000 });
         }
-    }
-
-    function readFileAsDataURL(file) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = () => reject(new Error('Erro ao ler arquivo'));
-            reader.readAsDataURL(file);
-        });
     }
 
     function onRealtimeMessage(msg) {
@@ -184,12 +172,16 @@ const ChatPage = (() => {
             const isMine = msg.sender_id === userId;
             const time = formatTime(msg.created_at);
             const sender = isMine ? 'Você' : (msg.sender_name || 'Amigo');
-            const isImage = msg.content && msg.content.startsWith('data:image;');
+            const imagePath = ChatStorage.imagePath(msg.content);
+            // Imagens antigas iam como data URL no próprio texto
+            const isLegacyImage = !imagePath && msg.content && msg.content.startsWith('data:image;');
 
             return `
                 <div class="chat-msg ${isMine ? 'chat-msg-mine' : 'chat-msg-theirs'}">
                     <div class="chat-msg-sender">${escHtml(sender)}</div>
-                    ${isImage
+                    ${imagePath
+                        ? `<img class="chat-msg-image" data-chat-image="${escHtml(imagePath)}" alt="Imagem" onclick="this.classList.toggle('expanded')">`
+                        : isLegacyImage
                         ? `<img class="chat-msg-image" src="${escHtml(msg.content.replace('data:image;', ''))}" alt="Imagem" loading="lazy" onclick="this.classList.toggle('expanded')">`
                         : `<div class="chat-msg-text">${escHtml(msg.content)}</div>`}
                     <div class="chat-msg-time">${time}</div>
@@ -197,6 +189,7 @@ const ChatPage = (() => {
             `;
         }).join('');
 
+        ChatStorage.fillImages(container);
         container.scrollTop = container.scrollHeight;
     }
 

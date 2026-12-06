@@ -73,7 +73,7 @@ A paleta é aplicada consistentemente em **todas** as páginas via CSS custom pr
 
 ### 💬 Chat em Tempo Real
 - Conversas diretas entre usuários logados
-- Envio de imagens (até 2MB, inline)
+- Envio de imagens (PNG, JPG, WebP ou GIF até 2MB, guardadas num bucket privado do Supabase Storage)
 - Notificações visuais no widget flutuante
 - Sidebar de amigos na página dedicada
 - Tempo real via Supabase Realtime (PostgreSQL LISTEN/NOTIFY)
@@ -128,7 +128,7 @@ cd Blocks-Of-Note-docs-refactor
 ### 2. Configure o Supabase
 
 1. Crie um projeto no Supabase
-2. Vá no **SQL Editor** e execute o conteúdo de `supabase/migration.sql`
+2. Vá no **SQL Editor** e execute o conteúdo de `supabase/migration.sql` (cria tabelas, políticas, a função de busca de amigos e o bucket `chat-images`; pode rodar de novo a cada atualização)
 3. Vá em **Authentication** → **Providers** → habilite **Google** e configure seu Client ID/Secret
 4. Copie a `URL` e a `anon key` do seu projeto (em Settings → API)
 
@@ -202,7 +202,7 @@ Commentarium/
 │   ├── workspace/                       # Workspace colaborativo (board + desenho + chat)
 │   └── chat/                            # Página de chat com sidebar de amigos
 ├── supabase/
-│   └── migration.sql                    # Schema do banco (6 tabelas + RLS)
+│   └── migration.sql                    # Schema do banco (tabelas, RLS, busca de amigos e bucket do chat)
 ├── tests/                               # Testes unitários (Vitest)
 ├── e2e/                                 # Testes end-to-end (Playwright)
 └── docs/                                # Documentação
@@ -238,6 +238,13 @@ Commentarium/
 ---
 
 ## 📋 Changelog
+
+### 06/12/2026 — Banco de dados mais seguro
+- `supabase/migration.sql` roda do zero e pode rodar de novo sem erro (antes parava no primeiro `CREATE POLICY`)
+- Imagens do chat vão para um bucket privado do Supabase Storage; antes iam como texto dentro da mensagem e chegavam cortadas
+- E-mails dos outros usuários deixam de ser visíveis: a busca de amigos passa pela função `search_profiles`, que acha pelo nome ou pelo e-mail exato
+- A hora da edição das notas e tarefas não é mais trocada pela hora do servidor, então a edição mais recente vence de verdade
+- Chat das salas do Workspace fechado ao público no banco
 
 ### 29/11/2026 — Fluxograma no Workspace
 - Ferramenta Forma (`F`): processo (retângulo), início ou fim (pílula), decisão (losango), entrada ou saída (paralelogramo) e conector (círculo); a forma nasce com o texto em edição e dois cliques voltam a editar

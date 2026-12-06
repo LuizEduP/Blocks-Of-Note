@@ -44,10 +44,12 @@ const ProfilesSync = (() => {
     }
 
     /**
-     * Busca usuários por nome ou email (para adicionar como amigo)
+     * Busca usuários pelo nome (contém) ou pelo e-mail exato, para adicionar como amigo.
+     * Roda na função search_profiles do banco: o texto vai como parâmetro (não entra num filtro)
+     * e o e-mail dos outros nunca volta, só se ele bateu (email_match).
      * @param {string} query - nome ou email para buscar
      * @param {number} limit - limite de resultados
-     * @returns {Array} lista de { id, name, email, picture }
+     * @returns {Array} lista de { id, name, picture, email_match }
      */
     async function searchUsers(query, limit = 10) {
         const sb = getSb();
@@ -57,12 +59,7 @@ const ProfilesSync = (() => {
         if (!userId) return [];
 
         try {
-            const { data, error } = await sb
-                .from(TABLE)
-                .select('id, name, email, picture')
-                .neq('id', userId)  // não inclui a si mesmo
-                .or(`name.ilike.%${query}%,email.ilike.%${query}%`)
-                .limit(limit);
+            const { data, error } = await sb.rpc('search_profiles', { q: query, max_results: limit });
 
             if (error) {
                 console.warn('[ProfilesSync] Erro ao buscar:', error);

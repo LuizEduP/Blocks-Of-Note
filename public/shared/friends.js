@@ -82,8 +82,7 @@ const Friends = (() => {
                 const results = await ProfilesSync.searchUsers(trimmed, 5);
                 // Procura match exato (pelo nome ou email)
                 foundUser = results.find(r =>
-                    r.name?.toLowerCase() === trimmed.toLowerCase() ||
-                    r.email?.toLowerCase() === trimmed.toLowerCase()
+                    r.name?.toLowerCase() === trimmed.toLowerCase() || r.email_match
                 );
             }
         } catch (e) {
@@ -95,7 +94,8 @@ const Friends = (() => {
             const friend = {
                 id: foundUser.id,              // UUID real do Supabase!
                 name: foundUser.name,
-                email: foundUser.email,
+                // A busca não devolve o e-mail dos outros; só se sabe quando foi ele que você digitou
+                email: foundUser.email_match ? trimmed : '',
                 picture: foundUser.picture || '',
                 addedAt: Date.now(),
             };
