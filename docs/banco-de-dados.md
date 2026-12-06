@@ -18,6 +18,7 @@
 | `tasks` | Tarefas | Em uso |
 | `focus_sessions` | Timer de foco | Em uso |
 | `review_cards` | Revisão espaçada (só a agenda; o texto do cartão fica na nota) | Em uso |
+| `exams` | Modo prova: nome, data e `#tag` da matéria | Nova (06/12/2026). **Está no script, falta rodar**; até lá as provas ficam só no aparelho |
 | `direct_messages` | Chat entre amigos (com tempo real) | Em uso. Imagem vai para o bucket `chat-images` e a mensagem guarda `image:<caminho>` |
 | `profiles` | Busca de amigos | Em uso. Cada um lê só o próprio; a busca passa pela função `search_profiles` |
 | `workspaces` | Só `/hub/workspace/`, que está pela metade | O Workspace de verdade não usa |

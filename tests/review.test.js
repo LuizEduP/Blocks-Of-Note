@@ -149,6 +149,21 @@ describe('Review: fila e agenda', () => {
         expect(Review.dueCards(cards, states, '2026-12-05').map(c => c.id)).toEqual(['b', 'a', 'd']);
     });
 
+    it('na semana da prova, os cartões da matéria entram antes da data e vêm primeiro', () => {
+        const withNotes = [{ id: 'a', noteId: 'n1' }, { id: 'c', noteId: 'calc' }, { id: 'd', noteId: 'n1' }];
+        const yesterday = new Date(2026, 11, 4, 20).toISOString();
+        const s = { a: { due: '2026-12-05' }, c: { due: '2026-12-09', updatedAt: yesterday } };
+        // "c" só voltaria dia 9, mas a prova de cálculo é nesta semana
+        expect(Review.dueCards(withNotes, s, '2026-12-05', new Set(['calc'])).map(c => c.id)).toEqual(['c', 'a', 'd']);
+    });
+
+    it('cartão da prova respondido hoje não volta de novo no mesmo dia', () => {
+        const withNotes = [{ id: 'c', noteId: 'calc' }];
+        const answeredToday = new Date(2026, 11, 5, 9).toISOString();
+        const s = { c: { due: '2026-12-08', updatedAt: answeredToday } };
+        expect(Review.dueCards(withNotes, s, '2026-12-05', new Set(['calc']))).toEqual([]);
+    });
+
     it('nextDue diz o próximo dia com revisão e quantos cartões', () => {
         expect(Review.nextDue(cards, { ...states, d: { due: '2026-12-09' } }, '2026-12-05')).toEqual({ date: '2026-12-09', count: 2 });
         expect(Review.nextDue(cards, {}, '2026-12-05')).toBeNull();

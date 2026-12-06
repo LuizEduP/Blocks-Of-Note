@@ -245,6 +245,7 @@ Commentarium/
 - Tarefas no calendário: "Levar para o calendário" baixa um `.ics` com as tarefas pendentes que têm data, que abre no Google Agenda, Outlook ou no celular
 - Tarefas escritas na nota: `- [ ] entregar a lista @sexta` aparece em Tarefas e no Hub com o nome da nota; marcar como feita muda o texto da nota. Vale `@hoje`, `@amanhã`, dias da semana, `@7/12` e `@7/12/2027`; ao fechar a nota, `@amanhã` vira a data fixa
 - Nota do dia: botão no Hub (e "Nota do dia" no Ctrl+K) abre a nota "Dia DD/MM/AAAA", que nasce com as tarefas de hoje, as atrasadas e o foco até agora
+- Modo prova: marque provas no Hub (nome, data e a `#tag` da matéria) e veja a contagem. Na semana da prova, os cartões das notas com a tag entram na revisão todo dia e vêm primeiro, e as tarefas com a tag sobem em Tarefas com o selo "prova em N dias"
 
 ### 06/12/2026 — Banco de dados mais seguro
 - `supabase/migration.sql` roda do zero e pode rodar de novo sem erro (antes parava no primeiro `CREATE POLICY`)

@@ -37,6 +37,7 @@ const HUB_ICONS = {
     up: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
     down: '<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>',
     flat: '<path d="M5 12h14"/>',
+    close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
 };
 
 function hubIcon(name) {
@@ -93,6 +94,8 @@ class Dashboard {
         this._renderFocus();
         this._bindEvents();
         this._bindFocus();
+        this._renderExams();
+        this._bindExams();
     }
 
     _cacheDom() {
@@ -119,6 +122,14 @@ class Dashboard {
         this.progressTotal = document.getElementById('progress-total');
         this.progressLabel = document.getElementById('progress-label');
         this.progressFill = document.getElementById('progress-fill');
+        this.examsList = document.getElementById('exams-list');
+        this.examAdd = document.getElementById('exam-add');
+        this.examAddBtn = document.getElementById('exam-add-btn');
+        this.examForm = document.getElementById('exam-form');
+        this.examTitle = document.getElementById('exam-title');
+        this.examDate = document.getElementById('exam-date');
+        this.examTag = document.getElementById('exam-tag');
+        this.examTagList = document.getElementById('exam-tags');
     }
 
     _loadData() {
@@ -394,6 +405,74 @@ class Dashboard {
                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); complete(); }
             });
         });
+    }
+
+    /* ============ PROVAS ============ */
+
+    /** Provas de hoje em diante, com a contagem; as da semana em destaque */
+    _renderExams() {
+        const todayKey = Utils.toDateKey(new Date());
+        const exams = Exams.upcoming(Exams.getExams(), todayKey);
+        this.examsList.innerHTML = exams.map(exam => {
+            const [y, m, d] = exam.date.split('-').map(Number);
+            const day = new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
+            const meta = exam.tag ? `${day} · #${exam.tag}` : day;
+            return `<div class="exam-item${exam.days <= Exams.WINDOW_DAYS ? ' is-soon' : ''}" role="listitem">
+                <span class="exam-text">
+                    <span class="exam-title">${this._esc(exam.title)}</span>
+                    <span class="exam-meta">${this._esc(meta)}</span>
+                </span>
+                <span class="exam-days">${Exams.countdown(exam.days)}</span>
+                <button class="exam-delete" type="button" data-id="${this._esc(exam.id)}" aria-label="Apagar ${this._esc(exam.title)}">${hubIcon('close')}</button>
+            </div>`;
+        }).join('');
+
+        this.examsList.querySelectorAll('.exam-delete').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const exam = exams.find(e => e.id === btn.dataset.id);
+                if (exam && confirm(`Apagar "${exam.title}"?`)) Exams.deleteExam(exam.id);
+            });
+        });
+    }
+
+    /** Expand the same element: o botão "Marcar uma prova" se abre no formulário */
+    _openExamForm(open) {
+        this.examAdd.classList.toggle('is-open', open);
+        this.examForm.hidden = !open;
+        this.examAddBtn.setAttribute('aria-expanded', String(open));
+        if (!open) {
+            this.examForm.reset();
+            this.examAddBtn.focus();
+            return;
+        }
+        // Sugere as tags que já existem nas notas
+        const tags = new Set(NotesStorage.getNotes().flatMap(n => Markdown.tags(n.content)));
+        this.examTagList.innerHTML = [...tags].map(t => `<option value="#${this._esc(t)}"></option>`).join('');
+        this.examForm.classList.remove('ui-reveal');
+        void this.examForm.offsetWidth;
+        this.examForm.classList.add('ui-reveal');
+        this.examTitle.focus();
+    }
+
+    _bindExams() {
+        this.examAddBtn.addEventListener('click', () => this._openExamForm(true));
+        document.getElementById('exam-cancel').addEventListener('click', () => this._openExamForm(false));
+        this.examForm.addEventListener('keydown', e => {
+            if (e.key === 'Escape') { e.preventDefault(); this._openExamForm(false); }
+        });
+        this.examForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const result = Exams.addExam({ title: this.examTitle.value, date: this.examDate.value, tag: this.examTag.value });
+            if (result.error) {
+                Toast.show(result.error, { type: 'error', duration: 2500 });
+                return;
+            }
+            this._openExamForm(false);
+            // A lista já foi redesenhada pelo evento exams-changed: pulsa a prova nova
+            const button = this.examsList.querySelector(`.exam-delete[data-id="${CSS.escape(result.exam.id)}"]`);
+            Utils.pulse(button && button.closest('.exam-item'));
+        });
+        window.addEventListener('exams-changed', () => this._renderExams());
     }
 
     /* ============ PROGRESSO + ANÉIS ============ */

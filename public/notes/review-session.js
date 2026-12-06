@@ -31,6 +31,7 @@ const ReviewSession = (() => {
         done: 0,
         revealed: false,
         returnFocus: null,
+        exams: new Map(), // nota → prova desta semana, para o aviso no cartão
     };
 
     function today() {
@@ -46,9 +47,25 @@ const ReviewSession = (() => {
         return Review.allCards(NotesStorage.getNotes());
     }
 
+    /** Prova desta semana de cada nota com a #tag da matéria: nota → prova */
+    function examsByNote() {
+        const exams = Exams.getExams();
+        const byNote = new Map();
+        NotesStorage.getNotes().forEach(note => {
+            const exam = Exams.examForTags(Markdown.tags(note.content), exams, today());
+            if (exam) byNote.set(note.id, exam);
+        });
+        return byNote;
+    }
+
+    /** Fila de hoje: na semana da prova, os cartões da matéria entram e vêm primeiro */
+    function dueToday() {
+        return Review.dueCards(cards(), Review.getStates(), today(), new Set(examsByNote().keys()));
+    }
+
     /** Número no botão Revisar: quantos cartões pedem revisão hoje */
     function updateCount() {
-        const n = Review.dueCards(cards(), Review.getStates(), today()).length;
+        const n = dueToday().length;
         el.count.textContent = String(n);
         el.count.hidden = n === 0;
         el.button.setAttribute('aria-label', n ? `Revisar ${cardsLabel(n)}` : 'Revisar cartões');
@@ -76,11 +93,12 @@ const ReviewSession = (() => {
 
     function showCard() {
         const card = session.queue[0];
+        const exam = session.exams.get(card.noteId);
         session.revealed = false;
         el.message.hidden = true;
         el.card.hidden = false;
         el.foot.hidden = false;
-        el.source.textContent = card.noteTitle;
+        el.source.textContent = exam ? `${card.noteTitle} · ${exam.title} ${Exams.countdown(exam.days)}` : card.noteTitle;
         renderText(el.question, card.question);
         renderText(el.answer, card.answer);
         el.answer.hidden = true;
@@ -175,7 +193,8 @@ const ReviewSession = (() => {
     function open() {
         if (session.open) return;
         const all = cards();
-        session.queue = Review.dueCards(all, Review.getStates(), today());
+        session.exams = examsByNote();
+        session.queue = dueToday();
         session.done = 0;
         session.open = true;
         session.returnFocus = document.activeElement;
@@ -237,6 +256,7 @@ const ReviewSession = (() => {
         document.addEventListener('keydown', handleKeys);
         // Revisões feitas em outro aparelho mudam quantos cartões faltam hoje
         window.addEventListener('review-synced', updateCount);
+        window.addEventListener('exams-changed', updateCount);
         updateCount();
     }
 

@@ -28,6 +28,7 @@ const TaskApp = (() => {
         search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
         timer: '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',
         note: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+        flag: '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
     };
 
     function icon(name) {
@@ -74,6 +75,11 @@ const TaskApp = (() => {
         return [...TasksStorage.getTasks(), ...NoteTasks.all()];
     }
 
+    /** #tags da tarefa: as do título, ou as da nota onde ela foi escrita */
+    function taskTags(task) {
+        return task.noteId ? task.noteTags : Markdown.tags(task.title);
+    }
+
     function getFilteredTasks() {
         const today = Utils.toDateKey(new Date());
         let tasks = allTasks().filter(t => matchesTab(t, currentFilter, today));
@@ -92,11 +98,15 @@ const TaskApp = (() => {
             );
         }
 
-        // Pendentes primeiro (urgência maior antes, depois data), concluídas no fim
+        // Pendentes primeiro (matéria de prova desta semana, urgência maior, data), concluídas no fim
         const undone = tasks.filter(t => !t.done);
         const done = tasks.filter(t => t.done);
+        const examTags = Exams.activeTags(Exams.getExams(), today);
+        const forExam = t => taskTags(t).some(tag => examTags.has(tag));
 
         undone.sort((a, b) => {
+            const examDiff = forExam(b) - forExam(a);
+            if (examDiff !== 0) return examDiff;
             const uDiff = URGENCY_ORDER.indexOf(b.urgency) - URGENCY_ORDER.indexOf(a.urgency);
             if (uDiff !== 0) return uDiff;
             if (a.date && b.date) return a.date.localeCompare(b.date);
@@ -134,7 +144,8 @@ const TaskApp = (() => {
                     <div class="tk-empty-hint">${hint}</div>
                 </div>`;
         } else {
-            el.innerHTML = tasks.map(renderCard).join('');
+            const exams = Exams.getExams();
+            el.innerHTML = tasks.map(task => renderCard(task, exams)).join('');
         }
 
         renderCounts();
@@ -163,13 +174,17 @@ const TaskApp = (() => {
         return `${d} ${MONTHS_SHORT[m - 1]}`;
     }
 
-    function renderCard(task) {
+    function renderCard(task, exams) {
         const today = Utils.toDateKey(new Date());
+        const exam = task.done ? null : Exams.examForTags(taskTags(task), exams, today);
         const u = URGENCY[task.urgency] ? task.urgency : 'medium';
         const info = URGENCY[u];
         const late = task.date && task.date < today && !task.done;
 
         let meta = '';
+        if (exam) {
+            meta += `<span class="tk-card-meta-item is-exam" title="${escapeAttr(exam.title)} ${Exams.countdown(exam.days)}: as tarefas de #${escapeAttr(exam.tag)} vêm primeiro">${icon('flag')}prova ${Exams.countdown(exam.days)}</span>`;
+        }
         if (task.date) {
             meta += `<span class="tk-card-meta-item is-mono${late ? ' is-late' : ''}">${icon('calendar')}${formatDay(task.date, today)}${late ? ', atrasada' : ''}</span>`;
         }
@@ -388,6 +403,7 @@ const TaskApp = (() => {
         // Outro aparelho mudou algo: a sincronização trouxe e a lista se atualiza
         window.addEventListener('tasks-synced', render);
         window.addEventListener('notes-synced', render);
+        window.addEventListener('exams-changed', render);
 
         elements.searchInput.addEventListener('input', function() {
             searchQuery = this.value.trim();

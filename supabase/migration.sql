@@ -316,3 +316,25 @@ CREATE POLICY "Users can manage their own review cards"
     WITH CHECK (auth.uid() = user_id);
 
 CREATE INDEX IF NOT EXISTS idx_review_cards_user_id ON review_cards(user_id);
+
+-- Provas (modo prova). A tag liga a prova às notas e tarefas da matéria.
+-- O id vem do aparelho.
+CREATE TABLE IF NOT EXISTS exams (
+    id TEXT PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL CHECK (char_length(title) BETWEEN 1 AND 80),
+    date DATE NOT NULL,
+    tag TEXT NOT NULL DEFAULT '' CHECK (char_length(tag) <= 40),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE exams ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can manage their own exams" ON exams;
+CREATE POLICY "Users can manage their own exams"
+    ON exams FOR ALL
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+CREATE INDEX IF NOT EXISTS idx_exams_user_date ON exams(user_id, date);

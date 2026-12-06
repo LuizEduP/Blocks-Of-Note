@@ -31,6 +31,7 @@
 | 06/12/2026 | Tarefas para o calendário: arquivo `.ics` com as pendentes que têm data (com hora vira evento de 1 h; sem hora, dia inteiro) |
 | 06/12/2026 | Tarefas escritas na nota (`- [ ] texto @sexta`) aparecem em Tarefas, no Hub e no `.ics`; concluir em qualquer lugar muda a nota |
 | 06/12/2026 | Nota do dia: botão no Hub e ação no Ctrl+K; a nota nasce com as tarefas de hoje, as atrasadas e o foco |
+| 06/12/2026 | Modo prova: provas no Hub com contagem; na semana da prova, cartões e tarefas da `#tag` vêm primeiro (tabela `exams`) |
 
 ---
 
@@ -40,7 +41,7 @@
 Feito: links `[[Nota]]` com backlinks, salvar sozinho, busca com Ctrl+K, tags, timer de foco e revisão espaçada. Falta: **exportar e importar `.md`** (hoje o botão Exportar gera um JSON) e **PWA offline**.
 
 ### 1. Rodar o `supabase/migration.sql` no Supabase
-O script foi consertado (ver [`banco-de-dados.md`](banco-de-dados.md), seção 2), mas ainda precisa rodar no SQL Editor, junto com a publicação do site.
+O script foi consertado (ver [`banco-de-dados.md`](banco-de-dados.md), seção 2) e ganhou a tabela `exams`, mas ainda precisa rodar no SQL Editor, junto com a publicação do site.
 
 ### 2. Cores de sucesso e erro trocadas
 Em `theme.js`, `success` usa a cor terciária e `error` usa a secundária. No tema padrão isso deixa o sucesso **coral** e o erro **menta**, o contrário do que o README descreve.

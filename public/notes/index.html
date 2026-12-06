@@ -179,6 +179,7 @@
     <script src="../shared/markdown.js"></script>
     <script src="../shared/note-tasks.js"></script>
     <script src="../shared/daily-note.js"></script>
+    <script src="../shared/exams.js"></script>
     <script src="../shared/review.js"></script>
     <script src="../shared/chat-storage-supabase.js"></script>
     <script src="../shared/profiles-sync.js"></script>
@@ -195,6 +196,7 @@
             Auth.renderButton('auth-google');
             if (typeof NotesStorage?.init === 'function') NotesStorage.init();
             Review.init();
+            Exams.init();
             ProfilesSync.syncMyProfile();
         });
     </script>

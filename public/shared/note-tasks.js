@@ -95,12 +95,14 @@ const NoteTasks = (() => {
 
     /**
      * Tarefas com @data escritas nas notas, no formato das tarefas do TasksStorage,
-     * mais noteId, noteTitle e index (a checkbox na nota, para Markdown.toggleTask).
+     * mais noteId, noteTitle, noteTags (as #tags da nota, que valem para as tarefas dela)
+     * e index (a checkbox na nota, para Markdown.toggleTask).
      * Sem urgência: a urgência só existe nas tarefas criadas em Tarefas.
      */
     function fromNotes(notes, today) {
         return notes.flatMap(note => {
             const ref = refDate(note, today);
+            const noteTags = Markdown.tags(note.content);
             return Markdown.taskLines(note.content).flatMap(line => {
                 const found = line.inCode ? null : findDate(line.text, ref);
                 if (!found) return [];
@@ -108,6 +110,7 @@ const NoteTasks = (() => {
                     id: `${ID_PREFIX}${note.id}:${line.index}`,
                     noteId: note.id,
                     noteTitle: note.title || 'Sem título',
+                    noteTags,
                     index: line.index,
                     title: cleanTitle(line.text, found) || 'Sem título',
                     date: found.date,

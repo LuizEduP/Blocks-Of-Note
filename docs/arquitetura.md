@@ -78,6 +78,7 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `Review` | `review.js` | Revisão espaçada (SM-2) dos cartões `pergunta :: resposta` e `{{lacuna}}` das notas; agenda em `commentarium_review_cards`, sincronizada com `review_cards` |
 | `NoteTasks` | `note-tasks.js` | Tarefas escritas nas notas: checkbox com `@data` (`@hoje`, `@amanhã`, dia da semana, `@7/12`). Não têm tabela: saem do texto da nota, e concluir usa `Markdown.toggleTask`. Tarefas e Hub juntam essas com as do `TasksStorage` |
 | `DailyNote` | `daily-note.js` | Nota do dia ("Dia DD/MM/AAAA"), achada pelo título; a página de Notas a abre com `?today=1` |
+| `Exams` | `exams.js` | Provas do modo prova (`commentarium_exams`, sincronizadas com `exams`). Na semana da prova (7 dias), `Review.dueCards` recebe as notas da `#tag` e Tarefas ordena a matéria primeiro |
 | `Ics` | `ics.js` | Monta o arquivo de calendário (.ics) com as tarefas pendentes que têm data |
 | `ChatStorage` | `chat-storage-supabase.js` | Mensagens diretas + Realtime |
 | `Friends` | `friends.js` | Amigos e solicitações |
@@ -128,6 +129,7 @@ O **localStorage é a fonte imediata**; o Supabase é a cópia na nuvem quando h
 | `my_3d_notes` | Notas `{ id, title, content, createdAt, updatedAt, _synced? }`; `content` é Markdown |
 | `my_3d_tasks` | Tarefas `{ id, title, date, time, location, description, urgency, done, createdAt, updatedAt, _synced? }` |
 | `my_3d_notes_pending_deletes`, `my_3d_tasks_pending_deletes` | Ids apagados aqui que ainda faltam apagar no servidor |
+| `commentarium_exams` | Provas `{ id, title, date, tag, createdAt, updatedAt }` |
 | `commentarium-theme` | ID da paleta |
 | `commentarium_user_profile`, `commentarium_supabase_auth` | Perfil e sessão |
 | `commentarium_friends`, `commentarium_friend_requests` | Amigos |
@@ -145,7 +147,7 @@ Datas de tarefa são `YYYY-MM-DD` **no fuso local**. Use `Utils.toDateKey(new Da
 | `workspace_messages` | Prevista para o chat das salas; o front não usa | Sem acesso público (só o servidor, com `service_role`) |
 | `direct_messages` | Chat entre amigos (Realtime). Imagem é `image:<caminho>` no bucket privado `chat-images` | Remetente ou destinatário |
 | `profiles` | Perfil de quem está logado | Cada um lê e escreve só o próprio |
-| `focus_sessions`, `review_cards` | Timer de foco e agenda da revisão | Só o dono |
+| `focus_sessions`, `review_cards`, `exams` | Timer de foco, agenda da revisão e provas | Só o dono |
 
 A busca de amigos chama a função `search_profiles(q)`: nome que contém o texto ou e-mail exato, sem devolver o e-mail dos outros. O que o banco ainda vai precisar está em [`banco-de-dados.md`](banco-de-dados.md).
 

@@ -256,6 +256,8 @@ body { background: var(--color-bg); color: var(--color-text); }
 .tk-card-meta-item .ui-icon { width: 14px; height: 14px; }
 .tk-card-meta-item.is-mono { font-family: var(--font-mono-ui); }
 .tk-card-meta-item.is-late { color: var(--tk-danger); }
+/* Semana da prova: as tarefas da matéria vêm primeiro */
+.tk-card-meta-item.is-exam { color: var(--color-accent); font-weight: 500; }
 .tk-card-desc {
     display: -webkit-box;
     -webkit-line-clamp: 2;

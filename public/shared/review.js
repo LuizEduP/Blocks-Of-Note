@@ -125,12 +125,25 @@ const Review = (() => {
         };
     }
 
-    /** Cartões para hoje: os atrasados primeiro (mais antigos antes), depois os novos na ordem das notas */
-    function dueCards(cards, states, today) {
-        const review = cards.filter(c => states[c.id] && states[c.id].due <= today)
+    /** Dia (local) da última resposta ao cartão */
+    function answeredOn(state) {
+        const time = Date.parse(state.updatedAt || '');
+        return Number.isNaN(time) ? null : Utils.toDateKey(new Date(time));
+    }
+
+    /**
+     * Cartões para hoje: os atrasados primeiro (mais antigos antes), depois os novos na ordem das notas.
+     * Os das notas em examNotes (matéria de uma prova nesta semana) entram mesmo antes da data,
+     * se ainda não foram respondidos hoje, e vêm antes de todos.
+     */
+    function dueCards(cards, states, today, examNotes = new Set()) {
+        const isExam = c => examNotes.has(c.noteId);
+        const isDue = c => states[c.id].due <= today || (isExam(c) && answeredOn(states[c.id]) !== today);
+        const review = cards.filter(c => states[c.id] && isDue(c))
             .sort((a, b) => states[a.id].due.localeCompare(states[b.id].due));
         const fresh = cards.filter(c => !states[c.id]);
-        return [...review, ...fresh];
+        const queue = [...review, ...fresh];
+        return [...queue.filter(isExam), ...queue.filter(c => !isExam(c))];
     }
 
     /** Próximo dia com revisão depois de hoje e quantos cartões voltam nele */

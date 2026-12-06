@@ -38,6 +38,7 @@
     <script defer src="../shared/tasks-storage-supabase.js"></script>
     <script defer src="../shared/markdown.js"></script>
     <script defer src="../shared/note-tasks.js"></script>
+    <script defer src="../shared/exams.js"></script>
     <script defer src="../shared/chat-storage-supabase.js"></script>
     <script defer src="../shared/profiles-sync.js"></script>
 </head>
@@ -89,6 +90,32 @@
                 <h2 id="upcoming-title" class="hub-label">Próximas tarefas</h2>
                 <div id="upcoming-list" class="upcoming" role="list"></div>
                 <p id="upcoming-empty" class="hub-empty" hidden>Nenhuma tarefa pendente</p>
+            </section>
+
+            <!-- Provas: na semana da prova, os cartões e as tarefas com a #tag vêm primeiro -->
+            <section class="hub-section exams" aria-labelledby="exams-title">
+                <h2 id="exams-title" class="hub-label">Provas</h2>
+                <div id="exams-list" class="exams-list" role="list"></div>
+                <!-- Expand the same element: o botão vira o formulário -->
+                <div id="exam-add" class="exam-add">
+                    <button id="exam-add-btn" class="exam-add-btn" type="button" aria-expanded="false" aria-controls="exam-form">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        Marcar uma prova
+                    </button>
+                    <form id="exam-form" class="exam-form" hidden novalidate>
+                        <input id="exam-title" class="exam-input" type="text" maxlength="80" placeholder="Prova 2 de Cálculo" aria-label="Nome da prova" autocomplete="off">
+                        <div class="exam-form-row">
+                            <input id="exam-date" class="exam-input" type="date" aria-label="Data da prova">
+                            <input id="exam-tag" class="exam-input" type="text" maxlength="40" placeholder="#cálculo" list="exam-tags" aria-label="Tag da matéria nas notas e tarefas" autocomplete="off">
+                            <datalist id="exam-tags"></datalist>
+                        </div>
+                        <p class="hub-meta">Na semana da prova, os cartões e as tarefas com essa tag vêm primeiro.</p>
+                        <div class="exam-form-actions">
+                            <button type="button" id="exam-cancel" class="ui-btn ui-btn--sm ui-btn--ghost">Cancelar</button>
+                            <button type="submit" class="ui-btn ui-btn--sm ui-btn--primary">Salvar</button>
+                        </div>
+                    </form>
+                </div>
             </section>
         </aside>
 
@@ -283,6 +310,7 @@
             Auth.renderButton('auth-google');
             if (typeof NotesStorage?.init === 'function') NotesStorage.init();
             if (typeof TasksStorage?.init === 'function') TasksStorage.init();
+            Exams.init();
             ProfilesSync.syncMyProfile();
         });
     </script>
