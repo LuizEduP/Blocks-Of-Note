@@ -59,6 +59,11 @@ describe('Documents: bloco de workspace no Markdown', () => {
         expect(Documents.parseWorkspaceLine('![[workspace:ABC123]] e mais')).toBeNull();
         expect(Documents.parseWorkspaceLine('![[workspace:../X]]')).toBeNull();
     });
+
+    it('o trecho da lista pula a linha do quadro', () => {
+        expect(Documents.excerpt('![[workspace:ABC123]]\n\nDepois do quadro')).toBe('Depois do quadro');
+        expect(Documents.excerpt('![[workspace:ABC123]]')).toBe('');
+    });
 });
 
 describe('Documents.check', () => {

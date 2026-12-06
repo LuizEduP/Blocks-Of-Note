@@ -87,7 +87,7 @@ const Documents = (() => {
         const line = String(content || '')
             .split('\n')
             .map(l => l.replace(/^\s*(#{1,6}\s|>\s?|[-*+]\s(\[[ xX]\]\s)?|\d+\.\s|\|)/, '').replace(/[*_`~\\|]/g, '').replace(/\s+/g, ' ').trim())
-            .find(l => l && !/^-{3,}$/.test(l));
+            .find(l => l && !/^-{3,}$/.test(l) && !parseWorkspaceLine(l));
         if (!line) return '';
         return line.length > max ? `${line.slice(0, max - 1)}…` : line;
     }
