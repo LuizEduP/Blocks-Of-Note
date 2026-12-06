@@ -301,6 +301,76 @@ test.describe('Notas — CRUD E2E', () => {
         });
     });
 
+    test.describe('Tags', () => {
+        // Três notas pela interface: duas com #prova, uma com #leitura
+        async function seedTaggedNotes(page) {
+            const notes = [
+                ['Cálculo', 'Derivadas para a #prova de #cálculo'],
+                ['Física', 'Lista 3 #prova'],
+                ['Livro', 'Capítulo 2 #leitura'],
+            ];
+            for (const [title, content] of notes) {
+                await page.click('#btn-create');
+                await page.locator('#note-title-input').fill(title);
+                await page.locator('#note-text').fill(content);
+                await page.click('#btn-save');
+                await expect(page.locator('#note-modal')).toBeHidden();
+            }
+        }
+
+        test('a ficha mostra as tags e a barra conta quantas notas usam cada uma', async ({ page }) => {
+            await expect(page.locator('#notes-tags')).toBeHidden();
+            await seedTaggedNotes(page);
+
+            await expect(page.locator('.note-card', { hasText: 'Cálculo' }).locator('.note-card-tag')).toHaveText(['#cálculo', '#prova']);
+            await expect(page.locator('#notes-tags .np-tag-name')).toHaveText(['#prova', '#cálculo', '#leitura']);
+            await expect(page.locator('.np-tag', { hasText: '#prova' }).locator('.np-tag-count')).toHaveText('2');
+        });
+
+        test('clicar na tag filtra a grade e clicar de novo mostra todas', async ({ page }) => {
+            await seedTaggedNotes(page);
+            const tag = page.locator('.np-tag', { hasText: '#prova' });
+
+            await tag.click();
+            await expect(tag).toHaveAttribute('aria-pressed', 'true');
+            await expect(page.locator('.note-card')).toHaveCount(2);
+            await expect(page.locator('.note-card', { hasText: 'Livro' })).toHaveCount(0);
+
+            await tag.click();
+            await expect(tag).toHaveAttribute('aria-pressed', 'false');
+            await expect(page.locator('.note-card')).toHaveCount(3);
+        });
+
+        test('a tag no texto da nota leva às notas com a mesma tag', async ({ page }) => {
+            await seedTaggedNotes(page);
+            await page.locator('.note-card', { hasText: 'Física' }).click();
+
+            await page.locator('#note-view a.note-tag', { hasText: '#prova' }).click();
+            await expect(page.locator('#note-modal')).toBeHidden();
+            await expect(page.locator('.np-tag', { hasText: '#prova' })).toHaveAttribute('aria-pressed', 'true');
+            await expect(page.locator('.note-card')).toHaveCount(2);
+        });
+
+        test('# sugere as tags já usadas e Enter completa', async ({ page }) => {
+            await seedTaggedNotes(page);
+            await page.click('#btn-create');
+            const text = page.locator('#note-text');
+            await text.click();
+            await text.pressSequentially('Revisar #pr');
+
+            const suggest = page.locator('#link-suggest');
+            await expect(suggest.locator('.link-suggest-item')).toHaveText(['#prova']);
+            await text.press('Enter');
+            await expect(text).toHaveValue('Revisar #prova ');
+            await expect(suggest).toBeHidden();
+
+            // "# " de título não abre sugestão
+            await text.press('Enter');
+            await text.pressSequentially('# Título');
+            await expect(suggest).toBeHidden();
+        });
+    });
+
     test('deve fechar modal com tecla Escape', async ({ page }) => {
         await page.click('#btn-create');
         await expect(page.locator('#note-modal')).toBeVisible();

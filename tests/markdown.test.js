@@ -123,3 +123,39 @@ describe('Markdown.wrap', () => {
         expect(Markdown.wrap('', 0, 0, '_')).toEqual({ value: '_texto_', selStart: 1, selEnd: 6 });
     });
 });
+
+describe('Markdown: #tags', () => {
+    it('tags acha as tags com acento e hífen, em minúsculas, sem repetir e em ordem', () => {
+        expect(Markdown.tags('#Prova de #cálculo-2\nrevisar #prova')).toEqual(['cálculo-2', 'prova']);
+    });
+
+    it('tags não confunde título, número, âncora de link nem código com tag', () => {
+        const md = '# Título\n## Seção\nitem #1 em site.com/#parte\n[ver](https://x.com/#a) [[Nota #b]]\n`#c`\n```\n#d\n```';
+        expect(Markdown.tags(md)).toEqual([]);
+    });
+
+    it('tags devolve lista vazia para nota vazia', () => {
+        expect(Markdown.tags('')).toEqual([]);
+        expect(Markdown.tags(undefined)).toEqual([]);
+    });
+
+    it('tagify troca a tag por link #tag: e mantém o texto como foi escrito', () => {
+        expect(Markdown.tagify('Estudar #Cálculo hoje')).toBe('Estudar [#Cálculo](#tag:c%C3%A1lculo) hoje');
+    });
+
+    it('tagify não mexe em títulos, links nem código', () => {
+        const md = '# Título\n[[Nota #b]] `#c`';
+        expect(Markdown.tagify(md)).toBe(md);
+    });
+
+    it('tagQueryAt devolve o que foi digitado depois de #', () => {
+        expect(Markdown.tagQueryAt('Ver #pro', 8)).toEqual({ query: 'pro', start: 5 });
+        expect(Markdown.tagQueryAt('#', 1)).toEqual({ query: '', start: 1 });
+    });
+
+    it('tagQueryAt não abre sugestão em título, âncora ou tag já terminada', () => {
+        expect(Markdown.tagQueryAt('# T', 3)).toBeNull();
+        expect(Markdown.tagQueryAt('site.com/#a', 11)).toBeNull();
+        expect(Markdown.tagQueryAt('#prova ', 7)).toBeNull();
+    });
+});

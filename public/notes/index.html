@@ -64,6 +64,9 @@
             <input type="text" id="notes-search-input" class="np-search-input" placeholder="Buscar por título ou conteúdo" aria-label="Buscar notas pelo título ou conteúdo">
         </div>
 
+        <!-- Tags escritas nas notas (#prova); clicar filtra a grade. Some quando nenhuma nota tem tag -->
+        <div id="notes-tags" class="np-tags" role="group" aria-label="Filtrar por tag" hidden></div>
+
         <p class="np-remove-hint" id="remove-hint" hidden>Clique numa nota para apagar. <span class="ui-kbd">Esc</span> ou Cancelar para sair</p>
 
         <div id="search-announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
@@ -95,7 +98,7 @@
                 </div>
             </div>
 
-            <textarea id="note-text" placeholder="Comece a escrever. Markdown funciona: # título, - lista, - [ ] tarefa, **negrito**, [[outra nota]]" maxlength="50000" aria-label="Conteúdo da nota em Markdown" class="modal-textarea" spellcheck="true"></textarea>
+            <textarea id="note-text" placeholder="Comece a escrever. Markdown funciona: # título, - lista, - [ ] tarefa, **negrito**, [[outra nota]], #tag" maxlength="50000" aria-label="Conteúdo da nota em Markdown" class="modal-textarea" spellcheck="true"></textarea>
             <div id="link-suggest" class="link-suggest" role="listbox" aria-label="Notas para ligar" hidden></div>
             <div id="note-view" class="note-prose" hidden></div>
 

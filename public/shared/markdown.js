@@ -17,6 +17,12 @@ const Markdown = (() => {
     const CODE_RE = /(```[\s\S]*?```|`[^`\n]*`)/g;
     // Prefixo usado no href dos links entre notas depois de renderizar
     const NOTE_HREF = '#note:';
+    // #prova, #cálculo-2: depois de espaço ou no início da linha e com pelo menos uma letra,
+    // para que "# Título", "#1" e "site.com/#parte" não virem tag
+    const TAG_RE = /(^|\s)#([\p{L}\p{N}_-]*\p{L}[\p{L}\p{N}_-]*)/gmu;
+    // Links [[...]] e [texto](url): um # lá dentro é parte do link, não tag
+    const LINK_SPAN_RE = /(\[\[[^\]\n]*\]\]|\[[^\]\n]*\]\([^)\n]*\))/g;
+    const TAG_HREF = '#tag:';
 
     /** Mesmo título, sem diferença de maiúsculas ou espaços nas pontas */
     function normTitle(title) {
@@ -66,9 +72,41 @@ const Markdown = (() => {
         return { query: match[1], start: caret - match[1].length };
     }
 
-    /** Markdown → HTML já limpo (sem scripts nem atributos perigosos). [[links]] viram <a href="#note:..."> */
+    /** Aplica fn só nos trechos fora de código e fora de links */
+    function outsideLinks(md, fn) {
+        return outsideCode(md, part => part.split(LINK_SPAN_RE).map((p, i) => (i % 2 === 1 ? p : fn(p))).join(''));
+    }
+
+    /** Tags da nota (#prova), em minúsculas, sem repetição e em ordem alfabética */
+    function tags(md) {
+        const found = new Set();
+        outsideLinks(md, part => {
+            for (const m of part.matchAll(TAG_RE)) found.add(m[2].toLowerCase());
+            return part;
+        });
+        return [...found].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    }
+
+    /** Troca #tag por um link Markdown (#tag:nome) que a página transforma em filtro */
+    function tagify(md) {
+        return outsideLinks(md, part => part.replace(TAG_RE, (_, before, name) =>
+            `${before}[#${name}](${TAG_HREF}${encodeURIComponent(name.toLowerCase())})`));
+    }
+
+    /**
+     * Se o cursor está numa #tag ainda sendo digitada, devolve o que já foi digitado.
+     * @returns {{ query: string, start: number } | null} start = posição logo após o #
+     */
+    function tagQueryAt(value, caret) {
+        const match = value.slice(0, caret).match(/(?:^|\s)#([\p{L}\p{N}_-]*)$/u);
+        if (!match) return null;
+        return { query: match[1], start: caret - match[1].length };
+    }
+
+    /** Markdown → HTML já limpo (sem scripts nem atributos perigosos). [[links]] viram <a href="#note:...">, #tags viram <a href="#tag:..."> */
     function render(md) {
-        const html = marked.parse(linkify(md), { gfm: true, breaks: true });
+        // tagify antes de linkify: ele pula os [[...]] ainda intactos
+        const html = marked.parse(linkify(tagify(md)), { gfm: true, breaks: true });
         return DOMPurify.sanitize(html);
     }
 
@@ -141,6 +179,7 @@ const Markdown = (() => {
 
     return {
         NOTE_HREF,
+        TAG_HREF,
         render,
         plainText,
         toggleTask,
@@ -151,5 +190,8 @@ const Markdown = (() => {
         linkify,
         renameLinks,
         linkQueryAt,
+        tags,
+        tagify,
+        tagQueryAt,
     };
 })();

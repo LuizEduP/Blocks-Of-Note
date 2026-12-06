@@ -14,7 +14,11 @@ const NotesApp = (() => {
         note: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 17H8"/><path d="M16 13h-2"/>',
         search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
         trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+        x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     };
+
+    // Quantas tags a ficha mostra antes de resumir em "+N"
+    const CARD_TAGS_MAX = 3;
 
     function icon(name) {
         return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -28,7 +32,9 @@ const NotesApp = (() => {
         saved: { title: '', content: '' },   // o que já está gravado
         linkTitle: '',           // título para o qual os [[links]] das outras notas apontam
         saveTimer: null,
-        suggest: null,           // { items, index, start, query } enquanto a lista de [[ está aberta
+        suggest: null,           // { kind: 'link'|'tag', items, index, start, query } enquanto a lista de [[ ou # está aberta
+        tag: null,               // tag escolhida para filtrar a grade (minúsculas, sem #)
+        tagBarKey: '',           // tags e contagens desenhadas na barra, para não redesenhar à toa
     };
 
     // Salva sozinho este tempo depois da última tecla
@@ -42,6 +48,7 @@ const NotesApp = (() => {
         removeHint: document.getElementById('remove-hint'),
         btnExport: document.getElementById('btn-export'),
         searchInput: document.getElementById('notes-search-input'),
+        tagBar: document.getElementById('notes-tags'),
         stats: document.getElementById('notes-stats'),
         modal: document.getElementById('note-modal'),
         modalContent: document.querySelector('#note-modal .modal-content'),
@@ -75,10 +82,15 @@ const NotesApp = (() => {
         const title = note.title || 'Sem título';
         // A ficha mostra o texto sem a marcação do Markdown
         const preview = Markdown.plainText(note.content) || 'Nota vazia';
+        const tags = Markdown.tags(note.content);
+        const tagsHtml = tags.length
+            ? `<div class="note-card-tags">${tags.slice(0, CARD_TAGS_MAX).map(t => `<span class="note-card-tag">#${Utils.escapeHtml(t)}</span>`).join('')}${tags.length > CARD_TAGS_MAX ? `<span class="note-card-tag is-more">+${tags.length - CARD_TAGS_MAX}</span>` : ''}</div>`
+            : '';
 
         card.innerHTML = `
             <div class="note-card-title">${Utils.escapeHtml(title)}</div>
             <div class="note-card-preview">${Utils.escapeHtml(preview.substring(0, 180))}</div>
+            ${tagsHtml}
             <div class="note-card-date">${Utils.formatDate(note.createdAt)}</div>
             <span class="note-card-del">${icon('trash')}</span>
         `;
@@ -122,8 +134,55 @@ const NotesApp = (() => {
         notes.forEach(note => elements.grid.appendChild(renderCard(note)));
     }
 
-    function loadAndRender() {
-        render(getNotes());
+    /** Quantas notas usam cada tag: [tag, quantidade], das mais usadas para as menos */
+    function tagCounts(notes) {
+        const counts = new Map();
+        notes.forEach(n => Markdown.tags(n.content).forEach(t => counts.set(t, (counts.get(t) || 0) + 1)));
+        return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'));
+    }
+
+    /**
+     * Barra de tags acima da grade. Só redesenha quando as tags mudam;
+     * trocar o filtro só marca o botão, para a contagem virar × com transição.
+     */
+    function renderTagBar(notes) {
+        const counts = tagCounts(notes);
+        // A tag do filtro sumiu (a última nota com ela foi apagada ou editada): volta a mostrar tudo
+        if (state.tag && !counts.some(([t]) => t === state.tag)) state.tag = null;
+
+        const bar = elements.tagBar;
+        const key = counts.map(([t, n]) => `${t}:${n}`).join('|');
+        if (key !== state.tagBarKey) {
+            state.tagBarKey = key;
+            bar.hidden = counts.length === 0;
+            bar.innerHTML = counts.map(([tag, n]) => `
+                <button class="np-tag" data-tag="${Utils.escapeHtml(tag)}" title="Mostrar só as notas com #${Utils.escapeHtml(tag)}">
+                    <span class="np-tag-name">#${Utils.escapeHtml(tag)}</span>
+                    <span class="ui-swap">
+                        <span class="np-tag-count ui-mono ui-swap-a">${n}</span>
+                        <span class="ui-swap-b">${icon('x')}</span>
+                    </span>
+                </button>`).join('');
+        }
+        bar.querySelectorAll('.np-tag').forEach(btn => {
+            const on = btn.dataset.tag === state.tag;
+            btn.setAttribute('aria-pressed', String(on));
+            btn.classList.toggle('is-swapped', on);
+        });
+    }
+
+    /** Filtra a grade por uma tag (null mostra todas) */
+    function setTag(tag) {
+        state.tag = tag;
+        handleSearch();
+        if (tag) Utils.pulse(elements.tagBar.querySelector('.np-tag[aria-pressed="true"]'));
+    }
+
+    /** Clique numa #tag dentro da nota: fecha a nota e mostra as outras com a mesma tag */
+    function showTag(tag) {
+        state.tag = tag;
+        closeEditor();
+        Utils.pulse(elements.tagBar.querySelector('.np-tag[aria-pressed="true"]'));
     }
 
     function findCard(id) {
@@ -268,6 +327,13 @@ const NotesApp = (() => {
 
         view.querySelectorAll('a[href]').forEach(a => {
             const href = a.getAttribute('href');
+            if (href.startsWith(Markdown.TAG_HREF)) {
+                const tag = decodeURIComponent(href.slice(Markdown.TAG_HREF.length));
+                a.classList.add('note-tag');
+                a.title = `Ver as notas com #${tag}`;
+                a.addEventListener('click', (e) => { e.preventDefault(); showTag(tag); });
+                return;
+            }
             if (href.startsWith(Markdown.NOTE_HREF)) {
                 // [[Nota]]: abre a nota; se ainda não existe, fica tracejado e cria ao clicar (como no Obsidian)
                 const target = decodeURIComponent(href.slice(Markdown.NOTE_HREF.length));
@@ -372,10 +438,11 @@ const NotesApp = (() => {
     }
 
     function renderSuggest() {
-        const { items, index, query } = state.suggest;
+        const { kind, items, index, query } = state.suggest;
         const box = elements.suggest;
+        box.setAttribute('aria-label', kind === 'tag' ? 'Tags já usadas' : 'Notas para ligar');
         box.innerHTML = items.length
-            ? items.map((title, i) => `<div class="link-suggest-item${i === index ? ' is-active' : ''}" role="option" aria-selected="${i === index}" data-index="${i}">${Utils.escapeHtml(title)}</div>`).join('')
+            ? items.map((item, i) => `<div class="link-suggest-item${i === index ? ' is-active' : ''}" role="option" aria-selected="${i === index}" data-index="${i}">${kind === 'tag' ? '#' : ''}${Utils.escapeHtml(item)}</div>`).join('')
             : `<div class="link-suggest-empty">${query ? `Nenhuma nota "${Utils.escapeHtml(query)}". Enter cria o link` : 'Nenhuma outra nota com título ainda'}</div>`;
         box.querySelectorAll('.link-suggest-item').forEach(item => {
             // mousedown + preventDefault: escolhe sem tirar o foco da textarea
@@ -391,9 +458,30 @@ const NotesApp = (() => {
 
     function updateSuggest() {
         const ta = elements.noteText;
-        const open = ta.selectionStart === ta.selectionEnd ? Markdown.linkQueryAt(ta.value, ta.selectionStart) : null;
-        if (!open) { closeSuggest(); return; }
+        if (ta.selectionStart !== ta.selectionEnd) { closeSuggest(); return; }
+        const link = Markdown.linkQueryAt(ta.value, ta.selectionStart);
+        if (link) { suggestLinks(link); return; }
+        const tag = Markdown.tagQueryAt(ta.value, ta.selectionStart);
+        if (tag) suggestTags(tag);
+        else closeSuggest();
+    }
 
+    /** Depois de #: as tags que as outras notas já usam, as mais usadas primeiro */
+    function suggestTags(open) {
+        const query = open.query.toLowerCase();
+        const items = tagCounts(getNotes().filter(n => n.id !== state.currentNoteId))
+            .map(([tag]) => tag)
+            // A tag já digitada por inteiro não aparece: assim o Enter seguinte quebra a linha normalmente
+            .filter(tag => tag !== query && tag.includes(query))
+            .slice(0, 6);
+        // Sem tag parecida (ou um "# " de título), não abre nada
+        if (!items.length) { closeSuggest(); return; }
+        state.suggest = { kind: 'tag', items, index: 0, start: open.start, query: open.query };
+        renderSuggest();
+    }
+
+    /** Depois de [[: os títulos das outras notas */
+    function suggestLinks(open) {
         const query = Markdown.normTitle(open.query);
         const seen = new Set();
         const items = getNotes()
@@ -407,11 +495,12 @@ const NotesApp = (() => {
             })
             .slice(0, 6);
 
-        state.suggest = { items, index: 0, start: open.start, query: open.query.trim() };
+        state.suggest = { kind: 'link', items, index: 0, start: open.start, query: open.query.trim() };
         renderSuggest();
     }
 
     function pickSuggest(index) {
+        if (state.suggest.kind === 'tag') { pickTag(index); return; }
         const ta = elements.noteText;
         const { items, start, query } = state.suggest;
         const title = items[index] ?? query;
@@ -421,6 +510,19 @@ const NotesApp = (() => {
         const end = ta.value.slice(caret, caret + 2) === ']]' ? caret + 2 : caret;
         const value = ta.value.slice(0, start) + title + ']]' + ta.value.slice(end);
         replaceText(value, start + title.length + 2);
+        closeSuggest();
+    }
+
+    /** Completa a #tag: troca a palavra inteira sob o cursor e deixa um espaço depois */
+    function pickTag(index) {
+        const ta = elements.noteText;
+        const { items, start } = state.suggest;
+        const tag = items[index];
+        const caret = ta.selectionStart;
+        const end = caret + ta.value.slice(caret).match(/^[\p{L}\p{N}_-]*/u)[0].length;
+        const space = /^\s/.test(ta.value.slice(end)) ? '' : ' ';
+        const value = ta.value.slice(0, start) + tag + space + ta.value.slice(end);
+        replaceText(value, start + tag.length + 1);
         closeSuggest();
     }
 
@@ -589,7 +691,9 @@ const NotesApp = (() => {
         setRemoving(false);
         // Sem aviso: se a nota ficar vazia, ela some ao fechar
         const note = createNote();
-        loadAndRender();
+        // Sai do filtro de tag: a nota nova ainda não tem tag e sumiria da grade ao fechar
+        state.tag = null;
+        handleSearch();
         openEditor(note.id);
     }
 
@@ -613,7 +717,7 @@ const NotesApp = (() => {
         deleteNoteById(id);
         cardElement.classList.add('removing-animation');
         setTimeout(() => {
-            loadAndRender();
+            handleSearch();
             Toast.show('Nota excluída', { type: 'info', duration: 2000 });
         }, 260);
     }
@@ -634,7 +738,11 @@ const NotesApp = (() => {
     function handleSearch() {
         const query = (elements.searchInput.value || '').toLowerCase().trim();
 
-        let notes = getNotes();
+        const allNotes = getNotes();
+        renderTagBar(allNotes);
+
+        let notes = allNotes;
+        if (state.tag) notes = notes.filter(n => Markdown.tags(n.content).includes(state.tag));
         if (query) {
             notes = notes.filter(n =>
                 (n.title && n.title.toLowerCase().includes(query)) ||
@@ -642,12 +750,13 @@ const NotesApp = (() => {
             );
         }
 
-        render(notes, Boolean(query));
+        render(notes, Boolean(query || state.tag));
 
         const announce = document.getElementById('search-announce');
         if (announce) {
-            announce.textContent = query
-                ? `${notes.length} nota${notes.length !== 1 ? 's' : ''} encontrada${notes.length !== 1 ? 's' : ''} para "${query}"`
+            const filter = [query && `"${query}"`, state.tag && `#${state.tag}`].filter(Boolean).join(' e ');
+            announce.textContent = filter
+                ? `${notes.length} nota${notes.length !== 1 ? 's' : ''} encontrada${notes.length !== 1 ? 's' : ''} para ${filter}`
                 : `Mostrando todas as ${notes.length} nota${notes.length !== 1 ? 's' : ''}`;
         }
     }
@@ -694,6 +803,11 @@ const NotesApp = (() => {
         elements.btnModalClose.addEventListener('click', closeEditor);
         elements.btnUndo.addEventListener('click', handleUndo);
         elements.searchInput.addEventListener('input', handleSearch);
+        // Clicar na tag filtra; clicar de novo na mesma (com o ×) volta a mostrar todas
+        elements.tagBar.addEventListener('click', (e) => {
+            const btn = e.target.closest('.np-tag');
+            if (btn) setTag(btn.dataset.tag === state.tag ? null : btn.dataset.tag);
+        });
         elements.noteText.addEventListener('input', () => { updateCharCount(); scheduleSave(); updateSuggest(); });
         elements.noteText.addEventListener('click', updateSuggest);
         elements.noteText.addEventListener('blur', closeSuggest);
@@ -745,7 +859,7 @@ const NotesApp = (() => {
     }
 
     function init() {
-        loadAndRender();
+        handleSearch();
         bindEvents();
         handleUrlParams();
     }

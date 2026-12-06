@@ -63,6 +63,57 @@ body { background: var(--color-bg); color: var(--color-text); }
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent);
 }
 
+/* ============ TAGS ============ */
+/* Uma linha só, que rola de lado quando há muitas tags; a borda direita some em degradê */
+.np-tags {
+    display: flex;
+    gap: 6px;
+    margin: -12px 0 24px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+.np-tags::-webkit-scrollbar { display: none; }
+.np-tags[hidden] { display: none; }
+.np-tag {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 8px 0 10px;
+    border: 1px solid var(--ui-hair);
+    border-radius: 999px;
+    background: var(--ui-raised);
+    color: var(--color-text-secondary);
+    font: 500 13px/1 var(--font-sans);
+    cursor: pointer;
+    transition:
+        background-color var(--ui-fast) var(--ui-ease),
+        border-color var(--ui-fast) var(--ui-ease),
+        color var(--ui-fast) var(--ui-ease);
+}
+.np-tag:hover { background: var(--ui-raised-2); border-color: var(--ui-hair-strong); color: var(--color-text); }
+.np-tag:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.np-tag[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+    background: color-mix(in srgb, var(--color-accent) 16%, var(--ui-raised));
+    color: var(--color-text);
+}
+.np-tag-count { min-width: 14px; font-size: 12px; text-align: center; color: var(--color-text-muted); }
+.np-tag .ui-icon { width: 14px; height: 14px; }
+
+/* Tags na ficha: discretas, abaixo da prévia */
+.note-card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.note-card-tag {
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--ui-raised-2);
+    font: 500 12px/16px var(--font-sans);
+    color: var(--color-text-secondary);
+}
+.note-card-tag.is-more { color: var(--color-text-muted); }
+
 .np-remove-hint {
     display: flex;
     align-items: center;
@@ -375,6 +426,19 @@ body { background: var(--color-bg); color: var(--color-text); }
     text-underline-offset: 3px;
 }
 .note-prose a.wikilink.is-missing:hover { color: var(--color-text); background: var(--ui-raised-2); }
+
+/* #tag no texto: etiqueta pequena; clicar mostra as notas com a mesma tag */
+.note-prose a.note-tag {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--ui-raised-2);
+    color: var(--color-text-secondary);
+    font-size: 0.9em;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+}
+.note-prose a.note-tag:hover { background: var(--ui-raised-3); color: var(--color-text); }
 
 /* "Mencionada em": as notas que apontam para esta */
 .note-backlinks { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--ui-hair); }
