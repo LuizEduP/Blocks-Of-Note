@@ -36,6 +36,7 @@
 | 06/12/2026 | Mapa das notas: grafo dos `[[links]]` na página de Notas, com a nota apontada e as vizinhas em destaque |
 | 06/12/2026 | Focar junto: salas de foco no Hub pelo WebSocket (código e convite `/hub/?sala=`), cada um com o seu timer e a sua sessão |
 | 06/12/2026 | PDF ao lado da nota: leitor pdf.js no editor, PDF no IndexedDB do aparelho e citações `[p. N]` que voltam à página |
+| 06/12/2026 | Tarefas: editar e remarcar no próprio cartão; filtro "Semana" com os 7 dias, provas, atrasadas, "+" por dia e arrastar para remarcar (`shared/agenda.js`) |
 
 ---
 
@@ -65,7 +66,6 @@ A página está pela metade: o cliente Supabase nunca é ligado (usa `window.sup
 ## 🟢 Médio prazo
 
 - Salas do Workspace persistentes (hoje somem quando o servidor reinicia).
-- Editar uma tarefa existente (hoje só dá para concluir ou excluir).
 
 ---
 

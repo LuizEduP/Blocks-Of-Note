@@ -84,6 +84,7 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `WeekReport` | `week-report.js` | Relatório dos últimos 7 dias no Hub: foco no total e pela primeira `#tag` da tarefa focada, cartões revisados (pelo `updatedAt` da agenda) e atrasadas. Só lê o que já existe |
 | `NoteGraph` | `note-graph.js` | Mapa das notas: liga as notas pelos `[[links]]` (`Markdown.wikiLinks`) e calcula as posições por forças, sempre igual para o mesmo grafo. A janela fica em `notes/note-map.js` |
 | `PdfStore` | `pdf-store.js` | PDF de cada nota no IndexedDB, só neste aparelho; confere o começo `%PDF-` e o limite de 50 MB antes de guardar. A janela fica em `notes/pdf-pane.js`, que baixa o pdf.js do CDN só ao abrir um PDF |
+| `Agenda` | `agenda.js` | Datas da agenda: confere a tarefa editada (`cleanTask`), atalhos de remarcar, semana de domingo a sábado e tarefas e provas por dia. A Semana de Tarefas e o dia do calendário do Hub usam |
 | `Ics` | `ics.js` | Monta o arquivo de calendário (.ics) com as tarefas pendentes que têm data |
 | `ChatStorage` | `chat-storage-supabase.js` | Mensagens diretas + Realtime |
 | `Friends` | `friends.js` | Amigos e solicitações |

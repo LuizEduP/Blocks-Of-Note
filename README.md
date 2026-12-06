@@ -251,6 +251,8 @@ Commentarium/
 - Mapa das notas: o botão "Mapa" (ou "Mapa das notas" no Ctrl+K) desenha as notas e os `[[links]]` entre elas. Apontar uma nota destaca as ligadas a ela, e clicar abre a nota
 - Focar junto: o botão ao lado de "Focar" no Hub cria uma sala com código e convite. Cada um foca na sua tarefa e grava a sua sessão, e a sala mostra o nome, a tarefa e quanto falta de cada um
 - PDF ao lado da nota: o botão "PDF" do editor abre um PDF ao lado do texto e lembra a página em que você parou. "Citar página" escreve `[p. 12]` na nota, e no modo leitura esse link leva o PDF de volta à página. O PDF fica só neste aparelho
+- Editar e remarcar tarefa: clicar no cartão abre a edição nele mesmo (título, data, hora, urgência, local e descrição), com atalhos Hoje, Amanhã, Daqui a 1 semana e Sem data. Concluir continua no círculo
+- Semana em Tarefas: os 7 dias com as tarefas e as provas de cada um, as atrasadas no topo, "+" para criar tarefa num dia e arrastar uma tarefa para outro dia para remarcar. Também no Ctrl+K como "Semana"
 
 ### 06/12/2026 — Banco de dados mais seguro
 - `supabase/migration.sql` roda do zero e pode rodar de novo sem erro (antes parava no primeiro `CREATE POLICY`)
