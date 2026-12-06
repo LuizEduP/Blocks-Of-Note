@@ -19,6 +19,7 @@
 | `focus_sessions` | Timer de foco | Em uso |
 | `review_cards` | Revisão espaçada (só a agenda; o texto do cartão fica na nota) | Em uso |
 | `exams` | Modo prova: nome, data e `#tag` da matéria | Nova (06/12/2026). **Está no script, falta rodar**; até lá as provas ficam só no aparelho |
+| `documents` | Documentos (`/docs/`): título e texto em Markdown, até 200.000 caracteres | Nova (06/12/2026). **Está no script, falta rodar**; até lá os documentos ficam só no aparelho |
 | `direct_messages` | Chat entre amigos (com tempo real) | Em uso. Imagem vai para o bucket `chat-images` e a mensagem guarda `image:<caminho>` |
 | `profiles` | Busca de amigos | Em uso. Cada um lê só o próprio; a busca passa pela função `search_profiles` |
 | `workspaces` | Só `/hub/workspace/`, que está pela metade | O Workspace de verdade não usa |
@@ -61,7 +62,13 @@ O [`migration.sql`](../supabase/migration.sql) já tem tudo abaixo. **Falta roda
 
 ## 4. O que as próximas funções pedem
 
-### 4.1 Notas como documento (fases 1 e 2)
+### 4.1 Documentos (fases 2 a 4)
+- A fase 1 já usa a tabela `documents` (seção 1). Os documentos ficam **separados das notas**: `[[links]]`, `#tags`, cartões e tarefas escritas não valem dentro deles.
+- **Páginas dentro de páginas (fase 2):** `parent_id UUID NULL REFERENCES documents(id)` e `position` (ordem na lateral).
+- **Imagens (fase 3):** bucket próprio no Storage, como em 4.2; o texto guarda o caminho.
+- **Compartilhar e editar junto (fase 4):** ver 4.6.
+
+### Notas
 - O texto continua em Markdown em `notes.content`: links `[[ ]]`, `#tags`, cartões `::`, backlinks e a busca do Ctrl+K leem esse texto. **Tags não precisam de tabela**, saem do texto. O mesmo vale para as **tarefas escritas na nota** (`- [ ] texto @sexta`) e os **cartões de lacuna** (`{{trecho}}`).
 - **Páginas dentro de páginas:** `parent_id UUID NULL REFERENCES notes(id)` e `position` (ordem na barra lateral).
 - **Tamanho:** `TEXT` não tem limite. O limite hoje é o do front (50.000 caracteres) e o do localStorage (uns 5 MB por site, somando tudo). Definir o novo limite por nota.
@@ -117,7 +124,7 @@ O [`migration.sql`](../supabase/migration.sql) já tem tudo abaixo. **Falta roda
 
 1. ~~Consertos da seção 2~~ (feito; falta rodar o script no Supabase).
 2. `friendships`.
-3. `notes.parent_id` e `position` (fase 2 das notas).
+3. Rodar o script também cria `documents` (fase 1 dos Documentos, feita). Depois, `documents.parent_id` e `position` (fase 2).
 4. Storage para imagens das notas (fase 3).
 5. `workspaces.board`, `workspace_messages` e imagens do quadro no Storage, **antes** do bloco de workspace na nota.
 6. Compartilhar, comentários e histórico (fase 4).

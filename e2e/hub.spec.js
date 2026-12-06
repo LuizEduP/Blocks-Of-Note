@@ -84,7 +84,7 @@ test.describe('Hub — dados das tarefas', () => {
 });
 
 test.describe('Navegação', () => {
-    for (const url of ['/', '/notes/', '/tasks/', '/workspace/', '/chat/']) {
+    for (const url of ['/', '/notes/', '/docs/', '/tasks/', '/workspace/', '/chat/']) {
         test(`${url} deve ter link para o Hub na navbar`, async ({ page }) => {
             await page.goto(url);
             const hubLink = page.locator('.navbar-links a', { hasText: 'Hub' });

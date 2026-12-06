@@ -211,6 +211,12 @@
 }
 
 /* --- Responsivo --- */
+/* Até 960 px o botão fica só com o G, para os links da navbar caberem */
+@media (max-width: 960px) {
+    .auth-google-btn { padding: 6px 10px; }
+    .auth-google-label { display: none; }
+}
+
 @media (max-width: 768px) {
     .auth-info {
         display: none;

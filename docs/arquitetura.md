@@ -32,6 +32,7 @@
 │   ├── fonts/                 # Journalistic.ttf, THEBOLDFONT-FREEVERSION.ttf
 │   ├── shared/                # Módulos usados por várias páginas
 │   ├── notes/                 # Notas
+│   ├── docs/                  # Documentos (editor TipTap)
 │   ├── tasks/                 # Tarefas
 │   ├── workspace/             # Quadro colaborativo (WebSocket)
 │   ├── chat/                  # Mensagens diretas
@@ -72,6 +73,8 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `SupabaseClient` | `supabase.js` | Cliente Supabase único (chave *publishable*, feita para o navegador) |
 | `Auth` | `auth-supabase.js` | Login Google, sessão, botão da navbar |
 | `SyncEngine` | `sync.js` | Sincronização item a item localStorage ↔ Supabase (ver "Dados") |
+| `Documents` | `documents.js` | Regras dos Documentos: limites (título 200, texto 200.000), trecho da lista e o menu "/" (`slashQuery`, `filterSlash`) |
+| `DocsStorage` | `documents-storage-supabase.js` | CRUD dos documentos (`commentarium_documents`); sincroniza a tabela `documents` pelo `SyncEngine` |
 | `NotesStorage` | `notes-storage-supabase.js` | CRUD de notas; sincroniza a tabela `notes` pelo `SyncEngine` |
 | `TasksStorage` | `tasks-storage-supabase.js` | CRUD de tarefas; sincroniza a tabela `tasks` pelo `SyncEngine` |
 | `Markdown` | `markdown.js` | Renderiza notas (marked + DOMPurify) e funções de texto: prévia sem marcação, marcar checkbox, continuar lista, formatar seleção e links entre notas (`wikiLinks`, `linkify`, `renameLinks`, `linkQueryAt`). Os `[[Título]]` viram `<a href="#note:Título">` e são ligados pelo título, sem diferença de maiúsculas |
@@ -91,7 +94,7 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `ProfilesSync` | `profiles-sync.js` | Publica o perfil em `profiles` e busca usuários |
 | `ChatWidget` | `chat-widget.js` | Chat flutuante |
 
-**Ordem dos scripts importa:** SDK do Supabase → `colors.js` → `theme.js` → `storage.js` → `toast.js` → `utils.js` → `supabase.js` → `auth-supabase.js` → `sync.js` → módulos de dados → `app.js` da página. A página de Notas também carrega marked 12.0.2 e DOMPurify 3.1.6 (cdnjs) e `markdown.js`. Cada página inicia os módulos num `DOMContentLoaded` inline no fim do HTML.
+**Ordem dos scripts importa:** SDK do Supabase → `colors.js` → `theme.js` → `storage.js` → `toast.js` → `utils.js` → `supabase.js` → `auth-supabase.js` → `sync.js` → módulos de dados → `app.js` da página. A página de Notas também carrega marked 12.0.2 e DOMPurify 3.1.6 (cdnjs) e `markdown.js`. A de Documentos importa o TipTap 3.35.1 do esm.sh (`docs/editor.js`), com todos os pacotes na mesma versão para não duplicar o ProseMirror. Cada página inicia os módulos num `DOMContentLoaded` inline no fim do HTML.
 
 ### Páginas
 
@@ -99,6 +102,7 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 |------|--------|--------|
 | `/` | `homepage.js` | IIFE + Three.js/GSAP |
 | `/notes/` | `NotesApp` | IIFE (state, elements, UI, controller) |
+| `/docs/` | `DocsApp` + `DocEditor` | IIFE. `DocsApp` cuida da lista e do salvar sozinho; `DocEditor` do TipTap, do menu "/" e da barra de seleção. O texto é guardado em Markdown (`@tiptap/markdown`) |
 | `/tasks/` | `TaskApp` | IIFE |
 | `/workspace/` | classe `Workspace` | Canvas para desenho + blocos DOM (texto, imagem e formas de fluxograma), setas num SVG entre o desenho e os blocos, zoom/pan, reconexão. A geometria das formas e das setas fica em `workspace/flow.js` (global `Flow`) |
 | `/chat/` | IIFE | Usa `ChatStorage` e `Friends` |

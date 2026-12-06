@@ -116,6 +116,11 @@
 }
 .palette-foot > span { display: inline-flex; align-items: center; gap: 4px; }
 
+/* Telas médias: a busca vira só o atalho, para a navbar caber */
+@media (max-width: 1100px) {
+    .palette-trigger-text { display: none; }
+}
+
 @media (max-width: 640px) {
     .palette-trigger { width: 34px; padding: 0; justify-content: center; }
     .palette-trigger-text, .palette-trigger .ui-kbd { display: none; }

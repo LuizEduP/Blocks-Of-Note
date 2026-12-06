@@ -1,0 +1,248 @@
+// ============================================
+// docs/app.js — Página de Documentos
+// Biblioteca na lateral, um documento aberto por vez, salvar sozinho.
+// O editor fica em docs/editor.js; as regras em shared/documents.js
+// ============================================
+
+const DocsApp = (() => {
+    'use strict';
+
+    const SAVE_DELAY = 700;
+    const mobile = window.matchMedia('(max-width: 900px)');
+
+    const el = {
+        root: document.getElementById('docs'),
+        count: document.getElementById('docs-count'),
+        newBtn: document.getElementById('docs-new'),
+        search: document.getElementById('docs-search'),
+        list: document.getElementById('docs-list'),
+        listEmpty: document.getElementById('docs-list-empty'),
+        empty: document.getElementById('docs-empty'),
+        doc: document.getElementById('doc'),
+        back: document.getElementById('doc-back'),
+        saved: document.getElementById('doc-saved'),
+        remove: document.getElementById('doc-delete'),
+        title: document.getElementById('doc-title'),
+        status: document.getElementById('doc-status'),
+    };
+
+    const state = {
+        id: null,
+        markdown: '',     // texto atual do editor
+        dirty: false,     // há edição ainda não guardada
+        saveTimer: null,
+        opening: 0,       // muda a cada abertura: editor que chegar atrasado é ignorado
+        focusText: false, // Enter no título antes de o editor carregar: vai para o texto ao carregar
+    };
+
+    /* ---------- Lista ---------- */
+
+    function matches(doc, query) {
+        if (!query) return true;
+        const q = query.toLowerCase();
+        return doc.title.toLowerCase().includes(q) || doc.content.toLowerCase().includes(q);
+    }
+
+    function renderList() {
+        const all = DocsStorage.getDocs();
+        const query = el.search.value.trim();
+        const docs = all.filter(d => matches(d, query));
+        el.count.textContent = all.length ? String(all.length) : '';
+        el.list.innerHTML = docs.map(doc => `
+            <a class="docs-item${doc.id === state.id ? ' is-active' : ''}" href="?doc=${encodeURIComponent(doc.id)}" data-id="${Utils.escapeHtml(doc.id)}"${doc.id === state.id ? ' aria-current="page"' : ''}>
+                <span class="docs-item-title">${Utils.escapeHtml(Documents.displayTitle(doc))}</span>
+                <span class="docs-item-excerpt">${Utils.escapeHtml(Documents.excerpt(doc.content)) || 'Vazio'}</span>
+            </a>`).join('');
+        el.listEmpty.hidden = docs.length > 0;
+        el.listEmpty.textContent = query ? 'Nenhum documento com esse termo' : 'Os seus documentos aparecem aqui';
+    }
+
+    /* ---------- Salvar ---------- */
+
+    function setSaved(text) {
+        el.saved.textContent = text;
+    }
+
+    function scheduleSave() {
+        state.dirty = true;
+        setSaved('Editando…');
+        clearTimeout(state.saveTimer);
+        state.saveTimer = setTimeout(save, SAVE_DELAY);
+    }
+
+    function save() {
+        clearTimeout(state.saveTimer);
+        if (!state.id || !state.dirty) return true;
+        const result = Documents.check({ title: el.title.value, content: state.markdown });
+        if (result.error) {
+            setSaved('Não salvo');
+            Toast.show(result.error, { type: 'error', duration: 4000 });
+            return false;
+        }
+        if (!DocsStorage.updateDoc(state.id, result.value)) {
+            setSaved('Não salvo');
+            return false;
+        }
+        state.dirty = false;
+        setSaved(`Salvo às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`);
+        renderList();
+        return true;
+    }
+
+    /* ---------- Abrir e fechar ---------- */
+
+    /** Guarda o que está aberto; documento sem título e sem texto não fica na lista */
+    function closeCurrent() {
+        if (!state.id) return;
+        save();
+        const doc = DocsStorage.getDocById(state.id);
+        if (doc && Documents.isEmpty(doc)) DocsStorage.deleteDocById(doc.id);
+        DocEditor.destroy();
+        state.id = null;
+    }
+
+    function setStatus(text) {
+        el.status.textContent = text;
+        el.status.hidden = !text;
+    }
+
+    function showView() {
+        const open = Boolean(state.id);
+        el.root.classList.toggle('has-doc', open);
+        el.doc.hidden = !open;
+        el.empty.hidden = open || mobile.matches;
+    }
+
+    function fitTitle() {
+        el.title.style.height = 'auto';
+        el.title.style.height = `${el.title.scrollHeight}px`;
+    }
+
+    async function open(id, { focusTitle = false } = {}) {
+        const doc = DocsStorage.getDocById(id);
+        if (!doc) {
+            Toast.show('Esse documento não existe mais', { type: 'error', duration: 2500 });
+            return;
+        }
+        if (state.id !== id) closeCurrent();
+        state.id = id;
+        state.markdown = doc.content;
+        state.dirty = false;
+        state.focusText = false;
+        const token = ++state.opening;
+
+        history.replaceState(null, '', `?doc=${encodeURIComponent(id)}`);
+        el.title.value = doc.title;
+        setSaved('');
+        showView();
+        fitTitle();
+        renderList();
+        // O título já pode ser escrito enquanto o editor carrega
+        if (focusTitle) el.title.focus();
+        setStatus('Abrindo o editor…');
+        try {
+            await DocEditor.mount(doc.content, (markdown) => { state.markdown = markdown; scheduleSave(); });
+        } catch (err) {
+            console.error('O editor não carregou:', err);
+            if (token === state.opening) setStatus('Não deu para carregar o editor. Confira a internet e abra o documento de novo');
+            return;
+        }
+        if (token !== state.opening) return;
+        setStatus('');
+        if (state.focusText) DocEditor.focus('start');
+        else if (document.activeElement !== el.title) DocEditor.focus('end');
+    }
+
+    function create() {
+        const doc = DocsStorage.createDoc();
+        open(doc.id, { focusTitle: true });
+        Utils.pulse(el.newBtn);
+    }
+
+    function backToList() {
+        closeCurrent();
+        history.replaceState(null, '', location.pathname);
+        showView();
+        renderList();
+        el.list.querySelector('.docs-item')?.focus();
+    }
+
+    function removeCurrent() {
+        const doc = DocsStorage.getDocById(state.id);
+        if (!doc) return;
+        if (!confirm(`Apagar "${Documents.displayTitle(doc)}"? Não dá para desfazer.`)) return;
+        clearTimeout(state.saveTimer);
+        state.dirty = false;
+        DocEditor.destroy();
+        DocsStorage.deleteDocById(doc.id);
+        state.id = null;
+        history.replaceState(null, '', location.pathname);
+        Toast.show('Documento apagado', { type: 'success', duration: 2000 });
+        const next = DocsStorage.getDocs()[0];
+        if (next && !mobile.matches) open(next.id);
+        else { showView(); renderList(); }
+    }
+
+    /* ---------- Eventos ---------- */
+
+    function bindEvents() {
+        el.newBtn.addEventListener('click', create);
+        el.search.addEventListener('input', renderList);
+        el.list.addEventListener('click', (e) => {
+            const item = e.target.closest('.docs-item');
+            if (!item) return;
+            e.preventDefault();
+            open(item.dataset.id);
+        });
+        el.back.addEventListener('click', backToList);
+        el.remove.addEventListener('click', removeCurrent);
+
+        el.title.addEventListener('input', () => { fitTitle(); scheduleSave(); });
+        el.title.addEventListener('keydown', (e) => {
+            // Enter no título leva para o texto, como no Docs e no Notion
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            if (DocEditor.isReady()) DocEditor.focus('start');
+            else state.focusText = true;
+        });
+
+        // Stage the focus: escrevendo, a biblioteca se apaga; o mouse nela a traz de volta
+        el.doc.addEventListener('keydown', () => el.root.classList.add('is-writing'));
+        el.root.querySelector('.docs-side').addEventListener('mousemove', () => el.root.classList.remove('is-writing'));
+
+        // Outro aparelho mudou a lista; o documento aberto segue com o que está na tela
+        window.addEventListener('documents-synced', () => {
+            if (state.id && !DocsStorage.getDocById(state.id)) {
+                DocEditor.destroy();
+                state.id = null;
+                state.dirty = false;
+                Toast.show('Este documento foi apagado em outro aparelho', { type: 'info', duration: 3000 });
+                showView();
+            }
+            renderList();
+        });
+        window.addEventListener('beforeunload', save);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+        mobile.addEventListener('change', showView);
+    }
+
+    /** ?doc=<id> abre o documento; ?new=1 cria um. Sem nada, no computador abre o último editado */
+    function openFromUrl() {
+        const params = new URLSearchParams(location.search);
+        if (params.has('new')) return create();
+        if (params.has('doc')) return open(params.get('doc'));
+        const last = DocsStorage.getDocs()[0];
+        if (last && !mobile.matches) open(last.id);
+    }
+
+    function init() {
+        bindEvents();
+        renderList();
+        showView();
+        openFromUrl();
+    }
+
+    return { init, create };
+})();
+
+document.addEventListener('DOMContentLoaded', () => DocsApp.init());

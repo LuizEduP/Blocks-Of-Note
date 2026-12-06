@@ -338,3 +338,24 @@ CREATE POLICY "Users can manage their own exams"
     WITH CHECK (auth.uid() = user_id);
 
 CREATE INDEX IF NOT EXISTS idx_exams_user_date ON exams(user_id, date);
+
+-- Documentos (página /docs/): texto em Markdown, separado das notas.
+-- O id vem do aparelho; o limite do texto acompanha o do front (shared/documents.js).
+CREATE TABLE IF NOT EXISTS documents (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL DEFAULT '' CHECK (char_length(title) <= 200),
+    content TEXT NOT NULL DEFAULT '' CHECK (char_length(content) <= 200000),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can manage their own documents" ON documents;
+CREATE POLICY "Users can manage their own documents"
+    ON documents FOR ALL
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+CREATE INDEX IF NOT EXISTS idx_documents_user_updated ON documents(user_id, updated_at DESC);

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentos — Commentarium</title>
+    <meta name="description" content="Documentos com o texto já formatado enquanto você escreve, menu / e Markdown">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://esm.sh" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../shared/base.css">
+    <link rel="stylesheet" href="../shared/toast.css">
+    <link rel="stylesheet" href="../shared/auth.css">
+    <link rel="stylesheet" href="../shared/ui.css">
+    <link rel="stylesheet" href="../shared/palette.css">
+    <link rel="stylesheet" href="../shared/focus.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- NAVEGAÇÃO SUPERIOR -->
+    <nav class="navbar" id="navbar" aria-label="Navegação principal">
+        <div class="navbar-inner">
+            <div class="navbar-left">
+                <a class="navbar-logo" href="../" aria-label="Ir para início">
+                    <span class="navbar-wordmark">Commentariu</span><span class="navbar-icon font-journalistic">m</span>
+                </a>
+                <div class="navbar-links">
+                    <a href="../notes/" class="nav-link">Notas</a>
+                    <a href="../docs/" class="nav-link active" aria-current="page">Documentos</a>
+                    <a href="../tasks/" class="nav-link">Tarefas</a>
+                    <a href="../workspace/" class="nav-link">Workspace</a>
+                    <a href="../hub/" class="nav-link">Hub</a>
+                </div>
+            </div>
+            <div class="navbar-right">
+                <div id="theme-toggle-container" class="navbar-auth"></div>
+                <div id="auth-google" class="navbar-auth"></div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="docs" id="docs">
+        <!-- LATERAL: a biblioteca -->
+        <aside class="docs-side" aria-label="Seus documentos">
+            <div class="docs-side-head">
+                <h1 class="docs-title">Documentos</h1>
+                <span id="docs-count" class="docs-count ui-mono" aria-live="polite"></span>
+            </div>
+            <button id="docs-new" class="ui-btn ui-btn--primary docs-new" type="button">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                Novo documento
+            </button>
+            <div class="docs-search">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="docs-search" class="docs-search-input" type="search" placeholder="Buscar documentos" aria-label="Buscar documentos pelo título ou texto" autocomplete="off">
+            </div>
+            <nav id="docs-list" class="docs-list" aria-label="Lista de documentos"></nav>
+            <p id="docs-list-empty" class="docs-list-empty" hidden></p>
+        </aside>
+
+        <!-- DOCUMENTO ABERTO -->
+        <main class="doc" id="doc" aria-label="Documento" hidden>
+            <header class="doc-bar">
+                <button id="doc-back" class="ui-btn ui-btn--ghost ui-btn--sm doc-back" type="button" aria-label="Voltar para a lista de documentos">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                    Documentos
+                </button>
+                <span id="doc-saved" class="doc-saved ui-mono" aria-live="polite"></span>
+                <button id="doc-delete" class="ui-btn ui-btn--ghost ui-btn--sm ui-icon-btn doc-delete" type="button" aria-label="Apagar este documento" title="Apagar este documento">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+            </header>
+            <article class="doc-page">
+                <textarea id="doc-title" class="doc-title" rows="1" maxlength="200" placeholder="Sem título" aria-label="Título do documento"></textarea>
+                <p id="doc-status" class="doc-status" role="status" hidden></p>
+                <div id="doc-editor" class="doc-editor"></div>
+            </article>
+        </main>
+
+        <!-- Nenhum documento aberto (só aparece no computador) -->
+        <section id="docs-empty" class="docs-empty" hidden>
+            <div class="docs-empty-icon">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+            </div>
+            <h2 class="docs-empty-title">Nenhum documento ainda</h2>
+            <p class="docs-empty-hint">O texto aparece formatado enquanto você escreve. Digite <span class="ui-kbd">/</span> para inserir títulos, listas, tabelas e mais</p>
+        </section>
+    </div>
+
+    <!-- Menu "/" e barra de formatação: posicionados junto do texto -->
+    <div id="doc-slash" class="doc-slash" role="listbox" aria-label="Inserir bloco" hidden></div>
+    <div id="doc-bubble" class="doc-bubble" role="toolbar" aria-label="Formatar o texto selecionado" hidden>
+        <div class="doc-bubble-marks">
+            <button type="button" data-mark="bold" aria-label="Negrito" title="Negrito (Ctrl+B)"><b>B</b></button>
+            <button type="button" data-mark="italic" aria-label="Itálico" title="Itálico (Ctrl+I)"><i>I</i></button>
+            <button type="button" data-mark="strike" aria-label="Tachado" title="Tachado"><s>S</s></button>
+            <button type="button" data-mark="code" aria-label="Código" title="Código (Ctrl+E)"><code>&lt;/&gt;</code></button>
+            <span class="doc-bubble-sep" aria-hidden="true"></span>
+            <button type="button" data-action="link" data-mark="link" aria-label="Link" title="Link">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </button>
+        </div>
+        <form id="doc-link-form" class="doc-link-form" novalidate>
+            <input id="doc-link-input" class="doc-link-input" type="url" placeholder="https://… (vazio tira o link)" aria-label="Endereço do link" autocomplete="off">
+            <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm">Pôr</button>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../colors.js"></script>
+    <script src="../shared/theme.js"></script>
+    <script src="../shared/friends.js"></script>
+    <script src="../shared/storage.js"></script>
+    <script src="../shared/toast.js"></script>
+    <script src="../shared/utils.js"></script>
+    <script src="../shared/palette.js"></script>
+    <script src="../shared/supabase.js"></script>
+    <script src="../shared/auth-supabase.js"></script>
+    <script src="../shared/sync.js"></script>
+    <script src="../shared/focus.js"></script>
+    <script src="../shared/notes-storage-supabase.js"></script>
+    <script src="../shared/tasks-storage-supabase.js"></script>
+    <script src="../shared/documents.js"></script>
+    <script src="../shared/documents-storage-supabase.js"></script>
+    <script src="../shared/chat-storage-supabase.js"></script>
+    <script src="../shared/profiles-sync.js"></script>
+    <script src="editor.js"></script>
+    <script src="app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            var navbar = document.getElementById('navbar');
+            if (navbar) navbar.classList.add('visible');
+            Auth.init();
+            Theme.init();
+            Friends.init();
+            Auth.renderButton('auth-google');
+            DocsStorage.init();
+            ProfilesSync.syncMyProfile();
+        });
+    </script>
+</body>
+</html>

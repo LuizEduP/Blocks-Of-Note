@@ -253,6 +253,7 @@ Commentarium/
 - PDF ao lado da nota: o botão "PDF" do editor abre um PDF ao lado do texto e lembra a página em que você parou. "Citar página" escreve `[p. 12]` na nota, e no modo leitura esse link leva o PDF de volta à página. O PDF fica só neste aparelho
 - Editar e remarcar tarefa: clicar numa tarefa pendente abre a edição no próprio cartão (título, data, hora, urgência, local e descrição), com atalhos Hoje, Amanhã, Daqui a 1 semana e Sem data. Concluir continua no círculo; as tarefas das notas seguem concluindo com o clique
 - Semana em Tarefas: os 7 dias com as tarefas e as provas de cada um, as atrasadas no topo, "+" para criar tarefa num dia e arrastar uma tarefa para outro dia para remarcar. Também no Ctrl+K como "Semana"
+- Documentos: aba nova para textos longos, com o texto já formatado enquanto você digita. Digite `/` para inserir títulos, listas, checklist, citação, código, divisor ou tabela; selecione um trecho para negrito, itálico, tachado, código ou link. Os atalhos de Markdown (`#`, `-`, `[ ]`, `>`) continuam valendo, salva sozinho e sincroniza com o login
 - Dia no calendário do Hub: clicar num dia abre, dentro do calendário, as provas e as tarefas dele (concluir com um clique) e um campo para criar tarefa naquele dia. Dias de prova ganham um traço âmbar
 
 ### 06/12/2026 — Banco de dados mais seguro

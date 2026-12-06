@@ -37,6 +37,7 @@
 | 06/12/2026 | Focar junto: salas de foco no Hub pelo WebSocket (código e convite `/hub/?sala=`), cada um com o seu timer e a sua sessão |
 | 06/12/2026 | PDF ao lado da nota: leitor pdf.js no editor, PDF no IndexedDB do aparelho e citações `[p. N]` que voltam à página |
 | 06/12/2026 | Tarefas: editar e remarcar no próprio cartão; filtro "Semana" com os 7 dias, provas, atrasadas, "+" por dia e arrastar para remarcar (`shared/agenda.js`) |
+| 06/12/2026 | Documentos (`/docs/`), fase 1: aba própria com o texto já formatado ao digitar (TipTap), menu "/", barra ao selecionar, checklist, tabela e código; salva sozinho em Markdown e sincroniza na tabela `documents` |
 | 06/12/2026 | Hub: clicar num dia do calendário abre o dia (provas, tarefas, "+ tarefa neste dia"); dias de prova marcados no calendário |
 
 ---
@@ -74,7 +75,7 @@ A página está pela metade: o cliente Supabase nunca é ligado (usa `window.sup
 
 | Ideia | Valor |
 |-------|-------|
-| Escrita no nível de um Docs ou Notion (em análise) | Alto |
+| Documentos, próximas fases: páginas dentro de páginas e sumário (2), imagens e exportar `.md`/PDF (3), compartilhar e editar junto (4). Ver [`banco-de-dados.md`](banco-de-dados.md), 4.1 | Alto |
 | Bloco de workspace dentro da nota: criar ou trazer um quadro, que abre expandindo o próprio bloco. Depende das salas salvas no banco (ver [`banco-de-dados.md`](banco-de-dados.md), 4.3) | Alto |
 | Tags nas tarefas (as notas já têm) | Alto |
 | Lembretes de tarefas (Notification API) | Alto |

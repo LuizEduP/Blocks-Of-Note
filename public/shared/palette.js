@@ -23,6 +23,7 @@ const Palette = (() => {
     const PAGES = [
         { label: 'Início', detail: 'Página inicial e sumário', path: '/', icon: 'home' },
         { label: 'Notas', detail: 'Fichas e editor em Markdown', path: '/notes/', icon: 'note' },
+        { label: 'Documentos', detail: 'Textos longos já formatados, com menu /', path: '/docs/', icon: 'doc' },
         { label: 'Tarefas', detail: 'Urgência, datas e filtros', path: '/tasks/', icon: 'tasks' },
         { label: 'Hub', detail: 'O seu dia num relógio', path: '/hub/', icon: 'clock' },
         { label: 'Workspace', detail: 'Lousa compartilhada', path: '/workspace/', icon: 'board' },
@@ -31,6 +32,7 @@ const Palette = (() => {
 
     const ACTIONS = [
         { label: 'Nova nota', detail: 'Abre o editor numa nota em branco', path: '/notes/?new=1', icon: 'plus', keywords: 'criar escrever anotar' },
+        { label: 'Novo documento', detail: 'Abre um documento em branco', path: '/docs/?new=1', icon: 'plus', keywords: 'criar escrever redigir texto trabalho relatorio' },
         { label: 'Nova tarefa', detail: 'Vai para o campo de nova tarefa', path: '/tasks/?new=1', icon: 'plus', keywords: 'criar adicionar fazer' },
         { label: 'Semana', detail: 'As tarefas e provas de cada dia desta semana', path: '/tasks/?semana=1', icon: 'calendar', keywords: 'agenda semana calendário dias remarcar' },
         { label: 'Nota do dia', detail: 'Abre a nota de hoje, com as tarefas do dia', path: '/notes/?today=1', icon: 'note', keywords: 'diário hoje agenda dia' },
@@ -50,6 +52,7 @@ const Palette = (() => {
         chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
         plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
         cards: '<rect width="14" height="18" x="3" y="4" rx="2"/><path d="M7 2h12a2 2 0 0 1 2 2v14"/>',
+        doc: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
         calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
         map: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="9" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="m8.4 6.6 7.2 1.8"/><path d="m6.8 8.4 1.4 7.2"/><path d="m10.8 16.2 5.6-5.4"/>',
     };
@@ -307,6 +310,7 @@ const Palette = (() => {
         if (item.kind === 'note' && here.startsWith('/notes') && typeof NotesApp !== 'undefined') return NotesApp.openNote(item.id);
         if (item.kind === 'task' && here.startsWith('/tasks') && typeof TaskApp !== 'undefined') return TaskApp.focusTask(item.id);
         if (item.path === '/notes/?new=1' && here.startsWith('/notes') && typeof NotesApp !== 'undefined') return NotesApp.createAndRender();
+        if (item.path === '/docs/?new=1' && here.startsWith('/docs') && typeof DocsApp !== 'undefined') return DocsApp.create();
         if (item.path === '/tasks/?new=1' && here.startsWith('/tasks') && typeof TaskApp !== 'undefined') return TaskApp.focusNew();
         if (item.path === '/tasks/?semana=1' && here.startsWith('/tasks') && typeof TaskApp !== 'undefined') return TaskApp.showWeek();
         if (item.path === '/notes/?today=1' && here.startsWith('/notes') && typeof NotesApp !== 'undefined') return NotesApp.openToday();
