@@ -48,6 +48,7 @@ const TaskApp = (() => {
         filters:    document.querySelectorAll('.tk-filter'),
         searchInput: document.getElementById('tk-search'),
         urgencyFilter: document.getElementById('tk-urgency-filter'),
+        exportIcs:  document.getElementById('tk-export-ics'),
     };
 
     let currentFilter = 'all';
@@ -351,6 +352,7 @@ const TaskApp = (() => {
         });
 
         elements.detailsToggle.addEventListener('click', toggleDetails);
+        elements.exportIcs.addEventListener('click', exportCalendar);
 
         // Outro aparelho mudou algo: a sincronização trouxe e a lista se atualiza
         window.addEventListener('tasks-synced', render);
@@ -372,6 +374,28 @@ const TaskApp = (() => {
             e.preventDefault();
             focusNew();
         });
+    }
+
+    // =========================== CALENDÁRIO ===========================
+
+    /** Baixa as tarefas pendentes com data num .ics, que o Google Agenda e o celular abrem */
+    function exportCalendar() {
+        const { text, count } = Ics.fromTasks(TasksStorage.getTasks());
+        if (!count) {
+            Toast.show('Nenhuma tarefa pendente com data para levar ao calendário', { type: 'info', duration: 3000 });
+            return;
+        }
+        const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'commentarium-tarefas.ics';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        Utils.pulse(elements.exportIcs);
+        Toast.show(`${count} ${count === 1 ? 'tarefa' : 'tarefas'} no arquivo. Abra no Google Agenda, Outlook ou no calendário do celular`, { duration: 4000 });
     }
 
     // =========================== INIT ===========================

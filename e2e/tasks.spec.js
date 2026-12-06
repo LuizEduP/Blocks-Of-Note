@@ -132,6 +132,22 @@ test.describe('Tarefas — CRUD E2E', () => {
         expect(count).toBe(3);
     });
 
+    test('deve baixar as tarefas pendentes num arquivo de calendário', async ({ page }) => {
+        await page.click('#tk-export-ics');
+        await expect(page.locator('.toast')).toContainText('Nenhuma tarefa pendente com data');
+
+        await addTask(page, 'Prova de física');
+        const downloadPromise = page.waitForEvent('download');
+        await page.click('#tk-export-ics');
+        const download = await downloadPromise;
+
+        expect(download.suggestedFilename()).toBe('commentarium-tarefas.ics');
+        const text = await (await download.createReadStream()).toArray().then(chunks => Buffer.concat(chunks).toString('utf-8'));
+        expect(text).toContain('BEGIN:VCALENDAR');
+        expect(text).toContain('SUMMARY:Prova de física');
+        await expect(page.locator('.toast').last()).toContainText('1 tarefa no arquivo');
+    });
+
     test('deve ter maxlength nos campos de texto', async ({ page }) => {
         await expect(page.locator('#tk-quick-input')).toHaveAttribute('maxlength', '200');
         await expect(page.locator('#tk-location')).toHaveAttribute('maxlength', '200');

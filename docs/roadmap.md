@@ -28,6 +28,7 @@
 | 06/12/2026 | Banco: `migration.sql` roda do zero e de novo sem erro; imagens do chat no Storage (antes chegavam cortadas); e-mails dos outros deixam de ser visíveis e a busca de amigos passa pela função `search_profiles`; `updated_at` das notas e tarefas não é mais trocado pelo servidor; chat das salas fechado ao público |
 | 06/12/2026 | Captura rápida no Ctrl+K: `> texto` cria tarefa para hoje e `+ texto` cria nota, de qualquer página |
 | 06/12/2026 | Cartões de lacuna na revisão: `{{trecho}}` numa linha esconde o trecho na pergunta |
+| 06/12/2026 | Tarefas para o calendário: arquivo `.ics` com as pendentes que têm data (com hora vira evento de 1 h; sem hora, dia inteiro) |
 
 ---
 

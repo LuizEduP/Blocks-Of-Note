@@ -56,6 +56,8 @@ body { background: var(--color-bg); color: var(--color-text); }
 
 .tp-side-group { display: flex; flex-direction: column; gap: 8px; }
 .tp-side-label { font: 500 13px/20px var(--font-sans); color: var(--color-text-secondary); }
+.tp-side-btn { justify-content: flex-start; width: 100%; color: var(--color-text-secondary); }
+.tp-side-btn:hover { color: var(--color-text); }
 .tp-select {
     width: 100%;
     height: 36px;
@@ -347,6 +349,7 @@ body { background: var(--color-bg); color: var(--color-text); }
     .tp-side-group { flex-direction: row; align-items: center; }
     .tp-side-label { white-space: nowrap; }
     .tp-select { width: auto; }
+    .tp-side-btn { width: auto; }
     .tk-composer { margin-bottom: 0; }
 }
 
