@@ -93,3 +93,35 @@ test.describe('Navegação', () => {
         });
     }
 });
+
+test.describe('Hub — semana', () => {
+
+    test('mostra o foco por matéria, os cartões revisados e as atrasadas', async ({ page }) => {
+        await page.goto(HUB_URL);
+        await page.evaluate(() => {
+            const now = new Date().toISOString();
+            const key = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return Utils.toDateKey(d); };
+            localStorage.clear();
+            localStorage.setItem('my_3d_tasks', JSON.stringify([
+                { id: 't1', title: 'Lista 4 #calculo', date: key(0), time: '', location: '', description: '', urgency: 'medium', done: false, createdAt: now, updatedAt: now },
+                { id: 't2', title: 'Relatório de química', date: key(-2), time: '', location: '', description: '', urgency: 'medium', done: false, createdAt: now, updatedAt: now },
+            ]));
+            localStorage.setItem('commentarium_focus_sessions', JSON.stringify([
+                { id: 's1', date: key(0), minutes: 50, taskId: 't1', taskTitle: 'Lista 4 #calculo', endedAt: Date.now(), updatedAt: now },
+                { id: 's2', date: key(-1), minutes: 25, taskId: null, taskTitle: '', endedAt: Date.now(), updatedAt: now },
+            ]));
+            localStorage.setItem('commentarium_review_cards', JSON.stringify([
+                { id: 'n1:a', interval: 1, ease: 2.5, reps: 1, due: key(1), updatedAt: now },
+                { id: 'n1:b', interval: 3, ease: 2.5, reps: 2, due: key(3), updatedAt: now },
+            ]));
+        });
+        await page.reload();
+
+        await expect(page.locator('#week-focus')).toHaveText('1h 15m');
+        await expect(page.locator('#week-cards')).toHaveText('2');
+        await expect(page.locator('#week-overdue')).toHaveText('1');
+        await expect(page.locator('#week-overdue-list')).toHaveText('Relatório de química');
+        await expect(page.locator('.week-tag-name')).toHaveText(['#calculo', 'Sem matéria']);
+        await expect(page.locator('.week-tag-min')).toHaveText(['50m', '25m']);
+    });
+});

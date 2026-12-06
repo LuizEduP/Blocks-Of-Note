@@ -75,11 +75,6 @@ const TaskApp = (() => {
         return [...TasksStorage.getTasks(), ...NoteTasks.all()];
     }
 
-    /** #tags da tarefa: as do título, ou as da nota onde ela foi escrita */
-    function taskTags(task) {
-        return task.noteId ? task.noteTags : Markdown.tags(task.title);
-    }
-
     function getFilteredTasks() {
         const today = Utils.toDateKey(new Date());
         let tasks = allTasks().filter(t => matchesTab(t, currentFilter, today));
@@ -102,7 +97,7 @@ const TaskApp = (() => {
         const undone = tasks.filter(t => !t.done);
         const done = tasks.filter(t => t.done);
         const examTags = Exams.activeTags(Exams.getExams(), today);
-        const forExam = t => taskTags(t).some(tag => examTags.has(tag));
+        const forExam = t => NoteTasks.tagsOf(t).some(tag => examTags.has(tag));
 
         undone.sort((a, b) => {
             const examDiff = forExam(b) - forExam(a);
@@ -176,7 +171,7 @@ const TaskApp = (() => {
 
     function renderCard(task, exams) {
         const today = Utils.toDateKey(new Date());
-        const exam = task.done ? null : Exams.examForTags(taskTags(task), exams, today);
+        const exam = task.done ? null : Exams.examForTags(NoteTasks.tagsOf(task), exams, today);
         const u = URGENCY[task.urgency] ? task.urgency : 'medium';
         const info = URGENCY[u];
         const late = task.date && task.date < today && !task.done;

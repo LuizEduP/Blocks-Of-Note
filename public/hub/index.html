@@ -39,6 +39,8 @@
     <script defer src="../shared/markdown.js"></script>
     <script defer src="../shared/note-tasks.js"></script>
     <script defer src="../shared/exams.js"></script>
+    <script defer src="../shared/review.js"></script>
+    <script defer src="../shared/week-report.js"></script>
     <script defer src="../shared/chat-storage-supabase.js"></script>
     <script defer src="../shared/profiles-sync.js"></script>
 </head>
@@ -294,6 +296,38 @@
                 <h3 class="hub-label">Atividades do dia</h3>
                 <div class="act-list" id="activity-list" role="list"></div>
                 <p class="hub-empty" id="activity-empty" hidden>Nenhuma tarefa neste dia</p>
+            </div>
+        </section>
+
+        <!-- Relatório dos últimos 7 dias: não muda com as setas da Atividade -->
+        <section class="hub-card activity week" aria-labelledby="week-title">
+            <header class="act-head">
+                <div class="act-title">
+                    <h2 id="week-title">Semana</h2>
+                    <span id="week-range" class="hub-meta ui-mono"></span>
+                </div>
+            </header>
+            <div class="act-stats">
+                <div class="stat">
+                    <span class="stat-label">Foco</span>
+                    <span class="stat-value stat-value--accent" id="week-focus">0m</span>
+                    <span class="stat-sub">nos últimos 7 dias</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Cartões revisados</span>
+                    <span class="stat-value" id="week-cards">0</span>
+                    <span class="stat-sub">cada cartão conta uma vez</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Atrasadas</span>
+                    <span class="stat-value" id="week-overdue">0</span>
+                    <span class="stat-sub week-overdue-list" id="week-overdue-list">nenhuma tarefa passou da data</span>
+                </div>
+            </div>
+            <div class="week-tags">
+                <h3 class="hub-label">Foco por matéria</h3>
+                <div id="week-tags" class="week-tag-list" role="list"></div>
+                <p id="week-tags-empty" class="hub-empty" hidden>Sem foco nesta semana. A matéria vem da #tag da tarefa focada</p>
             </div>
         </section>
     </main>

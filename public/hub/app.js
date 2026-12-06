@@ -155,6 +155,7 @@ class Dashboard {
         this._renderCalendar();
         this._renderMetricsRings();
         this._renderActivityDashboard();
+        this._renderWeek();
     }
 
     /* ============ RELÓGIO ============ */
@@ -475,6 +476,42 @@ class Dashboard {
         window.addEventListener('exams-changed', () => this._renderExams());
     }
 
+    /* ============ SEMANA ============ */
+
+    /** Relatório dos últimos 7 dias: foco por matéria, cartões revisados e atrasadas */
+    _renderWeek() {
+        const byId = new Map(this.tasks.map(t => [t.id, t]));
+        const report = WeekReport.build({
+            sessions: Focus.getSessions(),
+            reviews: Object.values(Review.getStates()),
+            tasks: this.tasks,
+            // A tarefa pode ter sido apagada depois do foco: aí vale a tag do título gravado
+            tagsOf: s => (byId.has(s.taskId) ? NoteTasks.tagsOf(byId.get(s.taskId)) : Markdown.tags(s.taskTitle || '')),
+            today: Utils.toDateKey(new Date()),
+        });
+
+        const short = key => `${Number(key.slice(8, 10))} ${HUB_MONTHS_SHORT[Number(key.slice(5, 7)) - 1]}`;
+        document.getElementById('week-range').textContent = `${short(report.from)} a ${short(report.to)}`;
+        document.getElementById('week-focus').textContent = this._fmtTime(report.focusMinutes);
+        document.getElementById('week-cards').textContent = String(report.cardsReviewed);
+
+        const overdue = document.getElementById('week-overdue');
+        overdue.textContent = String(report.overdue.length);
+        overdue.classList.toggle('is-late', report.overdue.length > 0);
+        document.getElementById('week-overdue-list').textContent = report.overdue.length
+            ? report.overdue.slice(0, 3).map(t => t.title || 'Sem título').join(', ')
+            : 'nenhuma tarefa passou da data';
+
+        const max = Math.max(1, ...report.byTag.map(r => r.minutes));
+        document.getElementById('week-tags-empty').hidden = report.byTag.length > 0;
+        document.getElementById('week-tags').innerHTML = report.byTag.map(r => `
+            <div class="week-tag" role="listitem">
+                <span class="week-tag-name${r.tag ? '' : ' is-none'}">${r.tag ? `#${this._esc(r.tag)}` : 'Sem matéria'}</span>
+                <span class="week-tag-track" aria-hidden="true"><span class="week-tag-fill" style="width: ${(r.minutes / max * 100).toFixed(1)}%"></span></span>
+                <span class="week-tag-min">${this._fmtTime(r.minutes)}</span>
+            </div>`).join('');
+    }
+
     /* ============ PROGRESSO + ANÉIS ============ */
 
     _renderMetricsRings() {
@@ -744,7 +781,10 @@ class Dashboard {
             this._renderDial();
             this._renderMetricsRings();
             this._renderActivityDashboard();
+            this._renderWeek();
         });
+        // Revisões feitas em outro aparelho mudam os cartões da semana
+        window.addEventListener('review-synced', () => this._renderWeek());
     }
 
     /* ============ EVENTOS ============ */

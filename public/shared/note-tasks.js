@@ -147,6 +147,11 @@ const NoteTasks = (() => {
         return String(id).startsWith(ID_PREFIX);
     }
 
+    /** #tags de qualquer tarefa: as do título, ou as da nota onde ela foi escrita */
+    function tagsOf(task) {
+        return task.noteId ? task.noteTags : Markdown.tags(task.title);
+    }
+
     function all() {
         return fromNotes(NotesStorage.getNotes(), Utils.toDateKey(new Date()));
     }
@@ -173,5 +178,5 @@ const NoteTasks = (() => {
         return true;
     }
 
-    return { parseDateToken, findDate, fromNotes, fixDates, isNoteTask, all, setDone };
+    return { parseDateToken, findDate, fromNotes, fixDates, isNoteTask, tagsOf, all, setDone };
 })();

@@ -15,7 +15,8 @@ body { background: var(--color-bg); color: var(--color-text); }
     grid-template-columns: 272px minmax(0, 1fr) 296px;
     grid-template-areas:
         "left center right"
-        "activity activity activity";
+        "activity activity activity"
+        "week week week";
     gap: 32px;
     align-items: start;
 }
@@ -500,7 +501,8 @@ body { background: var(--color-bg); color: var(--color-text); }
         grid-template-areas:
             "center center"
             "left right"
-            "activity activity";
+            "activity activity"
+            "week week";
     }
 }
 
@@ -509,7 +511,7 @@ body { background: var(--color-bg); color: var(--color-text); }
         padding: 72px 16px 48px;
         gap: 24px;
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "center" "right" "left" "activity";
+        grid-template-areas: "center" "right" "left" "activity" "week";
     }
     .dial-label, .dial-leader, .dial-hour { display: none; }
     .dial-time { font-size: 40px; }
@@ -524,6 +526,31 @@ body { background: var(--color-bg); color: var(--color-text); }
     .heat-grid { max-width: none; }
 }
 
+/* ============ SEMANA ============ */
+/* Usa o visual da Atividade, numa linha própria da grade */
+.activity.week { grid-area: week; }
+.week-overdue-list { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#week-overdue.is-late { color: var(--color-accent); }
+.week-tags { display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; }
+.week-tag-list { display: flex; flex-direction: column; gap: 8px; }
+.week-tag {
+    display: grid;
+    grid-template-columns: minmax(64px, min(160px, 30%)) minmax(0, 1fr) 56px;
+    align-items: center;
+    gap: 12px;
+    font: 400 13px/20px var(--font-sans);
+}
+.week-tag-name { color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.week-tag-name.is-none { color: var(--color-text-muted); }
+.week-tag-track { height: 6px; border-radius: 3px; background: var(--ui-raised-2); overflow: hidden; }
+/* Reveal with masks: a barra cresce da esquerda */
+.week-tag-fill { display: block; height: 100%; border-radius: 3px; background: var(--color-accent); transform-origin: left; animation: week-grow 600ms var(--ui-ease) both; }
+@keyframes week-grow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.week-tag-min { font: 400 12px/16px var(--font-mono-ui); color: var(--color-text-secondary); text-align: right; }
+
 @media (prefers-reduced-motion: reduce) {
-    .hub-col, .activity, .dial-elapsed.is-first, .focus-setup, .focus-controls { animation: none; }
+    .hub-col, .activity, .dial-elapsed.is-first, .focus-setup, .focus-controls, .week-tag-fill { animation: none; }
+}
+@media (max-width: 720px) {
+    .week-tags { padding-left: 16px; padding-right: 16px; }
 }

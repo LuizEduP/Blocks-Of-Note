@@ -32,6 +32,7 @@
 | 06/12/2026 | Tarefas escritas na nota (`- [ ] texto @sexta`) aparecem em Tarefas, no Hub e no `.ics`; concluir em qualquer lugar muda a nota |
 | 06/12/2026 | Nota do dia: botão no Hub e ação no Ctrl+K; a nota nasce com as tarefas de hoje, as atrasadas e o foco |
 | 06/12/2026 | Modo prova: provas no Hub com contagem; na semana da prova, cartões e tarefas da `#tag` vêm primeiro (tabela `exams`) |
+| 06/12/2026 | Relatório da semana no Hub: foco por matéria, cartões revisados e atrasadas, sem tabela nova |
 
 ---
 
