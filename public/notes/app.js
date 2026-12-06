@@ -859,14 +859,15 @@ const NotesApp = (() => {
         goToNote(DailyNote.ensure(Utils.toDateKey(new Date())));
     }
 
-    /** ?open=<id> abre a nota; ?new=1 cria uma; ?today=1 abre a do dia; ?review=1 abre a revisão. Depois limpa o endereço */
+    /** ?open=<id> abre a nota; ?new=1 cria uma; ?today=1 abre a do dia; ?review=1 abre a revisão; ?map=1 abre o mapa. Depois limpa o endereço */
     function handleUrlParams() {
         const params = new URLSearchParams(location.search);
         if (params.has('open')) openNote(params.get('open'));
         else if (params.has('new')) handleCreate();
         else if (params.has('today')) openToday();
         else if (params.has('review')) ReviewSession.open();
-        if (['open', 'new', 'today', 'review'].some(p => params.has(p))) history.replaceState(null, '', location.pathname);
+        else if (params.has('map')) NoteMap.open();
+        if (['open', 'new', 'today', 'review', 'map'].some(p => params.has(p))) history.replaceState(null, '', location.pathname);
     }
 
     function init() {

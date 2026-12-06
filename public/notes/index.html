@@ -54,6 +54,10 @@
                     <span class="np-btn-label">Revisar</span>
                     <span id="review-count" class="np-review-count ui-mono" hidden></span>
                 </button>
+                <button id="btn-map" class="ui-btn" aria-label="Ver o mapa das notas">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="9" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="m8.4 6.6 7.2 1.8"/><path d="m6.8 8.4 1.4 7.2"/><path d="m10.8 16.2 5.6-5.4"/></svg>
+                    <span class="np-btn-label">Mapa</span>
+                </button>
                 <button id="btn-export" class="ui-btn" aria-label="Exportar notas em JSON">
                     <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
                     <span class="np-btn-label">Exportar</span>
@@ -158,6 +162,23 @@
         </div>
     </div>
 
+    <!-- Mapa: as notas e os [[links]] entre elas. Abre a partir do botão Mapa -->
+    <div id="map-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="map-heading">
+        <div class="map-sheet" id="map-sheet">
+            <header class="map-head">
+                <h2 id="map-heading" class="map-heading">Mapa das notas</h2>
+                <span id="map-summary" class="map-summary ui-mono"></span>
+                <button id="map-close" class="ui-btn ui-btn--ghost ui-icon-btn" aria-label="Fechar mapa">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </header>
+            <div id="map-stage" class="map-stage">
+                <svg id="map-svg" class="map-svg" role="group" aria-label="Notas e ligações entre elas"></svg>
+            </div>
+            <p id="map-hint" class="map-hint"></p>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Markdown: marked converte, DOMPurify limpa o HTML antes de mostrar (evita XSS) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
@@ -183,7 +204,9 @@
     <script src="../shared/review.js"></script>
     <script src="../shared/chat-storage-supabase.js"></script>
     <script src="../shared/profiles-sync.js"></script>
+    <script src="../shared/note-graph.js"></script>
     <script src="review-session.js"></script>
+    <script src="note-map.js"></script>
     <script src="app.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {

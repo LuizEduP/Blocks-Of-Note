@@ -80,6 +80,7 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `DailyNote` | `daily-note.js` | Nota do dia ("Dia DD/MM/AAAA"), achada pelo título; a página de Notas a abre com `?today=1` |
 | `Exams` | `exams.js` | Provas do modo prova (`commentarium_exams`, sincronizadas com `exams`). Na semana da prova (7 dias), `Review.dueCards` recebe as notas da `#tag` e Tarefas ordena a matéria primeiro |
 | `WeekReport` | `week-report.js` | Relatório dos últimos 7 dias no Hub: foco no total e pela primeira `#tag` da tarefa focada, cartões revisados (pelo `updatedAt` da agenda) e atrasadas. Só lê o que já existe |
+| `NoteGraph` | `note-graph.js` | Mapa das notas: liga as notas pelos `[[links]]` (`Markdown.wikiLinks`) e calcula as posições por forças, sempre igual para o mesmo grafo. A janela fica em `notes/note-map.js` |
 | `Ics` | `ics.js` | Monta o arquivo de calendário (.ics) com as tarefas pendentes que têm data |
 | `ChatStorage` | `chat-storage-supabase.js` | Mensagens diretas + Realtime |
 | `Friends` | `friends.js` | Amigos e solicitações |

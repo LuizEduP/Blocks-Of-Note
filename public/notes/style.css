@@ -638,6 +638,55 @@ body:has(.modal-overlay.modal-open) .chat-widget-bubble { display: none; }
 .review-message-title { margin: 0 0 4px; font: 500 22px/28px 'Space Grotesk', var(--font-display); color: var(--color-text); }
 .review-message-close { margin-top: 12px; }
 
+/* ============ MAPA DAS NOTAS ============ */
+.map-sheet {
+    display: flex;
+    flex-direction: column;
+    width: 1040px;
+    max-width: 100%;
+    height: min(720px, 86vh);
+    padding: 20px 24px 16px;
+    border: 1px solid var(--ui-hair-strong);
+    border-radius: 20px;
+    background: var(--ui-raised);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+.map-sheet.is-expanding { animation: note-expand 360ms var(--ui-ease); }
+.map-head { display: flex; align-items: center; gap: 12px; }
+.map-heading { margin: 0; font: 500 15px/20px var(--font-sans); color: var(--color-text); }
+.map-summary { margin-left: auto; font-size: 12px; color: var(--color-text-muted); }
+.map-stage { flex: 1; min-height: 0; margin-top: 12px; border-radius: 12px; background: var(--ui-raised-2); }
+.map-svg { display: block; width: 100%; height: 100%; }
+/* Reveal with masks: o mapa se abre do centro */
+.map-svg.is-revealing { animation: map-reveal 520ms var(--ui-ease) both; }
+@keyframes map-reveal {
+    from { clip-path: circle(0% at 50% 50%); }
+    to { clip-path: circle(75% at 50% 50%); }
+}
+.map-hint { margin: 12px 0 0; font: 400 13px/20px var(--font-sans); color: var(--color-text-muted); }
+
+.map-edge { stroke: var(--ui-hair-strong); stroke-width: 1.2; transition: opacity 160ms var(--ui-ease), stroke 160ms var(--ui-ease); }
+.map-node { cursor: pointer; outline: none; transition: opacity 160ms var(--ui-ease); }
+.map-hit { fill: transparent; }
+.map-dot { fill: var(--color-accent); transition: transform 160ms var(--ui-ease); }
+.map-node.is-orphan .map-dot { fill: var(--color-text-muted); }
+.map-label {
+    font: 400 12px var(--font-sans);
+    fill: var(--color-text-secondary);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms var(--ui-ease);
+}
+.map-node.has-label .map-label { opacity: 1; }
+.map-node:hover .map-dot, .map-node:focus-visible .map-dot { transform: scale(1.25); }
+.map-node:focus-visible .map-dot { stroke: var(--color-text); stroke-width: 2; }
+
+/* Stage the focus: a nota apontada e as vizinhas ficam; o resto apaga */
+.map-svg.is-staging .map-node:not(.is-lit),
+.map-svg.is-staging .map-edge:not(.is-lit) { opacity: 0.15; }
+.map-svg.is-staging .map-node.is-lit .map-label { opacity: 1; fill: var(--color-text); }
+.map-svg.is-staging .map-edge.is-lit { stroke: var(--color-accent); }
+
 /* ============ RESPONSIVO ============ */
 @media (max-width: 768px) {
     .np { padding: 72px 16px 48px; }
@@ -659,11 +708,13 @@ body:has(.modal-overlay.modal-open) .chat-widget-bubble { display: none; }
     /* No celular o número vira um selo no canto do botão-ícone */
     .np-review-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; font-size: 11px; line-height: 18px; }
     .review-sheet { width: 100%; min-height: 70vh; border-radius: 20px 20px 0 0; padding: 20px 16px 16px; }
+    .map-sheet { width: 100%; height: 86vh; border-radius: 20px 20px 0 0; padding: 20px 16px 16px; }
     .review-question { font-size: 21px; line-height: 28px; }
     .review-grade .ui-kbd { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .note-card, .modal-overlay.modal-open, .modal-content.is-expanding,
-    .review-sheet.is-expanding, .review-card.is-entering, .review-answer, .review-grades { animation: none; }
+    .review-sheet.is-expanding, .review-card.is-entering, .review-answer, .review-grades,
+    .map-sheet.is-expanding, .map-svg.is-revealing { animation: none; }
 }
