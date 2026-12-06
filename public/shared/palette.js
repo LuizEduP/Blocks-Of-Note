@@ -1,7 +1,8 @@
 /* ============================================
    palette.js — Busca rápida (Ctrl+K / ⌘K)
    Procura em notas, tarefas, páginas e ações de qualquer página.
-   search() e score() são puras e testadas em tests/palette.test.js
+   "> texto" cria uma tarefa e "+ texto" cria uma nota sem sair da página.
+   search(), score() e parseCapture() são puras e testadas em tests/palette.test.js
    ============================================ */
 
 const Palette = (() => {
@@ -12,6 +13,12 @@ const Palette = (() => {
     const NOTES_KEY = 'my_3d_notes';
     const TASKS_KEY = 'my_3d_tasks';
     const MAX_PER_GROUP = 5;
+    const TITLE_MAX = 200; // o mesmo maxlength dos campos de título de Notas e Tarefas
+
+    const CAPTURE = {
+        '>': { kind: 'new-task', icon: 'tasks', done: 'Tarefa criada para hoje', hint: 'Escreva a tarefa depois do >' },
+        '+': { kind: 'new-note', icon: 'note', done: 'Nota criada', hint: 'Escreva o título da nota depois do +' },
+    };
 
     const PAGES = [
         { label: 'Início', detail: 'Página inicial e sumário', path: '/', icon: 'home' },
@@ -122,12 +129,37 @@ const Palette = (() => {
     }
 
     /**
+     * "> estudar" vira tarefa e "+ ideia" vira nota.
+     * @returns {{ kind: 'new-task'|'new-note', text: string } | null} null quando é busca comum
+     */
+    function parseCapture(query) {
+        const q = String(query || '').trimStart();
+        const type = CAPTURE[q[0]];
+        if (!type) return null;
+        return { kind: type.kind, text: q.slice(1).trim().slice(0, TITLE_MAX) };
+    }
+
+    function captureType(kind) {
+        return Object.values(CAPTURE).find(t => t.kind === kind) || null;
+    }
+
+    function captureItem({ kind, text }) {
+        const type = captureType(kind);
+        return text
+            ? { kind, text, label: text, detail: kind === 'new-task' ? 'Nova tarefa para hoje · Enter cria sem sair daqui' : 'Nova nota · Enter cria sem sair daqui', icon: type.icon }
+            : { kind, text, label: type.hint, detail: '', icon: type.icon };
+    }
+
+    /**
      * Grupos de resultados para a busca.
      * Sem termo: ações, notas recentes, próximas tarefas e páginas.
      * Com termo: os grupos com o melhor resultado vêm primeiro.
      * @returns {Array<{ title: string, items: Array }>}
      */
     function search(query, { notes = [], tasks = [] } = {}) {
+        const toCreate = parseCapture(query);
+        if (toCreate) return [{ title: 'Criar', items: [captureItem(toCreate)] }];
+
         const q = String(query || '').trim();
 
         if (!q) {
@@ -196,7 +228,7 @@ const Palette = (() => {
                 <div class="palette-foot">
                     <span><span class="ui-kbd">↑</span><span class="ui-kbd">↓</span> escolher</span>
                     <span><span class="ui-kbd">Enter</span> abrir</span>
-                    <span><span class="ui-kbd">Ctrl</span><span class="ui-kbd">K</span> abre de qualquer página</span>
+                    <span><span class="ui-kbd">&gt;</span> cria tarefa <span class="ui-kbd">+</span> cria nota</span>
                 </div>
             </div>`;
         document.body.appendChild(root);
@@ -275,11 +307,32 @@ const Palette = (() => {
         location.href = item.path;
     }
 
+    /** Cria pelos módulos de dados, que sincronizam; o evento atualiza a página de baixo */
+    function capture(item) {
+        if (item.kind === 'new-task') {
+            const task = TasksStorage.createTask({ title: item.text, date: Utils.toDateKey(new Date()) });
+            window.dispatchEvent(new Event('tasks-synced'));
+            if (location.pathname.startsWith('/tasks') && typeof TaskApp !== 'undefined') TaskApp.focusTask(task.id);
+        } else {
+            const note = NotesStorage.createNote();
+            NotesStorage.updateNote(note.id, { title: item.text });
+            window.dispatchEvent(new Event('notes-synced'));
+        }
+        Toast.show(`${captureType(item.kind).done}: ${item.text}`);
+    }
+
     function choose(index) {
         const item = items[index];
         if (!item) return;
-        close({ restoreFocus: false });
-        go(item);
+        if (!captureType(item.kind)) {
+            close({ restoreFocus: false });
+            go(item);
+            return;
+        }
+        if (!item.text) return; // ainda sem texto: continua digitando
+        // A pessoa fica na página, então o foco volta para onde estava
+        close();
+        capture(item);
     }
 
     function open() {
@@ -326,7 +379,7 @@ const Palette = (() => {
         });
     }
 
-    return { normalize, score, search, open, close, init };
+    return { normalize, score, parseCapture, search, open, close, init };
 })();
 
 if (typeof document !== 'undefined' && document.addEventListener) {

@@ -95,3 +95,35 @@ describe('Palette.search', () => {
         expect(Palette.search('xyzzy', { notes, tasks })).toEqual([]);
     });
 });
+
+describe('Palette.parseCapture', () => {
+    it('> vira tarefa e + vira nota, sem os espaços em volta', () => {
+        expect(Palette.parseCapture('> estudar derivadas ')).toEqual({ kind: 'new-task', text: 'estudar derivadas' });
+        expect(Palette.parseCapture('  +Ideia para o TCC')).toEqual({ kind: 'new-note', text: 'Ideia para o TCC' });
+    });
+
+    it('busca comum não é captura', () => {
+        expect(Palette.parseCapture('cálculo')).toBeNull();
+        expect(Palette.parseCapture('nota +1')).toBeNull();
+        expect(Palette.parseCapture('')).toBeNull();
+    });
+
+    it('corta o título no limite dos campos (200)', () => {
+        expect(Palette.parseCapture('> ' + 'a'.repeat(300)).text).toHaveLength(200);
+    });
+});
+
+describe('Palette.search com captura', () => {
+    it('mostra só o item de criar, no lugar dos resultados', () => {
+        const groups = Palette.search('> prova de cálculo', { notes, tasks });
+        expect(groups).toHaveLength(1);
+        expect(groups[0].title).toBe('Criar');
+        expect(groups[0].items[0]).toMatchObject({ kind: 'new-task', text: 'prova de cálculo', label: 'prova de cálculo' });
+    });
+
+    it('sem texto ainda, o item explica o que escrever', () => {
+        const item = Palette.search('+', { notes, tasks })[0].items[0];
+        expect(item).toMatchObject({ kind: 'new-note', text: '' });
+        expect(item.label).toContain('depois do +');
+    });
+});

@@ -101,4 +101,49 @@ test.describe('Busca rápida (Ctrl+K)', () => {
         await page.keyboard.press('n');
         await expect(page.locator('#tk-quick-input')).toBeFocused();
     });
+
+    test('> cria uma tarefa para hoje sem sair da página', async ({ page }) => {
+        await page.goto('/notes/');
+        await page.keyboard.press('Control+k');
+        await page.keyboard.type('> Revisar capítulo 4');
+        await expect(page.locator('.palette-item.is-active')).toContainText('Revisar capítulo 4');
+
+        await page.keyboard.press('Enter');
+        await expect(page.locator('.palette')).toBeHidden();
+        await expect(page).toHaveURL(/\/notes\/$/);
+        await expect(page.locator('.toast')).toContainText('Tarefa criada para hoje: Revisar capítulo 4');
+
+        const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('my_3d_tasks')));
+        const today = await page.evaluate(() => Utils.toDateKey(new Date()));
+        expect(saved).toEqual([expect.objectContaining({ title: 'Revisar capítulo 4', date: today, done: false })]);
+    });
+
+    test('+ cria uma nota e ela aparece na lista da página de Notas', async ({ page }) => {
+        await page.goto('/notes/');
+        await page.keyboard.press('Control+k');
+        await page.keyboard.type('+ Ideias para o TCC');
+        await page.keyboard.press('Enter');
+
+        await expect(page.locator('.toast')).toContainText('Nota criada: Ideias para o TCC');
+        await expect(page.locator('#notes-grid')).toContainText('Ideias para o TCC');
+    });
+
+    test('na página de Tarefas, a tarefa capturada aparece destacada', async ({ page }) => {
+        await page.goto('/tasks/');
+        await page.keyboard.press('Control+k');
+        await page.keyboard.type('> Comprar caderno');
+        await page.keyboard.press('Enter');
+
+        await expect(page.locator('.tk-card.is-highlight')).toContainText('Comprar caderno');
+    });
+
+    test('> sem texto não cria nada e a busca continua aberta', async ({ page }) => {
+        await page.goto('/');
+        await page.keyboard.press('Control+k');
+        await page.keyboard.type('>');
+        await page.keyboard.press('Enter');
+
+        await expect(page.locator('.palette')).toBeVisible();
+        expect(await page.evaluate(() => localStorage.getItem('my_3d_tasks'))).toBeNull();
+    });
 });

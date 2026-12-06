@@ -1,6 +1,6 @@
 # Arquitetura — Commentarium
 
-> **Atualizado em:** 29/11/2026
+> **Atualizado em:** 06/12/2026
 > **Propósito:** Descrever como o sistema está montado hoje: stack, pastas, servidor, front, dados e testes.
 > **Documentos relacionados:** [`visão.md`](visão.md), [`roadmap.md`](roadmap.md), [`resumo.md`](resumo.md)
 
@@ -73,6 +73,9 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `NotesStorage` | `notes-storage-supabase.js` | CRUD de notas; sincroniza a tabela `notes` pelo `SyncEngine` |
 | `TasksStorage` | `tasks-storage-supabase.js` | CRUD de tarefas; sincroniza a tabela `tasks` pelo `SyncEngine` |
 | `Markdown` | `markdown.js` | Renderiza notas (marked + DOMPurify) e funções de texto: prévia sem marcação, marcar checkbox, continuar lista, formatar seleção e links entre notas (`wikiLinks`, `linkify`, `renameLinks`, `linkQueryAt`). Os `[[Título]]` viram `<a href="#note:Título">` e são ligados pelo título, sem diferença de maiúsculas |
+| `Palette` | `palette.js` | Busca rápida (Ctrl+K) em notas, tarefas, páginas e ações. `> texto` cria tarefa e `+ texto` cria nota pelo `TasksStorage`/`NotesStorage`, por isso as páginas com a busca carregam os dois |
+| `Focus` | `focus.js` | Timer de foco; sessões em `commentarium_focus_sessions`, sincronizadas com `focus_sessions` |
+| `Review` | `review.js` | Revisão espaçada (SM-2) dos cartões `pergunta :: resposta` das notas; agenda em `commentarium_review_cards`, sincronizada com `review_cards` |
 | `ChatStorage` | `chat-storage-supabase.js` | Mensagens diretas + Realtime |
 | `Friends` | `friends.js` | Amigos e solicitações |
 | `ProfilesSync` | `profiles-sync.js` | Publica o perfil em `profiles` e busca usuários |
