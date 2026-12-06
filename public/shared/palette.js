@@ -25,6 +25,7 @@ const Palette = (() => {
     const ACTIONS = [
         { label: 'Nova nota', detail: 'Abre o editor numa nota em branco', path: '/notes/?new=1', icon: 'plus', keywords: 'criar escrever anotar' },
         { label: 'Nova tarefa', detail: 'Vai para o campo de nova tarefa', path: '/tasks/?new=1', icon: 'plus', keywords: 'criar adicionar fazer' },
+        { label: 'Revisar cartões', detail: 'Os cartões pergunta :: resposta que voltam hoje', path: '/notes/?review=1', icon: 'cards', keywords: 'revisão espaçada flashcards memorizar estudar' },
     ];
 
     const ICONS = {
@@ -38,6 +39,7 @@ const Palette = (() => {
         board: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 15c2-4 4-4 5 0s3 4 5 0"/>',
         chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
         plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+        cards: '<rect width="14" height="18" x="3" y="4" rx="2"/><path d="M7 2h12a2 2 0 0 1 2 2v14"/>',
     };
 
     // ==========================================
@@ -269,6 +271,7 @@ const Palette = (() => {
         if (item.kind === 'task' && here.startsWith('/tasks') && typeof TaskApp !== 'undefined') return TaskApp.focusTask(item.id);
         if (item.path === '/notes/?new=1' && here.startsWith('/notes') && typeof NotesApp !== 'undefined') return NotesApp.createAndRender();
         if (item.path === '/tasks/?new=1' && here.startsWith('/tasks') && typeof TaskApp !== 'undefined') return TaskApp.focusNew();
+        if (item.path === '/notes/?review=1' && here.startsWith('/notes') && typeof ReviewSession !== 'undefined') return ReviewSession.open();
         location.href = item.path;
     }
 

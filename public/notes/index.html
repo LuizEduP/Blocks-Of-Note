@@ -49,6 +49,11 @@
                     <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                     <span class="np-remove-label np-btn-label">Remover</span>
                 </button>
+                <button id="btn-review" class="ui-btn np-review" aria-label="Revisar cartões">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="18" x="3" y="4" rx="2"/><path d="M7 2h12a2 2 0 0 1 2 2v14"/></svg>
+                    <span class="np-btn-label">Revisar</span>
+                    <span id="review-count" class="np-review-count ui-mono" hidden></span>
+                </button>
                 <button id="btn-export" class="ui-btn" aria-label="Exportar notas em JSON">
                     <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
                     <span class="np-btn-label">Exportar</span>
@@ -99,7 +104,7 @@
                 </div>
             </div>
 
-            <textarea id="note-text" placeholder="Comece a escrever. Markdown funciona: # título, - lista, - [ ] tarefa, **negrito**, [[outra nota]], #tag" maxlength="50000" aria-label="Conteúdo da nota em Markdown" class="modal-textarea" spellcheck="true"></textarea>
+            <textarea id="note-text" placeholder="Comece a escrever. Markdown funciona: # título, - lista, - [ ] tarefa, **negrito**, [[outra nota]], #tag, pergunta :: resposta" maxlength="50000" aria-label="Conteúdo da nota em Markdown" class="modal-textarea" spellcheck="true"></textarea>
             <div id="link-suggest" class="link-suggest" role="listbox" aria-label="Notas para ligar" hidden></div>
             <div id="note-view" class="note-prose" hidden></div>
 
@@ -117,6 +122,39 @@
                     <button id="btn-save" class="ui-btn ui-btn--primary" aria-label="Fechar a nota">Pronto</button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Revisão: os cartões "pergunta :: resposta" das notas, um por vez. Abre a partir do botão Revisar -->
+    <div id="review-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="review-heading">
+        <div class="review-sheet" id="review-sheet">
+            <header class="review-head">
+                <h2 id="review-heading" class="review-heading">Revisão</h2>
+                <span id="review-progress" class="review-progress ui-mono"></span>
+                <button id="review-close" class="ui-btn ui-btn--ghost ui-icon-btn" aria-label="Fechar revisão">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </header>
+            <div class="review-track" aria-hidden="true"><div id="review-track-fill" class="review-track-fill"></div></div>
+
+            <section id="review-card" class="review-card" aria-live="polite">
+                <button id="review-source" class="review-source" title="Abrir a nota deste cartão"></button>
+                <div id="review-question" class="review-question note-prose"></div>
+                <div id="review-answer" class="review-answer note-prose" hidden></div>
+            </section>
+
+            <!-- Sem cartões, nada para hoje ou revisão concluída -->
+            <section id="review-message" class="review-message" hidden></section>
+
+            <footer id="review-foot" class="review-foot">
+                <button id="review-show" class="ui-btn ui-btn--primary ui-btn--lg review-show">Mostrar resposta <span class="ui-kbd">Espaço</span></button>
+                <div id="review-grades" class="review-grades" role="group" aria-label="Como foi lembrar" hidden>
+                    <button class="review-grade" data-grade="again"><span class="review-grade-name">Errei</span><span class="review-grade-when ui-mono"></span><span class="ui-kbd">1</span></button>
+                    <button class="review-grade" data-grade="hard"><span class="review-grade-name">Difícil</span><span class="review-grade-when ui-mono"></span><span class="ui-kbd">2</span></button>
+                    <button class="review-grade" data-grade="good"><span class="review-grade-name">Bom</span><span class="review-grade-when ui-mono"></span><span class="ui-kbd">3</span></button>
+                    <button class="review-grade" data-grade="easy"><span class="review-grade-name">Fácil</span><span class="review-grade-when ui-mono"></span><span class="ui-kbd">4</span></button>
+                </div>
+            </footer>
         </div>
     </div>
 
@@ -138,8 +176,10 @@
     <script src="../shared/sync.js"></script>
     <script src="../shared/notes-storage-supabase.js"></script>
     <script src="../shared/markdown.js"></script>
+    <script src="../shared/review.js"></script>
     <script src="../shared/chat-storage-supabase.js"></script>
     <script src="../shared/profiles-sync.js"></script>
+    <script src="review-session.js"></script>
     <script src="app.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {

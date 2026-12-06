@@ -241,6 +241,8 @@ body { background: var(--color-bg); color: var(--color-text); }
     background: rgba(0, 0, 0, 0.5);
 }
 .modal-overlay.modal-open { display: flex; animation: overlay-in 200ms var(--ui-ease); }
+/* Com o editor ou a revisão aberta, o balão do chat (z-index alto) não cobre os botões da janela */
+body:has(.modal-overlay.modal-open) .chat-widget-bubble { display: none; }
 @keyframes overlay-in { from { opacity: 0; } }
 
 .modal-content {
@@ -502,6 +504,132 @@ body { background: var(--color-bg); color: var(--color-text); }
 .link-suggest-empty { padding: 8px 10px; font: 400 13px/18px var(--font-sans); color: var(--color-text-muted); }
 .modal-footer-right { display: flex; align-items: center; gap: 8px; }
 
+/* ============ REVISÃO ============ */
+/* Botão Revisar: o número de cartões do dia fica num selo âmbar */
+.np-review { position: relative; }
+.np-review-count {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--color-accent);
+    color: var(--color-bg);
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
+}
+.np-review-count[hidden] { display: none; }
+
+.review-sheet {
+    display: flex;
+    flex-direction: column;
+    width: 600px;
+    max-width: 100%;
+    min-height: min(440px, 80vh);
+    padding: 20px 24px 24px;
+    border: 1px solid var(--ui-hair-strong);
+    border-radius: 20px;
+    background: var(--ui-raised);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+.review-sheet.is-expanding { animation: note-expand 360ms var(--ui-ease); }
+
+.review-head { display: flex; align-items: center; gap: 12px; }
+.review-heading { margin: 0; font: 500 15px/20px var(--font-sans); color: var(--color-text); }
+.review-progress { margin-left: auto; font-size: 12px; color: var(--color-text-muted); }
+.review-track { height: 3px; margin: 12px 0 0; border-radius: 2px; background: var(--ui-hair); overflow: hidden; }
+.review-track-fill {
+    height: 100%;
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 300ms var(--ui-ease);
+}
+
+/* O cartão ocupa o meio; a pergunta é o que importa (Stage the focus) */
+.review-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding: 32px 8px;
+    text-align: center;
+}
+.review-card[hidden], .review-message[hidden], .review-foot[hidden], .review-grades[hidden], .review-show[hidden] { display: none; }
+.review-card.is-entering { animation: review-in 240ms var(--ui-ease); }
+@keyframes review-in { from { opacity: 0; transform: translateY(6px); } }
+
+.review-source {
+    align-self: center;
+    padding: 2px 8px;
+    border: none;
+    border-radius: 6px;
+    background: var(--ui-raised-2);
+    color: var(--color-text-muted);
+    font: 400 12px/18px var(--font-sans);
+    cursor: pointer;
+    transition: color var(--ui-fast) var(--ui-ease), background-color var(--ui-fast) var(--ui-ease);
+}
+.review-source:hover { color: var(--color-text); background: var(--ui-raised-3); }
+.review-source:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* Usam .note-prose para formatar o Markdown, mas sem o layout de painel do modo leitura */
+.review-question, .review-answer { flex: none; overflow: visible; padding: 0; border-top: none; }
+.review-question { font: 500 24px/32px 'Space Grotesk', var(--font-display); letter-spacing: -0.01em; color: var(--color-text); }
+.review-answer {
+    padding-top: 16px;
+    border-top: 1px dashed var(--ui-hair-strong);
+    font-size: 18px;
+    line-height: 28px;
+    color: var(--color-text-secondary);
+    animation: ui-reveal 320ms var(--ui-ease);
+}
+.review-question p, .review-answer p { margin: 0; }
+
+.review-foot { display: flex; justify-content: center; }
+.review-show { gap: 10px; min-width: 240px; }
+.review-show .ui-kbd { background: transparent; border-color: currentColor; color: inherit; opacity: 0.6; }
+
+/* As quatro respostas lado a lado, cada uma diz quando o cartão volta */
+.review-grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; animation: ui-reveal 260ms var(--ui-ease); }
+.review-grade {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 8px;
+    border: 1px solid var(--ui-hair);
+    border-radius: 12px;
+    background: var(--ui-raised-2);
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+.review-grade:hover { background: var(--ui-raised-3); border-color: var(--ui-hair-strong); }
+.review-grade:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.review-grade[data-grade="again"] .review-grade-name { color: var(--np-danger); }
+.review-grade[data-grade="good"] { border-color: color-mix(in srgb, var(--color-accent) 50%, transparent); }
+.review-grade-name { font: 500 14px/20px var(--font-sans); }
+.review-grade-when { font-size: 12px; color: var(--color-text-muted); }
+.review-grade .ui-kbd { margin-top: 2px; }
+
+.review-message {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 32px 16px;
+    text-align: center;
+    font: 400 15px/24px var(--font-sans);
+    color: var(--color-text-secondary);
+}
+.review-message p { margin: 0; max-width: 420px; }
+.review-message code { padding: 2px 6px; border-radius: 6px; background: var(--ui-raised-2); font: 400 0.9em/1 var(--font-mono-ui); color: var(--color-text); }
+.review-message-title { margin: 0 0 4px; font: 500 22px/28px 'Space Grotesk', var(--font-display); color: var(--color-text); }
+.review-message-close { margin-top: 12px; }
+
 /* ============ RESPONSIVO ============ */
 @media (max-width: 768px) {
     .np { padding: 72px 16px 48px; }
@@ -519,8 +647,15 @@ body { background: var(--color-bg); color: var(--color-text); }
     .modal-title-input { font-size: 22px; }
     .modal-tip { display: none; }
     .modal-footer-right { width: 100%; justify-content: flex-end; }
+
+    /* No celular o número vira um selo no canto do botão-ícone */
+    .np-review-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; font-size: 11px; line-height: 18px; }
+    .review-sheet { width: 100%; min-height: 70vh; border-radius: 20px 20px 0 0; padding: 20px 16px 16px; }
+    .review-question { font-size: 21px; line-height: 28px; }
+    .review-grade .ui-kbd { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .note-card, .modal-overlay.modal-open, .modal-content.is-expanding { animation: none; }
+    .note-card, .modal-overlay.modal-open, .modal-content.is-expanding,
+    .review-sheet.is-expanding, .review-card.is-entering, .review-answer, .review-grades { animation: none; }
 }

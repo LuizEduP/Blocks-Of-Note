@@ -751,6 +751,8 @@ const NotesApp = (() => {
         }
 
         render(notes, Boolean(query || state.tag));
+        // Cartões novos ou apagados no texto mudam o número do botão Revisar
+        ReviewSession.updateCount();
 
         const announce = document.getElementById('search-announce');
         if (announce) {
@@ -850,12 +852,13 @@ const NotesApp = (() => {
         goToNote(id);
     }
 
-    /** ?open=<id> abre a nota; ?new=1 cria uma. Depois limpa o endereço */
+    /** ?open=<id> abre a nota; ?new=1 cria uma; ?review=1 abre a revisão. Depois limpa o endereço */
     function handleUrlParams() {
         const params = new URLSearchParams(location.search);
         if (params.has('open')) openNote(params.get('open'));
         else if (params.has('new')) handleCreate();
-        if (params.has('open') || params.has('new')) history.replaceState(null, '', location.pathname);
+        else if (params.has('review')) ReviewSession.open();
+        if (['open', 'new', 'review'].some(p => params.has(p))) history.replaceState(null, '', location.pathname);
     }
 
     function init() {
