@@ -35,6 +35,7 @@
 | 06/12/2026 | Relatório da semana no Hub: foco por matéria, cartões revisados e atrasadas, sem tabela nova |
 | 06/12/2026 | Mapa das notas: grafo dos `[[links]]` na página de Notas, com a nota apontada e as vizinhas em destaque |
 | 06/12/2026 | Focar junto: salas de foco no Hub pelo WebSocket (código e convite `/hub/?sala=`), cada um com o seu timer e a sua sessão |
+| 06/12/2026 | PDF ao lado da nota: leitor pdf.js no editor, PDF no IndexedDB do aparelho e citações `[p. N]` que voltam à página |
 
 ---
 

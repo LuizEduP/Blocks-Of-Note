@@ -334,6 +334,14 @@ const NotesApp = (() => {
                 a.addEventListener('click', (e) => { e.preventDefault(); showTag(tag); });
                 return;
             }
+            if (href.startsWith(PdfPane.PAGE_HREF)) {
+                // [p. 12](#page:12), escrito pelo "Citar página": leva o PDF ao lado de volta à página
+                const page = Number(href.slice(PdfPane.PAGE_HREF.length));
+                a.classList.add('page-link');
+                a.title = `Ir para a página ${page} do PDF`;
+                a.addEventListener('click', (e) => { e.preventDefault(); PdfPane.goTo(page); });
+                return;
+            }
             if (href.startsWith(Markdown.NOTE_HREF)) {
                 // [[Nota]]: abre a nota; se ainda não existe, fica tracejado e cria ao clicar (como no Obsidian)
                 const target = decodeURIComponent(href.slice(Markdown.NOTE_HREF.length));
@@ -547,6 +555,16 @@ const NotesApp = (() => {
         scheduleSave();
     }
 
+    /** Escreve `text` onde está o cursor, separado por espaço do que vem antes (o "Citar página" do PDF usa) */
+    function insertText(text) {
+        const { value, selectionStart: start, selectionEnd: end } = elements.noteText;
+        const before = value.slice(0, start);
+        const glue = before && !/\s$/.test(before) ? ' ' : '';
+        replaceText(before + glue + text + value.slice(end), start + glue.length + text.length);
+        if (state.mode === 'read') renderView();
+        else elements.noteText.focus();
+    }
+
     /** Atalhos do editor: Enter continua listas, Ctrl B/I/K formatam a seleção */
     function handleEditorKeys(e) {
         const ta = elements.noteText;
@@ -651,6 +669,7 @@ const NotesApp = (() => {
         setSaveStatus('saved', 'Salva sozinha enquanto você escreve');
         // Nota com conteúdo abre para ler; nota vazia abre para escrever
         setMode(elements.noteText.value.trim() ? 'read' : 'write');
+        PdfPane.attach(id);
 
         elements.modal.classList.add('modal-open');
         expandFromCard(id);
@@ -670,9 +689,13 @@ const NotesApp = (() => {
 
         const { title, content } = currentFields();
         const isEmpty = !title.trim() && !content.trim();
-        if (isEmpty) deleteNoteById(id);
+        if (isEmpty) {
+            deleteNoteById(id);
+            PdfPane.forget(id);
+        }
 
         elements.modal.classList.remove('modal-open');
+        PdfPane.detach();
         document.removeEventListener('keydown', trapFocus);
         state.currentNoteId = null;
         handleSearch();
@@ -717,6 +740,7 @@ const NotesApp = (() => {
 
     function handleDelete(id, cardElement) {
         deleteNoteById(id);
+        PdfPane.forget(id);
         cardElement.classList.add('removing-animation');
         setTimeout(() => {
             handleSearch();
@@ -876,7 +900,7 @@ const NotesApp = (() => {
         handleUrlParams();
     }
 
-    return { init, createAndRender, openNote, openToday };
+    return { init, createAndRender, openNote, openToday, insertText };
 })();
 
 document.addEventListener('DOMContentLoaded', () => NotesApp.init());

@@ -83,6 +83,7 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `Exams` | `exams.js` | Provas do modo prova (`commentarium_exams`, sincronizadas com `exams`). Na semana da prova (7 dias), `Review.dueCards` recebe as notas da `#tag` e Tarefas ordena a matéria primeiro |
 | `WeekReport` | `week-report.js` | Relatório dos últimos 7 dias no Hub: foco no total e pela primeira `#tag` da tarefa focada, cartões revisados (pelo `updatedAt` da agenda) e atrasadas. Só lê o que já existe |
 | `NoteGraph` | `note-graph.js` | Mapa das notas: liga as notas pelos `[[links]]` (`Markdown.wikiLinks`) e calcula as posições por forças, sempre igual para o mesmo grafo. A janela fica em `notes/note-map.js` |
+| `PdfStore` | `pdf-store.js` | PDF de cada nota no IndexedDB, só neste aparelho; confere o começo `%PDF-` e o limite de 50 MB antes de guardar. A janela fica em `notes/pdf-pane.js`, que baixa o pdf.js do CDN só ao abrir um PDF |
 | `Ics` | `ics.js` | Monta o arquivo de calendário (.ics) com as tarefas pendentes que têm data |
 | `ChatStorage` | `chat-storage-supabase.js` | Mensagens diretas + Realtime |
 | `Friends` | `friends.js` | Amigos e solicitações |
@@ -137,7 +138,9 @@ O **localStorage é a fonte imediata**; o Supabase é a cópia na nuvem quando h
 | `commentarium-theme` | ID da paleta |
 | `commentarium_user_profile`, `commentarium_supabase_auth` | Perfil e sessão |
 | `commentarium_friends`, `commentarium_friend_requests` | Amigos |
-| `blocks-chat-username` | Nome usado no quadro colaborativo |
+| `blocks-chat-username` | Nome usado no quadro colaborativo e no Focar junto (texto puro) |
+
+Fora do localStorage, o **IndexedDB** `commentarium-pdfs` guarda o PDF de cada nota (`{ noteId, name, size, blob, page, addedAt }`), só neste aparelho.
 
 Datas de tarefa são `YYYY-MM-DD` **no fuso local**. Use `Utils.toDateKey(new Date())` para "hoje": `toISOString()` está em UTC e no Brasil vira o dia seguinte depois das 21h.
 

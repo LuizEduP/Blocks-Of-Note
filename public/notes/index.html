@@ -90,6 +90,12 @@
             <div class="modal-header">
                 <div class="modal-header-top">
                     <input type="text" id="note-title-input" placeholder="Sem título" maxlength="200" aria-label="Título da nota" class="modal-title-input">
+                    <!-- PDF ao lado da nota: sem PDF, escolhe o arquivo; com PDF, mostra ou esconde o painel -->
+                    <button id="btn-pdf" class="ui-btn ui-btn--sm note-pdf" aria-pressed="false" aria-label="Abrir um PDF ao lado da nota (fica só neste aparelho)" title="Abrir um PDF ao lado da nota (fica só neste aparelho)">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+                        PDF
+                    </button>
+                    <input type="file" id="pdf-file" accept="application/pdf,.pdf" hidden>
                     <!-- Alterna escrever (Markdown) e ler (renderizado); o ícone troca com desfoque -->
                     <button id="btn-mode" class="ui-btn ui-btn--sm note-mode" aria-pressed="false" title="Alternar leitura e escrita (Ctrl E)">
                         <span class="ui-swap">
@@ -108,7 +114,7 @@
                 </div>
             </div>
 
-            <textarea id="note-text" placeholder="Comece a escrever. Markdown funciona: # título, - lista, - [ ] tarefa @sexta, **negrito**, [[outra nota]], #tag, pergunta :: resposta, {{lacuna}}" maxlength="50000" aria-label="Conteúdo da nota em Markdown" class="modal-textarea" spellcheck="true"></textarea>
+            <textarea id="note-text" placeholder="Comece a escrever. Markdown funciona: # título, - lista, - [ ] tarefa @sexta, **negrito**, [[outra nota]], #tag, pergunta :: resposta, {{lacuna}}. O botão PDF abre um PDF ao lado" maxlength="50000" aria-label="Conteúdo da nota em Markdown" class="modal-textarea" spellcheck="true"></textarea>
             <div id="link-suggest" class="link-suggest" role="listbox" aria-label="Notas para ligar" hidden></div>
             <div id="note-view" class="note-prose" hidden></div>
 
@@ -126,6 +132,34 @@
                     <button id="btn-save" class="ui-btn ui-btn--primary" aria-label="Fechar a nota">Pronto</button>
                 </div>
             </div>
+
+            <!-- O PDF da nota, ao lado do texto. Fica só neste aparelho (IndexedDB) -->
+            <aside id="pdf-pane" class="pdf-pane" aria-label="PDF da nota" hidden>
+                <div class="pdf-bar">
+                    <span id="pdf-name" class="pdf-name"></span>
+                    <div class="pdf-nav">
+                        <button id="pdf-prev" class="ui-btn ui-btn--ghost ui-btn--sm ui-icon-btn" aria-label="Página anterior">
+                            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                        </button>
+                        <input id="pdf-page" class="pdf-page ui-mono" type="number" min="1" value="1" aria-label="Página do PDF">
+                        <span id="pdf-total" class="pdf-total ui-mono">/ 0</span>
+                        <button id="pdf-next" class="ui-btn ui-btn--ghost ui-btn--sm ui-icon-btn" aria-label="Próxima página">
+                            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                    </div>
+                    <button id="pdf-cite" class="ui-btn ui-btn--sm" title="Escreve [p. N] na nota; no modo leitura, o link volta a esta página">Citar página</button>
+                    <button id="pdf-remove" class="ui-btn ui-btn--ghost ui-btn--sm ui-icon-btn" aria-label="Tirar o PDF da nota">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                    </button>
+                    <button id="pdf-hide" class="ui-btn ui-btn--ghost ui-btn--sm ui-icon-btn" aria-label="Esconder o PDF">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </div>
+                <div id="pdf-stage" class="pdf-stage" tabindex="0" aria-label="Página do PDF. Setas trocam a página">
+                    <canvas id="pdf-canvas" class="pdf-canvas"></canvas>
+                    <p id="pdf-status" class="pdf-status" role="status" hidden></p>
+                </div>
+            </aside>
         </div>
     </div>
 
@@ -205,8 +239,10 @@
     <script src="../shared/chat-storage-supabase.js"></script>
     <script src="../shared/profiles-sync.js"></script>
     <script src="../shared/note-graph.js"></script>
+    <script src="../shared/pdf-store.js"></script>
     <script src="review-session.js"></script>
     <script src="note-map.js"></script>
+    <script src="pdf-pane.js"></script>
     <script src="app.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {

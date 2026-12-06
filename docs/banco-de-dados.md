@@ -72,6 +72,7 @@ O [`migration.sql`](../supabase/migration.sql) já tem tudo abaixo. **Falta roda
 - A nota guarda o **caminho** da imagem no Markdown, e a página troca por um link assinado na hora de mostrar (o link assinado expira, então não pode ficar salvo no texto).
 - Limite por arquivo e tipos aceitos (png, jpg, webp, gif).
 - Hoje o quadro também guarda a imagem em base64 dentro do bloco (`block.content`). Antes de salvar as salas, as imagens precisam ir para o Storage.
+- **PDF ao lado da nota (06/12/2026):** hoje o PDF fica **só no aparelho**, no IndexedDB (`commentarium-pdfs`, um por nota, até 50 MB). Para aparecer em outro aparelho: um bucket privado `note-pdfs` no mesmo modelo (`<user_id>/<nota>.pdf`, só o dono) e uma tabela `note_pdfs` (`note_id`, `user_id`, `name`, `size`, `path`, `page`, `updated_at`) para lembrar o arquivo e a página. As citações `[p. 12](#page:12)` já estão no texto da nota e não mudam.
 
 ### 4.3 Workspace salvo e bloco de workspace dentro da nota
 - **Reaproveitar `workspaces`**, com `id` = código da sala (ex.: `5YN2U4`), `title`, `created_by` e uma coluna nova **`board JSONB`** com `{ blocks, arrows, strokes }` (até 500 de cada, como o servidor já limita). Uma linha por sala é mais simples que uma linha por bloco.
