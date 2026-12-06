@@ -24,6 +24,8 @@
 ```
 ├── server.js                  # HTTP estático + API /api/workspaces + WebSocket
 ├── focus-rooms.js             # Salas do Focar junto (usado pelo server.js)
+├── workspace-rooms.js         # Salas do Workspace em disco e miniatura (usado pelo server.js)
+├── data/rooms/                # Uma sala do Workspace por arquivo (<CÓDIGO>.json, fora do git)
 ├── data/workspaces.json       # Workspaces salvos pelo lobby do /workspace/
 ├── supabase/migration.sql     # Tabelas e políticas RLS
 ├── public/                    # Tudo que o navegador recebe
@@ -51,7 +53,8 @@ Cada página tem o trio `index.html` + `app.js` + `style.css`.
 
 - **Arquivos estáticos** de `public/`. `/pasta` redireciona para `/pasta/` para os caminhos relativos funcionarem; `/taskboard` redireciona para `/tasks/` (página antiga).
 - **API** `GET/POST /api/workspaces` e `DELETE /api/workspaces/:code`, gravando em `data/workspaces.json`.
-- **WebSocket** do quadro colaborativo. As salas ficam **só na memória** (`Map<código, sala>`): até 500 blocos, 500 setas, 500 traços e 200 mensagens por sala. Reiniciar o servidor apaga as salas.
+- **API das salas** (bloco de workspace dos Documentos): `POST /api/rooms` cria uma sala vazia e responde `201 { code, title }`; `GET /api/rooms/:código` responde `{ code, count, preview }` (miniatura: blocos com texto curto, imagens só como retângulo, setas entre centros, traços com até ~60 pontos e cor conferida, e os limites), `404` se a sala não existe e `400` se o código não é só letras maiúsculas e números.
+- **WebSocket** do quadro colaborativo. As salas ficam na memória (`Map<código, sala>`, até 500 blocos, 500 setas, 500 traços e 200 mensagens por sala) e são gravadas em `data/rooms/<CÓDIGO>.json` 1,5 s depois da última mudança e ao desligar (`workspace-rooms.js`). Uma sala que não está na memória é lida do disco quando alguém entra. No Railway, o disco só dura entre deploys com um volume montado em `data/`.
 - Mensagens do protocolo (JSON com `type`): `create-room`, `join-room`, `doc-title`, `block-create`, `block-update`, `block-move`, `block-delete`, `blocks-sync`, `arrow-create`, `arrow-delete`, `draw-stroke`, `draw-clear`, `draw-undo`, `send-message`. O servidor responde com `room-created` e `room-joined` (com `count` de pessoas e as `arrows` da sala), `user-joined`, `user-left`, `draw-sync`, `new-message` (com `userId` para o cliente reconhecer as próprias mensagens) e `error`.
 - **Focar junto** (`focus-rooms.js`): salas de foco do Hub no mesmo WebSocket, separadas das salas do quadro. Também só na memória, até 12 pessoas, e a sala some quando a última sai. O cliente manda `focus-create`, `focus-join` (com `code`), `focus-status` e `focus-leave`, sempre com `name` e `status` (`{ state: idle | running | paused, taskTitle, remainingMs }`, conferido e cortado no servidor). O servidor responde `focus-room` (com `you`, o id desta conexão), `focus-members` para todos da sala e `focus-error`. O fim do foco é guardado pelo relógio do servidor, então quem entra depois vê o tempo certo. Cada um grava a própria sessão pelo `Focus`; a sala não grava nada
 - **Setas** (`{ id, from, to }`) ligam dois blocos pelo id. O servidor só aceita seta entre blocos que existem na sala, ignora seta repetida e, ao apagar um bloco, apaga as setas dele.
@@ -102,7 +105,7 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 |------|--------|--------|
 | `/` | `homepage.js` | IIFE + Three.js/GSAP |
 | `/notes/` | `NotesApp` | IIFE (state, elements, UI, controller) |
-| `/docs/` | `DocsApp` + `DocEditor` | IIFE. `DocsApp` cuida da lista e do salvar sozinho; `DocEditor` do TipTap, do menu "/" e da barra de seleção. O texto é guardado em Markdown (`@tiptap/markdown`) |
+| `/docs/` | `DocsApp` + `DocEditor` | IIFE. `DocsApp` cuida da lista e do salvar sozinho; `DocEditor` do TipTap, do menu "/" e da barra de seleção. O texto é guardado em Markdown (`@tiptap/markdown`). O bloco de workspace (`docs/workspace-block.js`) é um nó do TipTap salvo como `![[workspace:CÓDIGO]]`; aberto, mostra `/workspace/?sala=CÓDIGO&embed=1` num iframe (`embed=1` esconde a navegação e o chat do site, `sala` entra direto na sala) |
 | `/tasks/` | `TaskApp` | IIFE |
 | `/workspace/` | classe `Workspace` | Canvas para desenho + blocos DOM (texto, imagem e formas de fluxograma), setas num SVG entre o desenho e os blocos, zoom/pan, reconexão. A geometria das formas e das setas fica em `workspace/flow.js` (global `Flow`) |
 | `/chat/` | IIFE | Usa `ChatStorage` e `Friends` |

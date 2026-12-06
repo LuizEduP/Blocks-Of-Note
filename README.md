@@ -254,6 +254,8 @@ Commentarium/
 - Editar e remarcar tarefa: clicar numa tarefa pendente abre a edição no próprio cartão (título, data, hora, urgência, local e descrição), com atalhos Hoje, Amanhã, Daqui a 1 semana e Sem data. Concluir continua no círculo; as tarefas das notas seguem concluindo com o clique
 - Semana em Tarefas: os 7 dias com as tarefas e as provas de cada um, as atrasadas no topo, "+" para criar tarefa num dia e arrastar uma tarefa para outro dia para remarcar. Também no Ctrl+K como "Semana"
 - Documentos: aba nova para textos longos, com o texto já formatado enquanto você digita. Digite `/` para inserir títulos, listas, checklist, citação, código, divisor ou tabela; selecione um trecho para negrito, itálico, tachado, código ou link. Os atalhos de Markdown (`#`, `-`, `[ ]`, `>`) continuam valendo, salva sozinho e sincroniza com o login
+- Workspace dentro do documento: no menu `/`, "Novo workspace" cria um quadro ali mesmo e "Trazer workspace" traz um quadro salvo ou pelo código da sala. O bloco mostra a miniatura (formas, setas e traços), e "Abrir" expande o próprio bloco até a tela toda com o Workspace de verdade; "Voltar para o documento" (ou Esc) recolhe. No Markdown o bloco é a linha `![[workspace:CÓDIGO]]`
+- Salas do Workspace salvas em disco: o quadro (blocos, setas, traços, chat e título) não some mais quando o servidor reinicia. Fica em `data/rooms/<CÓDIGO>.json`
 - Dia no calendário do Hub: clicar num dia abre, dentro do calendário, as provas e as tarefas dele (concluir com um clique) e um campo para criar tarefa naquele dia. Dias de prova ganham um traço âmbar
 
 ### 06/12/2026 — Banco de dados mais seguro

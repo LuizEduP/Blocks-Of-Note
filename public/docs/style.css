@@ -205,6 +205,88 @@ body { background: var(--color-bg); color: var(--color-text); }
 .doc-slash-label { font: 500 14px/20px var(--font-sans); }
 .doc-slash-hint { font: 400 12px/16px var(--font-sans); color: var(--color-text-muted); }
 
+/* Grupos do menu (Lei de Hick: blocos de texto e o quadro separados) */
+.doc-slash-group { margin: 6px 10px 2px; font: 500 11px/16px var(--font-sans); color: var(--color-text-muted); }
+.doc-slash-group:first-child { margin-top: 2px; }
+
+/* "Trazer workspace": o próprio menu vira a escolha do quadro */
+.doc-bring { display: flex; flex-direction: column; gap: 2px; }
+.doc-bring-back {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 8px; border: none; border-radius: 8px;
+    background: transparent; color: var(--color-text);
+    font: 500 14px/20px var(--font-sans); cursor: pointer; text-align: left;
+}
+.doc-bring-back:hover, .doc-bring-back:focus-visible { background: var(--ui-raised-3); }
+.doc-bring-list { display: flex; flex-direction: column; max-height: 168px; overflow-y: auto; }
+.doc-bring-board {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border: none; border-radius: 8px;
+    background: transparent; color: var(--color-text); text-align: left; cursor: pointer;
+}
+.doc-bring-board .doc-slash-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-bring-board:hover, .doc-bring-board:focus-visible { background: var(--ui-raised-3); outline: none; }
+.doc-bring-note { margin: 4px 10px 6px; font: 400 12px/18px var(--font-sans); color: var(--color-text-muted); }
+.doc-bring-form { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--ui-hair); }
+.doc-bring-form .doc-slash-group { display: block; }
+.doc-bring-row { display: flex; gap: 6px; padding: 2px 4px 4px; }
+.doc-bring-input {
+    flex: 1; min-width: 0; height: 32px; padding: 0 10px;
+    border: 1px solid var(--ui-hair-strong); border-radius: 8px; outline: none;
+    background: var(--color-bg); color: var(--color-text);
+    font: 500 13px/1 var(--font-mono-ui); text-transform: uppercase; letter-spacing: 0.04em;
+}
+.doc-bring-input:focus { border-color: var(--color-accent); }
+.doc-bring-input::placeholder { text-transform: none; letter-spacing: 0; color: var(--color-text-muted); }
+
+/* ============ BLOCO DE WORKSPACE ============ */
+.ws-block { margin: 20px 0 0; user-select: none; }
+.ws-block-card {
+    display: flex; flex-direction: column;
+    height: 280px;
+    border: 1px solid var(--ui-hair-strong);
+    border-radius: 16px;
+    background: var(--ui-raised);
+    overflow: hidden;
+}
+.ProseMirror-selectednode > .ws-block-card { border-color: var(--color-accent); }
+.ws-block-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 10px 10px 14px;
+    border-bottom: 1px solid var(--ui-hair);
+    font: 400 13px/20px var(--font-sans);
+}
+.ws-block-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--ui-raised-3); color: var(--color-accent); }
+.ws-block-title { font-weight: 500; color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ws-block-code, .ws-block-count { color: var(--color-text-muted); font-size: 12px; white-space: nowrap; }
+.ws-block-count:empty { display: none; }
+.ws-block-remove { margin-left: auto; }
+.ws-block-toggle { gap: 6px; }
+.ws-block-body { flex: 1; min-height: 0; display: grid; place-items: center; color: var(--color-text-secondary); }
+.ws-block-preview { width: 100%; height: 100%; padding: 8px; box-sizing: border-box; }
+.ws-block-note, .ws-block-shape { fill: var(--ui-raised-3); stroke: var(--ui-hair-strong); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.ws-block-image { fill: var(--ui-raised-2); stroke: var(--ui-hair-strong); stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.ws-block-arrow { stroke: var(--color-text-muted); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.ws-block-text { fill: var(--color-text); font: 500 15px var(--font-sans); }
+.ws-block-empty { margin: 0; padding: 0 24px; text-align: center; font: 400 14px/22px var(--font-sans); color: var(--color-text-muted); }
+
+/* Aberto: o mesmo cartão cobre a tela, com o Workspace de verdade dentro */
+.ws-block-card.is-open {
+    position: fixed; inset: 0; z-index: 200;
+    height: auto; border: none; border-radius: 0;
+    background: var(--color-bg);
+}
+.ws-block-card.is-open .ws-block-remove { display: none; }
+.ws-block-card.is-open .ws-block-toggle { margin-left: auto; }
+.ws-block-frame { width: 100%; height: 100%; border: none; display: block; }
+.ws-block-card.is-open .ws-block-body { display: block; }
+body.has-open-workspace { overflow: hidden; }
+
+@media (max-width: 600px) {
+    .ws-block-card { height: 220px; }
+    .ws-block-code, .ws-block-count { display: none; }
+}
+
 /* ============ BARRA DE SELEÇÃO ============ */
 .doc-bubble {
     position: absolute;

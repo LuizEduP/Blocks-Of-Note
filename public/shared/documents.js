@@ -16,18 +16,33 @@ const Documents = (() => {
      * `command` é o nome que o editor (docs/editor.js) sabe executar.
      */
     const SLASH_ITEMS = [
-        { command: 'paragraph', label: 'Texto', hint: 'Parágrafo comum', markdown: '', keywords: 'texto paragrafo normal' },
-        { command: 'heading1', label: 'Título 1', hint: 'Título grande de seção', markdown: '#', keywords: 'titulo cabecalho h1' },
-        { command: 'heading2', label: 'Título 2', hint: 'Título médio', markdown: '##', keywords: 'titulo subtitulo h2' },
-        { command: 'heading3', label: 'Título 3', hint: 'Título pequeno', markdown: '###', keywords: 'titulo h3' },
-        { command: 'bulletList', label: 'Lista', hint: 'Lista com marcadores', markdown: '-', keywords: 'lista marcadores topicos' },
-        { command: 'orderedList', label: 'Lista numerada', hint: 'Lista com números', markdown: '1.', keywords: 'lista numerada ordem passos' },
-        { command: 'taskList', label: 'Checklist', hint: 'Itens para marcar', markdown: '[ ]', keywords: 'checklist tarefas caixa marcar todo' },
-        { command: 'blockquote', label: 'Citação', hint: 'Trecho destacado', markdown: '>', keywords: 'citacao quote destaque' },
-        { command: 'codeBlock', label: 'Código', hint: 'Bloco de código', markdown: '```', keywords: 'codigo code programacao' },
-        { command: 'divider', label: 'Divisor', hint: 'Linha entre seções', markdown: '---', keywords: 'divisor linha separador' },
-        { command: 'table', label: 'Tabela', hint: 'Tabela 3 × 3 com cabeçalho', markdown: '', keywords: 'tabela grade colunas linhas' },
+        { command: 'paragraph', label: 'Texto', hint: 'Parágrafo comum', markdown: '', keywords: 'texto paragrafo normal', group: 'Blocos' },
+        { command: 'heading1', label: 'Título 1', hint: 'Título grande de seção', markdown: '#', keywords: 'titulo cabecalho h1', group: 'Blocos' },
+        { command: 'heading2', label: 'Título 2', hint: 'Título médio', markdown: '##', keywords: 'titulo subtitulo h2', group: 'Blocos' },
+        { command: 'heading3', label: 'Título 3', hint: 'Título pequeno', markdown: '###', keywords: 'titulo h3', group: 'Blocos' },
+        { command: 'bulletList', label: 'Lista', hint: 'Lista com marcadores', markdown: '-', keywords: 'lista marcadores topicos', group: 'Blocos' },
+        { command: 'orderedList', label: 'Lista numerada', hint: 'Lista com números', markdown: '1.', keywords: 'lista numerada ordem passos', group: 'Blocos' },
+        { command: 'taskList', label: 'Checklist', hint: 'Itens para marcar', markdown: '[ ]', keywords: 'checklist tarefas caixa marcar todo', group: 'Blocos' },
+        { command: 'blockquote', label: 'Citação', hint: 'Trecho destacado', markdown: '>', keywords: 'citacao quote destaque', group: 'Blocos' },
+        { command: 'codeBlock', label: 'Código', hint: 'Bloco de código', markdown: '```', keywords: 'codigo code programacao', group: 'Blocos' },
+        { command: 'divider', label: 'Divisor', hint: 'Linha entre seções', markdown: '---', keywords: 'divisor linha separador', group: 'Blocos' },
+        { command: 'table', label: 'Tabela', hint: 'Tabela 3 × 3 com cabeçalho', markdown: '', keywords: 'tabela grade colunas linhas', group: 'Blocos' },
+        { command: 'workspaceNew', label: 'Novo workspace', hint: 'Quadro para desenhar e ligar ideias', markdown: '', keywords: 'workspace quadro lousa desenho fluxograma novo', group: 'Workspace' },
+        { command: 'workspaceBring', label: 'Trazer workspace', hint: 'Um quadro que você já tem', markdown: '›', keywords: 'workspace quadro lousa trazer existente codigo sala', group: 'Workspace' },
     ];
+
+    // O bloco de workspace no Markdown: uma linha só, com o código da sala
+    const WORKSPACE_LINE = /^!\[\[workspace:([A-Z0-9]{2,12})\]\][ \t]*(?:\n|$)/;
+
+    function workspaceMarkdown(code) {
+        return `![[workspace:${code}]]`;
+    }
+
+    /** O começo do texto é uma linha de bloco de workspace? @returns {{ code, raw } | null} */
+    function parseWorkspaceLine(src) {
+        const match = WORKSPACE_LINE.exec(src);
+        return match ? { code: match[1], raw: match[0] } : null;
+    }
 
     /** Minúsculas e sem acento: "Título" e "titulo" são o mesmo */
     function fold(text) {
@@ -86,5 +101,5 @@ const Documents = (() => {
         return !doc.title.trim() && !doc.content.trim();
     }
 
-    return { TITLE_MAX, CONTENT_MAX, SLASH_ITEMS, slashQuery, filterSlash, check, displayTitle, excerpt, byUpdated, isEmpty };
+    return { TITLE_MAX, CONTENT_MAX, SLASH_ITEMS, workspaceMarkdown, parseWorkspaceLine, slashQuery, filterSlash, check, displayTitle, excerpt, byUpdated, isEmpty };
 })();

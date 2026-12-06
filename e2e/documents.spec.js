@@ -77,7 +77,7 @@ test.describe('Documentos', () => {
         await page.keyboard.type('/');
         const menu = page.locator('#doc-slash');
         await expect(menu).toBeVisible();
-        await expect(menu.locator('.doc-slash-item')).toHaveCount(11);
+        await expect(menu.locator('.doc-slash-item')).toHaveCount(13);
         await page.keyboard.type('titulo');
         await expect(menu.locator('.doc-slash-item')).toHaveCount(3);
         await page.keyboard.press('ArrowDown');

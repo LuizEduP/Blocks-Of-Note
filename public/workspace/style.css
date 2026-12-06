@@ -749,3 +749,7 @@ body { background: var(--color-bg); color: var(--color-text); }
     .lobby-main, .pv-window, .ws-chat-msg, .toast, .room-chat.is-opening, .ws-modal, .ws-modal-box { animation: none; }
     .pv-stroke { animation: none; stroke-dashoffset: 0; }
 }
+
+/* ============ DENTRO DE UM DOCUMENTO (?embed=1) ============ */
+.is-embed .navbar, .is-embed #btn-leave-room, .is-embed .chat-widget-bubble, .is-embed .chat-widget-popup { display: none; }
+.is-embed .ws-section { padding-top: 0; }

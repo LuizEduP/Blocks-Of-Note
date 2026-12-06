@@ -37,6 +37,28 @@ describe('Documents.filterSlash', () => {
         expect(Documents.filterSlash('todo').map(i => i.command)).toEqual(['taskList']);
         expect(Documents.filterSlash('xyz')).toEqual([]);
     });
+
+    it('"quadro" acha os dois do grupo Workspace, que vem depois dos blocos', () => {
+        expect(Documents.filterSlash('quadro').map(i => i.command)).toEqual(['workspaceNew', 'workspaceBring']);
+        const groups = Documents.SLASH_ITEMS.map(i => i.group);
+        expect(groups.lastIndexOf('Blocos')).toBeLessThan(groups.indexOf('Workspace'));
+    });
+});
+
+describe('Documents: bloco de workspace no Markdown', () => {
+    it('a linha volta com o mesmo código', () => {
+        const line = Documents.workspaceMarkdown('5YN2U4');
+        expect(line).toBe('![[workspace:5YN2U4]]');
+        expect(Documents.parseWorkspaceLine(`${line}\n\nDepois`)).toEqual({ code: '5YN2U4', raw: `${line}\n` });
+        expect(Documents.parseWorkspaceLine(line)).toEqual({ code: '5YN2U4', raw: line });
+    });
+
+    it('só reconhece a linha inteira, com código de letras maiúsculas e números', () => {
+        expect(Documents.parseWorkspaceLine('Texto ![[workspace:ABC123]]')).toBeNull();
+        expect(Documents.parseWorkspaceLine('![[workspace:abc]]')).toBeNull();
+        expect(Documents.parseWorkspaceLine('![[workspace:ABC123]] e mais')).toBeNull();
+        expect(Documents.parseWorkspaceLine('![[workspace:../X]]')).toBeNull();
+    });
 });
 
 describe('Documents.check', () => {

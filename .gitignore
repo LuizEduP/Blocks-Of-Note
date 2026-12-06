@@ -46,3 +46,6 @@ c
 test-pages.ps1
 ANALISE_MELHORIAS.md
 plans/
+
+# Salas do Workspace gravadas pelo servidor
+data/rooms/

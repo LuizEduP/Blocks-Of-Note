@@ -38,6 +38,7 @@
 | 06/12/2026 | PDF ao lado da nota: leitor pdf.js no editor, PDF no IndexedDB do aparelho e citações `[p. N]` que voltam à página |
 | 06/12/2026 | Tarefas: editar e remarcar no próprio cartão; filtro "Semana" com os 7 dias, provas, atrasadas, "+" por dia e arrastar para remarcar (`shared/agenda.js`) |
 | 06/12/2026 | Documentos (`/docs/`), fase 1: aba própria com o texto já formatado ao digitar (TipTap), menu "/", barra ao selecionar, checklist, tabela e código; salva sozinho em Markdown e sincroniza na tabela `documents` |
+| 06/12/2026 | Bloco de workspace nos Documentos: "Novo workspace" e "Trazer workspace" no menu "/", miniatura do quadro e "Abrir" expandindo o próprio bloco com o Workspace de verdade (`/workspace/?sala=CÓDIGO&embed=1`). Salas salvas em `data/rooms/` (`workspace-rooms.js`), com `POST /api/rooms` e `GET /api/rooms/:código` |
 | 06/12/2026 | Hub: clicar num dia do calendário abre o dia (provas, tarefas, "+ tarefa neste dia"); dias de prova marcados no calendário |
 
 ---
@@ -48,7 +49,7 @@
 Feito: links `[[Nota]]` com backlinks, salvar sozinho, busca com Ctrl+K, tags, timer de foco e revisão espaçada. Falta: **exportar e importar `.md`** (hoje o botão Exportar gera um JSON) e **PWA offline**.
 
 ### 1. Rodar o `supabase/migration.sql` no Supabase
-O script foi consertado (ver [`banco-de-dados.md`](banco-de-dados.md), seção 2) e ganhou a tabela `exams`, mas ainda precisa rodar no SQL Editor, junto com a publicação do site.
+O script foi consertado (ver [`banco-de-dados.md`](banco-de-dados.md), seção 2) e ganhou as tabelas `exams` e `documents`, mas ainda precisa rodar no SQL Editor, junto com a publicação do site.
 
 ### 2. Cores de sucesso e erro trocadas
 Em `theme.js`, `success` usa a cor terciária e `error` usa a secundária. No tema padrão isso deixa o sucesso **coral** e o erro **menta**, o contrário do que o README descreve.
@@ -67,7 +68,7 @@ A página está pela metade: o cliente Supabase nunca é ligado (usa `window.sup
 
 ## 🟢 Médio prazo
 
-- Salas do Workspace persistentes (hoje somem quando o servidor reinicia).
+- Salas do Workspace no banco: hoje ficam em `data/rooms/` no disco do servidor, que no Railway só dura entre deploys com um volume montado em `data/` (ver [`banco-de-dados.md`](banco-de-dados.md), 4.3).
 
 ---
 
@@ -76,7 +77,7 @@ A página está pela metade: o cliente Supabase nunca é ligado (usa `window.sup
 | Ideia | Valor |
 |-------|-------|
 | Documentos, próximas fases: páginas dentro de páginas e sumário (2), imagens e exportar `.md`/PDF (3), compartilhar e editar junto (4). Ver [`banco-de-dados.md`](banco-de-dados.md), 4.1 | Alto |
-| Bloco de workspace dentro da nota: criar ou trazer um quadro, que abre expandindo o próprio bloco. Depende das salas salvas no banco (ver [`banco-de-dados.md`](banco-de-dados.md), 4.3) | Alto |
+| Bloco de workspace também dentro da nota (nos Documentos já existe) | Médio |
 | Tags nas tarefas (as notas já têm) | Alto |
 | Lembretes de tarefas (Notification API) | Alto |
 | PWA instalável | Médio |

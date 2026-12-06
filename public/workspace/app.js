@@ -2076,4 +2076,11 @@ document.addEventListener('DOMContentLoaded', function() {
     // Sem isso a lista "Meus workspaces" só aparecia depois de sair de uma sala
     ws.loadSavedWorkspaces();
     window._workspace = ws;
+
+    // ?sala=CÓDIGO entra direto na sala. ?embed=1 é o quadro aberto dentro de
+    // um documento: sem navbar e sem "Sair", porque quem fecha é o documento
+    var params = new URLSearchParams(location.search);
+    if (params.get('embed') === '1') document.body.classList.add('is-embed');
+    var sala = (params.get('sala') || '').trim().toUpperCase();
+    if (sala) ws.joinRoomWithCode(sala);
 });

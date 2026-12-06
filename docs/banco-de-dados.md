@@ -28,7 +28,7 @@
 
 **Dados que hoje não estão no banco:**
 - **Amigos e pedidos de amizade:** só no localStorage (`commentarium_friends`, `commentarium_friend_requests`). Somem ao trocar de aparelho.
-- **Salas do Workspace** (blocos, setas, traços, chat e título): só na memória do servidor. O `data/workspaces.json` guarda apenas a lista (código, título, data). Reiniciar o servidor apaga o conteúdo.
+- **Salas do Workspace** (blocos, setas, traços, chat e título): no disco do servidor, em `data/rooms/<CÓDIGO>.json` (desde 06/12/2026). O `data/workspaces.json` guarda a lista de "Meus workspaces" (código, título, data). No Railway, sem volume em `data/`, os dois somem a cada deploy.
 - **Tema** (`commentarium-theme`) e **timer em andamento** (`commentarium_focus_run`): locais de propósito.
 
 ---
@@ -84,9 +84,9 @@ O [`migration.sql`](../supabase/migration.sql) já tem tudo abaixo. **Falta roda
 ### 4.3 Workspace salvo e bloco de workspace dentro da nota
 - **Reaproveitar `workspaces`**, com `id` = código da sala (ex.: `5YN2U4`), `title`, `created_by` e uma coluna nova **`board JSONB`** com `{ blocks, arrows, strokes }` (até 500 de cada, como o servidor já limita). Uma linha por sala é mais simples que uma linha por bloco.
 - **Quem grava é o servidor:** carrega o `board` quando a sala abre e salva com uma pausa depois das mudanças (alguns segundos) e quando a última pessoa sai. Usa a chave `service_role` do Railway.
-- **O disco do Railway não serve:** o `data/workspaces.json` pode sumir a cada deploy (a não ser com volume). A tabela substitui o arquivo.
+- **Hoje (06/12/2026) as salas ficam em `data/rooms/`**, gravadas pelo servidor (`workspace-rooms.js`). Funciona no computador e no Railway com um volume em `data/`; sem volume, somem a cada deploy. A tabela substitui os arquivos: `load`/`schedule` do `createRoomStore` passam a ler e gravar o `board`.
 - **Chat da sala:** `workspace_messages` (já existe), com as últimas 200 por sala, `user_id` opcional (dá para entrar sem login) e só o servidor gravando.
-- **Bloco na nota:** uma linha no Markdown, por exemplo `![[workspace:5YN2U4]]`. Não precisa de coluna nova em `notes`; a página acha o bloco no texto, como faz com os links. A miniatura é desenhada a partir do `board`, sem coluna extra.
+- **Bloco no documento (feito nos Documentos):** a linha `![[workspace:5YN2U4]]` no Markdown, sem coluna nova em `documents`. A miniatura vem de `GET /api/rooms/:código`, calculada do quadro, sem coluna extra. Nas notas seria a mesma linha.
 - **"Trazer workspace"** lista as salas com `created_by` = você (ou das quais você é membro, se houver `workspace_members`).
 - **Acesso:** hoje quem tem o código entra. Se só membros puderem entrar, criar `workspace_members (workspace_id, user_id, role)`.
 

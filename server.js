@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createFocusRooms } from './focus-rooms.js';
+import { CODE_RE, createRoomStore, emptyRoom, preview } from './workspace-rooms.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
@@ -52,6 +53,11 @@ function readWorkspaces() {
 
 function writeWorkspaces(list) {
     fs.writeFileSync(getWorkspacesPath(), JSON.stringify(list, null, 2), 'utf-8');
+}
+
+function sendJson(res, status, body) {
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(body));
 }
 
 // ============================================
@@ -107,6 +113,25 @@ const server = http.createServer((req, res) => {
                 res.end(JSON.stringify({ error: 'Invalid JSON' }));
             }
         });
+        return;
+    }
+
+    // ---- Salas do Workspace para o bloco dos Documentos ----
+    if (url === '/api/rooms' && method === 'POST') {
+        const code = newRoomCode();
+        const room = getRoom(code);
+        roomStore.write(code, room);
+        console.log(`🏠 Sala criada pelo documento: ${code}`);
+        sendJson(res, 201, { code, title: room.doc.title });
+        return;
+    }
+
+    if (url.startsWith('/api/rooms/') && method === 'GET') {
+        const code = decodeURIComponent(url.slice('/api/rooms/'.length)).toUpperCase();
+        if (!CODE_RE.test(code)) { sendJson(res, 400, { error: 'Código inválido' }); return; }
+        const room = getRoom(code, false);
+        if (!room) { sendJson(res, 404, { error: 'Sala não encontrada' }); return; }
+        sendJson(res, 200, { code, count: room.clients.size, preview: preview(room) });
         return;
     }
 
@@ -210,20 +235,25 @@ const MAX_BLOCKS = 500;
 const MAX_ARROWS = 500;
 const ARROW_ID = /^[\w-]{1,64}$/;
 
+// Cada sala também fica em data/rooms/<CÓDIGO>.json: reiniciar o servidor não apaga mais o quadro.
+// No Railway, a pasta data/ precisa de um volume para sobreviver aos deploys.
+const roomStore = createRoomStore({ dir: path.join(DATA_DIR, 'rooms') });
+
+// Mensagens que mudam o quadro: depois delas a sala é gravada em disco
+const CHANGES_ROOM = new Set(['create-room', 'doc-title', 'block-create', 'block-update', 'block-move', 'block-delete', 'arrow-create', 'arrow-delete', 'blocks-sync', 'draw-stroke', 'draw-clear', 'draw-undo', 'send-message']);
+
+/** Sala da memória ou do disco; com createIfMissing, cria uma vazia */
 function getRoom(code, createIfMissing = true) {
-    let room = rooms.get(code);
-    if (!room && createIfMissing) {
-        room = {
-            clients: new Set(),
-            doc: { title: 'Sem título' },
-            blocks: [],
-            arrows: [], // setas do fluxograma: { id, from, to } com ids de blocos da sala
-            strokes: [],
-            messages: []
-        };
-        rooms.set(code, room);
-    }
-    return room || null;
+    let room = rooms.get(code) || roomStore.load(code);
+    if (!room && createIfMissing) room = emptyRoom();
+    if (room) rooms.set(code, room);
+    return room;
+}
+
+function newRoomCode() {
+    let code;
+    do { code = generateCode(); } while (rooms.has(code) || roomStore.load(code));
+    return code;
 }
 
 function broadcast(roomCode, data) {
@@ -292,8 +322,7 @@ wss.on('connection', (ws) => {
 
             switch (type) {
                 case 'create-room': {
-                    let code;
-                    do { code = generateCode(); } while (rooms.has(code));
+                    const code = newRoomCode();
 
                     const room = getRoom(code);
                     currentRoom = code;
@@ -527,6 +556,9 @@ wss.on('connection', (ws) => {
                     break;
                 }
             }
+            if (CHANGES_ROOM.has(type) && currentRoom && rooms.has(currentRoom)) {
+                roomStore.schedule(currentRoom, rooms.get(currentRoom));
+            }
         } catch (e) {
             console.error('❌ Erro:', e);
         }
@@ -545,6 +577,14 @@ wss.on('connection', (ws) => {
 
     ws.on('error', () => {});
 });
+
+// Desligando: grava as salas que ainda esperavam a gravação
+for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => {
+        roomStore.flush();
+        process.exit(0);
+    });
+}
 
 server.listen(PORT, () => {
     console.log(`🚀 Commentarium rodando em http://localhost:${PORT}`);
