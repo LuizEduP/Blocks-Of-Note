@@ -104,7 +104,7 @@
                 </div>
             </div>
 
-            <textarea id="note-text" placeholder="Comece a escrever. Markdown funciona: # título, - lista, - [ ] tarefa, **negrito**, [[outra nota]], #tag, pergunta :: resposta" maxlength="50000" aria-label="Conteúdo da nota em Markdown" class="modal-textarea" spellcheck="true"></textarea>
+            <textarea id="note-text" placeholder="Comece a escrever. Markdown funciona: # título, - lista, - [ ] tarefa, **negrito**, [[outra nota]], #tag, pergunta :: resposta, {{lacuna}}" maxlength="50000" aria-label="Conteúdo da nota em Markdown" class="modal-textarea" spellcheck="true"></textarea>
             <div id="link-suggest" class="link-suggest" role="listbox" aria-label="Notas para ligar" hidden></div>
             <div id="note-view" class="note-prose" hidden></div>
 
@@ -125,7 +125,7 @@
         </div>
     </div>
 
-    <!-- Revisão: os cartões "pergunta :: resposta" das notas, um por vez. Abre a partir do botão Revisar -->
+    <!-- Revisão: os cartões "pergunta :: resposta" e {{lacuna}} das notas, um por vez. Abre a partir do botão Revisar -->
     <div id="review-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="review-heading">
         <div class="review-sheet" id="review-sheet">
             <header class="review-head">

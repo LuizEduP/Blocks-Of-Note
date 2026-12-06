@@ -65,6 +65,39 @@ describe('Review.parseCards', () => {
     });
 });
 
+describe('Review.parseCards com {{lacuna}}', () => {
+    it('esconde o trecho na pergunta e mostra a frase inteira na resposta', () => {
+        const [card] = Review.parseCards(note('- A mitocôndria produz {{ATP}} na respiração'));
+        expect(card.question).toBe('A mitocôndria produz **[…]** na respiração');
+        expect(card.answer).toBe('A mitocôndria produz **ATP** na respiração');
+    });
+
+    it('cada lacuna da linha vira um cartão, com as outras à mostra', () => {
+        const cards = Review.parseCards(note('{{Paris}} é a capital da {{França}}'));
+        expect(cards.map(c => c.question)).toEqual([
+            '**[…]** é a capital da França',
+            'Paris é a capital da **[…]**',
+        ]);
+        expect(new Set(cards.map(c => c.id)).size).toBe(2);
+    });
+
+    it('mudar o trecho escondido mantém a agenda do cartão', () => {
+        const [a] = Review.parseCards(note('Capital da França: {{Paris}}'));
+        const [b] = Review.parseCards(note('Capital da França: {{Paris, desde 508}}'));
+        expect(a.id).toBe(b.id);
+    });
+
+    it('ignora {{ }} vazio, dentro de `código` e em bloco de código', () => {
+        const md = 'nada {{ }} aqui\nNo Vue: `{{ nome }}` mostra o valor\n```\n{{dentro}}\n```';
+        expect(Review.parseCards(note(md))).toEqual([]);
+    });
+
+    it('linha com :: continua sendo pergunta e resposta', () => {
+        const [card] = Review.parseCards(note('Quem produz {{ATP}}? :: mitocôndria'));
+        expect(card.answer).toBe('mitocôndria');
+    });
+});
+
 describe('Review.schedule', () => {
     const today = '2026-12-05';
 

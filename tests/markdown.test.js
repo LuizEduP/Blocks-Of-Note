@@ -159,3 +159,18 @@ describe('Markdown: #tags', () => {
         expect(Markdown.tagQueryAt('#prova ', 7)).toBeNull();
     });
 });
+
+describe('Markdown: {{lacuna}}', () => {
+    it('no modo leitura a lacuna vira um trecho marcado, sem as chaves', () => {
+        expect(Markdown.clozify('produz {{ATP}} e {{NADH}}'))
+            .toBe('produz <mark class="note-cloze">ATP</mark> e <mark class="note-cloze">NADH</mark>');
+    });
+
+    it('não mexe em código', () => {
+        expect(Markdown.clozify('`{{ nome }}`')).toBe('`{{ nome }}`');
+    });
+
+    it('a prévia mostra o texto sem as chaves', () => {
+        expect(Markdown.plainText('A mitocôndria produz {{ATP}}')).toBe('A mitocôndria produz ATP');
+    });
+});

@@ -137,7 +137,9 @@ const ReviewSession = (() => {
                 title: 'Nenhum cartão ainda',
                 body: `<p>Escreva uma linha assim em qualquer nota:</p>
                        <p><code>Derivada de sen x :: cos x</code></p>
-                       <p>O que vem antes do <code>::</code> é a pergunta, o que vem depois é a resposta. Cada cartão volta no dia certo para você não esquecer.</p>`,
+                       <p>O que vem antes do <code>::</code> é a pergunta, o que vem depois é a resposta. Ou esconda um trecho da frase entre chaves duplas:</p>
+                       <p><code>A mitocôndria produz {{ATP}}</code></p>
+                       <p>Cada cartão volta no dia certo para você não esquecer.</p>`,
             },
             none: { title: 'Nada para revisar hoje', body: `<p>${nextLine()}</p>` },
             done: {

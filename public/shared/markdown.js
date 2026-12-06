@@ -23,6 +23,8 @@ const Markdown = (() => {
     // Links [[...]] e [texto](url): um # lá dentro é parte do link, não tag
     const LINK_SPAN_RE = /(\[\[[^\]\n]*\]\]|\[[^\]\n]*\]\([^)\n]*\))/g;
     const TAG_HREF = '#tag:';
+    // {{lacuna}} dos cartões de revisão (ver review.js)
+    const CLOZE_RE = /\{\{([^{}\n]*[^{}\s][^{}\n]*)\}\}/g;
 
     /** Mesmo título, sem diferença de maiúsculas ou espaços nas pontas */
     function normTitle(title) {
@@ -104,9 +106,15 @@ const Markdown = (() => {
     }
 
     /** Markdown → HTML já limpo (sem scripts nem atributos perigosos). [[links]] viram <a href="#note:...">, #tags viram <a href="#tag:..."> */
+    /** {{lacuna}} vira um trecho marcado no modo leitura, sem as chaves */
+    function clozify(md) {
+        return outsideCode(md, part => part.replace(CLOZE_RE, '<mark class="note-cloze">$1</mark>'));
+    }
+
     function render(md) {
-        // tagify antes de linkify: ele pula os [[...]] ainda intactos
-        const html = marked.parse(linkify(tagify(md)), { gfm: true, breaks: true });
+        // tagify antes de linkify: ele pula os [[...]] ainda intactos.
+        // O DOMPurify limpa também o que estiver dentro da lacuna
+        const html = marked.parse(clozify(linkify(tagify(md))), { gfm: true, breaks: true });
         return DOMPurify.sanitize(html);
     }
 
@@ -115,6 +123,7 @@ const Markdown = (() => {
         return (md || '')
             .replace(WIKI_RE, (_, target, label) => (label || target).trim())
             .replace(/```[\s\S]*?```/g, ' ')
+            .replace(CLOZE_RE, '$1')
             .replace(/`([^`]*)`/g, '$1')
             .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
             .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -193,5 +202,6 @@ const Markdown = (() => {
         tags,
         tagify,
         tagQueryAt,
+        clozify,
     };
 })();

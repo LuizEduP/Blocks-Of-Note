@@ -241,6 +241,7 @@ Commentarium/
 
 ### 06/12/2026 — Estudo e agenda
 - Captura rápida no Ctrl+K: `> texto` cria uma tarefa para hoje e `+ texto` cria uma nota, sem sair da página
+- Cartões de lacuna: `A mitocôndria produz {{ATP}}` vira um cartão que esconde o trecho entre chaves; cada lacuna da linha é um cartão, e na nota o trecho aparece marcado
 
 ### 06/12/2026 — Banco de dados mais seguro
 - `supabase/migration.sql` roda do zero e pode rodar de novo sem erro (antes parava no primeiro `CREATE POLICY`)

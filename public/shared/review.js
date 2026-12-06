@@ -1,6 +1,7 @@
 /* ============================================
    review.js — Revisão espaçada a partir das notas
-   Uma linha "pergunta :: resposta" em qualquer nota vira um cartão.
+   Uma linha "pergunta :: resposta" em qualquer nota vira um cartão, e cada
+   {{lacuna}} numa linha vira um cartão que esconde aquele trecho.
    A agenda de cada cartão (quando volta, intervalo, facilidade) fica em
    commentarium_review_cards e sincroniza com a tabela review_cards (sync.js);
    o texto do cartão continua só na nota.
@@ -20,12 +21,51 @@ const Review = (() => {
     // Os espaços evitam confundir com código como std::cout
     const CARD_RE = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\[[ xX]\]\s+)?(.+?)\s+::\s+(.+?)\s*$/;
     const FENCE_RE = /^\s*```/;
+    // {{trecho}} com pelo menos um caractere que não seja espaço
+    const CLOZE_RE = /\{\{([^{}\n]*[^{}\s][^{}\n]*)\}\}/g;
+    // `código` na linha: lá dentro {{ }} é template (Vue, Jinja), não lacuna
+    const INLINE_CODE_RE = /(`[^`\n]*`)/;
+    const LIST_PREFIX_RE = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\[[ xX]\]\s+)?/;
+    const BLANK = '**[…]**';
 
     /** Hash curto e estável do texto (djb2), para o id do cartão */
     function hash(text) {
         let h = 5381;
         for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
         return (h >>> 0).toString(36);
+    }
+
+    function outsideInlineCode(text, fn) {
+        return text.split(INLINE_CODE_RE).map((part, i) => (i % 2 === 1 ? part : fn(part))).join('');
+    }
+
+    /** A linha com a lacuna número `target` trocada por show(trecho) e as outras abertas */
+    function fillCloze(text, target, show) {
+        let n = -1;
+        return outsideInlineCode(text, part => part.replace(CLOZE_RE, (_, inner) => {
+            n++;
+            return n === target ? show(inner.trim()) : inner.trim();
+        }));
+    }
+
+    /**
+     * Um cartão por {{lacuna}} da linha: a pergunta esconde só ela,
+     * a resposta é a frase inteira com o trecho em negrito.
+     */
+    function clozeCards(line) {
+        const text = line.replace(LIST_PREFIX_RE, '').trim();
+        let count = 0;
+        outsideInlineCode(text, part => { count += (part.match(CLOZE_RE) || []).length; return part; });
+        return Array.from({ length: count }, (_, i) => ({
+            question: fillCloze(text, i, () => BLANK),
+            answer: fillCloze(text, i, inner => `**${inner}**`),
+        }));
+    }
+
+    function cardsInLine(line) {
+        const m = line.match(CARD_RE);
+        if (m) return [{ question: m[1].trim(), answer: m[2].trim() }];
+        return clozeCards(line);
     }
 
     /**
@@ -39,13 +79,12 @@ const Review = (() => {
         (note.content || '').split('\n').forEach(line => {
             if (FENCE_RE.test(line)) { inFence = !inFence; return; }
             if (inFence) return;
-            const m = line.match(CARD_RE);
-            if (!m) return;
-            const question = m[1].trim();
-            const id = `${note.id}:${hash(question.toLowerCase().replace(/\s+/g, ' '))}`;
-            if (seen.has(id)) return;
-            seen.add(id);
-            cards.push({ id, noteId: note.id, noteTitle: note.title || 'Sem título', question, answer: m[2].trim() });
+            cardsInLine(line).forEach(({ question, answer }) => {
+                const id = `${note.id}:${hash(question.toLowerCase().replace(/\s+/g, ' '))}`;
+                if (seen.has(id)) return;
+                seen.add(id);
+                cards.push({ id, noteId: note.id, noteTitle: note.title || 'Sem título', question, answer });
+            });
         });
         return cards;
     }

@@ -32,7 +32,7 @@ const Palette = (() => {
     const ACTIONS = [
         { label: 'Nova nota', detail: 'Abre o editor numa nota em branco', path: '/notes/?new=1', icon: 'plus', keywords: 'criar escrever anotar' },
         { label: 'Nova tarefa', detail: 'Vai para o campo de nova tarefa', path: '/tasks/?new=1', icon: 'plus', keywords: 'criar adicionar fazer' },
-        { label: 'Revisar cartões', detail: 'Os cartões pergunta :: resposta que voltam hoje', path: '/notes/?review=1', icon: 'cards', keywords: 'revisão espaçada flashcards memorizar estudar' },
+        { label: 'Revisar cartões', detail: 'Os cartões das notas que voltam hoje', path: '/notes/?review=1', icon: 'cards', keywords: 'revisão espaçada flashcards memorizar estudar lacuna' },
     ];
 
     const ICONS = {

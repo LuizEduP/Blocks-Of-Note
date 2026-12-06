@@ -98,6 +98,32 @@ test.describe('Revisão espaçada', () => {
         await expect(page.locator('#note-title-input')).toHaveValue('Cálculo');
     });
 
+    test('{{lacuna}} vira cartão que esconde o trecho e aparece marcada na nota', async ({ page }) => {
+        await page.goto('/');
+        await page.evaluate(() => {
+            const now = new Date().toISOString();
+            localStorage.setItem('my_3d_notes', JSON.stringify([
+                { id: 'nota-bio', title: 'Biologia', content: 'A mitocôndria produz {{ATP}}', createdAt: now, updatedAt: now },
+            ]));
+        });
+        await page.goto('/notes/');
+        await expect(page.locator('#review-count')).toHaveText('1');
+
+        await page.click('#btn-review');
+        await expect(page.locator('#review-question')).toHaveText('A mitocôndria produz […]');
+        await page.keyboard.press('Space');
+        await expect(page.locator('#review-answer strong')).toHaveText('ATP');
+        await page.keyboard.press('3');
+        await expect(page.locator('#review-message')).toContainText('Revisão concluída');
+        await page.keyboard.press('Escape');
+
+        // Nota com texto abre no modo leitura
+        await page.locator('.note-card', { hasText: 'Biologia' }).click();
+        await expect(page.locator('#note-view')).toBeVisible();
+        await expect(page.locator('#note-view mark.note-cloze')).toHaveText('ATP');
+        await expect(page.locator('#note-view')).not.toContainText('{{');
+    });
+
     test('Ctrl+K "revisar" abre a revisão de qualquer página', async ({ page }) => {
         await seedCards(page);
         await page.goto('/hub/');
