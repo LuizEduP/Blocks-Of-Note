@@ -12,8 +12,8 @@ const HUB_MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago'
 const HUB_WEEKDAYS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 const HUB_DAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
-// Estimativa usada pelo "Tempo de foco" e pelo painel de atividade (não há timer real)
-const MINUTES_PER_TASK = 30;
+// Meta diária do anel "Tempo de foco": 4 h de foco cronometrado enchem o anel
+const FOCUS_GOAL_MIN = 240;
 
 // Mostrador: geometria no espaço do viewBox 840×440, elipse inclinada como os anéis de Saturno
 const DIAL = { cx: 420, cy: 220, rx: 250, ry: 150, tiltDeg: -14 };
@@ -78,6 +78,9 @@ class Dashboard {
         this._lastMinute = -1;
         this._dialDrawn = false;
         this._compact = window.matchMedia('(max-width: 720px)');
+        this._nextTask = null;          // próxima tarefa do mostrador: já vem escolhida no foco
+        this._focusSetupOpen = false;
+        this._lastFocus = null;         // { day, minutes } do anel de foco, para pulsar quando aumenta
     }
 
     /* ============ INIT ============ */
@@ -87,10 +90,22 @@ class Dashboard {
         this._loadData();
         this._startClock();
         this._refreshAll();
+        this._renderFocus();
         this._bindEvents();
+        this._bindFocus();
     }
 
     _cacheDom() {
+        this.hubEl = document.getElementById('hub');
+        this.focusBox = document.getElementById('focus');
+        this.focusOpenBtn = document.getElementById('focus-open');
+        this.focusSetup = document.getElementById('focus-setup');
+        this.focusTask = document.getElementById('focus-task');
+        this.focusStartBtn = document.getElementById('focus-start');
+        this.focusControls = document.getElementById('focus-controls');
+        this.focusToggle = document.getElementById('focus-toggle');
+        this.focusToggleLabel = document.getElementById('focus-toggle-label');
+        this.focusStopBtn = document.getElementById('focus-stop');
         this.clockTime = document.getElementById('clock-time');
         this.clockSeconds = document.getElementById('clock-seconds');
         this.clockDate = document.getElementById('clock-date');
@@ -137,11 +152,18 @@ class Dashboard {
 
     _tick() {
         const now = new Date();
-        const hh = String(now.getHours()).padStart(2, '0');
-        const mm = String(now.getMinutes()).padStart(2, '0');
-        this.clockTime.textContent = `${hh}:${mm}`;
-        this.clockSeconds.textContent = String(now.getSeconds()).padStart(2, '0');
-        this.clockDate.textContent = `${capitalize(HUB_WEEKDAYS[now.getDay()])}, ${now.getDate()} de ${HUB_MONTHS[now.getMonth()]}`;
+        const run = Focus.getRun();
+        if (run) {
+            // Durante o foco o relógio grande vira a contagem regressiva; a linha de baixo diz em quê (_renderFocus)
+            this.clockTime.textContent = Focus.formatClock(Focus.remainingMs(run, now.getTime()));
+            this.clockSeconds.textContent = '';
+        } else {
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            this.clockTime.textContent = `${hh}:${mm}`;
+            this.clockSeconds.textContent = String(now.getSeconds()).padStart(2, '0');
+            this.clockDate.textContent = `${capitalize(HUB_WEEKDAYS[now.getDay()])}, ${now.getDate()} de ${HUB_MONTHS[now.getMonth()]}`;
+        }
 
         // O mostrador só muda de minuto em minuto
         if (now.getMinutes() !== this._lastMinute) {
@@ -160,9 +182,11 @@ class Dashboard {
             .filter(t => t.time)
             .sort((a, b) => a.time.localeCompare(b.time));
         const next = tasks.find(t => !t.done && minutesOf(t.time) >= nowMin) || null;
+        this._nextTask = next;
 
         let svg = `<ellipse class="dial-ring" cx="${DIAL.cx}" cy="${DIAL.cy}" rx="${DIAL.rx}" ry="${DIAL.ry}" transform="rotate(${DIAL.tiltDeg} ${DIAL.cx} ${DIAL.cy})"/>`;
         svg += this._dialElapsedPath(nowFrac);
+        svg += this._dialFocusArc(now);
         svg += this._dialTicks();
         svg += this._dialTasks(tasks, next, nowMin);
 
@@ -176,15 +200,37 @@ class Dashboard {
         this._renderDialNext(tasks, next, nowMin);
     }
 
-    _dialElapsedPath(nowFrac) {
-        const steps = Math.max(2, Math.round(nowFrac * 240));
+    /** Caminho sobre a elipse entre duas frações do dia */
+    _arcD(from, to) {
+        const steps = Math.max(2, Math.round((to - from) * 240));
         let d = '';
         for (let i = 0; i <= steps; i++) {
-            const p = dialPoint(nowFrac * i / steps);
+            const p = dialPoint(from + (to - from) * i / steps);
             d += `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
         }
+        return d;
+    }
+
+    _dialElapsedPath(nowFrac) {
         const first = this._dialDrawn ? '' : ' is-first';
-        return `<path class="dial-elapsed${first}" d="${d}" pathLength="1"/>`;
+        return `<path class="dial-elapsed${first}" d="${this._arcD(0, nowFrac)}" pathLength="1"/>`;
+    }
+
+    /** O foco no anel: o que já passou em âmbar cheio, o que falta mais fraco */
+    _dialFocusArc(now) {
+        const run = Focus.getRun();
+        if (!run) return '';
+        const dayStart = new Date(now);
+        dayStart.setHours(0, 0, 0, 0);
+        const frac = (ms) => Math.min(1, Math.max(0, (ms - dayStart.getTime()) / 86400000));
+        const nowMs = now.getTime();
+        const start = frac(run.startedAt);
+        const current = frac(nowMs);
+        const end = frac(nowMs + Focus.remainingMs(run, nowMs));
+        let svg = '';
+        if (current > start) svg += `<path class="dial-focus" d="${this._arcD(start, current)}"/>`;
+        if (end > current) svg += `<path class="dial-focus dial-focus--left" d="${this._arcD(current, end)}"/>`;
+        return svg;
     }
 
     _dialTicks() {
@@ -358,9 +404,8 @@ class Dashboard {
         const allTotal = this.tasks.length;
         const highPriority = this.tasks.filter(t => !t.done && (t.urgency === 'high' || t.urgency === 'extra')).length;
 
-        let focusMin = 0;
-        try { focusMin = parseInt(localStorage.getItem('commentarium_focus_time') || '0', 10) || 0; } catch { focusMin = 0; }
-        if (!focusMin) focusMin = todayDone * MINUTES_PER_TASK;
+        const day = Utils.toDateKey(this.today);
+        const focusMin = Focus.minutesOn(Focus.getSessions(), day);
 
         this.progressDone.textContent = allDone;
         this.progressTotal.textContent = allTotal;
@@ -371,9 +416,14 @@ class Dashboard {
         this._setRing('ring-produtividade', prodPct);
         document.getElementById('val-produtividade').textContent = `${Math.round(prodPct * 100)}%`;
 
-        const focusH = focusMin / 60;
-        this._setRing('ring-foco', Math.min(focusH / 8, 1));
-        document.getElementById('val-foco').textContent = `${focusH.toFixed(1).replace('.', ',')}h`;
+        this._setRing('ring-foco', Math.min(focusMin / FOCUS_GOAL_MIN, 1));
+        const focusVal = document.getElementById('val-foco');
+        focusVal.textContent = focusMin < 60 ? `${focusMin}m` : `${(focusMin / 60).toFixed(1).replace('.', ',')}h`;
+        // Pulse to confirm: um foco acabou de entrar na conta do dia
+        if (this._lastFocus && this._lastFocus.day === day && focusMin > this._lastFocus.minutes) {
+            Utils.pulse(focusVal.closest('.ring-card'));
+        }
+        this._lastFocus = { day, minutes: focusMin };
 
         this._setRing('ring-concluidas', prodPct);
         document.getElementById('val-concluidas').textContent = todayDone;
@@ -401,15 +451,17 @@ class Dashboard {
 
     _renderActivityMetrics() {
         const dms = 86400000;
-        const doneOn = (date) => this._tasksOn(Utils.toDateKey(date)).filter(t => t.done).length;
+        const sessions = Focus.getSessions();
+        const focusOn = (date) => Focus.minutesOn(sessions, Utils.toDateKey(date));
 
-        const todayMins = doneOn(this.today) * MINUTES_PER_TASK;
-        const yestMins = doneOn(new Date(this.today.getTime() - dms)) * MINUTES_PER_TASK;
+        const todayMins = focusOn(this.today);
+        const yestMins = focusOn(new Date(this.today.getTime() - dms));
 
+        // Média dos dias da semana em que houve foco
         let wkTotal = 0, wkDays = 0;
         for (let i = 0; i < 7; i++) {
-            const dayTasks = this._tasksOn(Utils.toDateKey(new Date(this.today.getTime() - i * dms)));
-            if (dayTasks.length > 0) { wkTotal += dayTasks.filter(t => t.done).length * MINUTES_PER_TASK; wkDays++; }
+            const mins = focusOn(new Date(this.today.getTime() - i * dms));
+            if (mins > 0) { wkTotal += mins; wkDays++; }
         }
         const avgMins = wkDays > 0 ? wkTotal / wkDays : 0;
         const trendMins = todayMins - yestMins;
@@ -470,9 +522,17 @@ class Dashboard {
     }
 
     _renderActivityList() {
-        const todayTasks = this._tasksOn(Utils.toDateKey(this.today));
+        const day = Utils.toDateKey(this.today);
+        const todayTasks = this._tasksOn(day);
+        const sessions = Focus.getSessions();
         const list = document.getElementById('activity-list');
         document.getElementById('activity-empty').hidden = todayTasks.length > 0;
+
+        // Ao lado de cada tarefa, quanto tempo de foco ela recebeu no dia
+        const focusedFor = (task) => {
+            const mins = Focus.minutesOn(sessions, day, task.id);
+            return mins ? this._fmtTime(mins) : '--';
+        };
 
         list.innerHTML = todayTasks.map(task => `
             <div class="act-row${task.done ? ' is-done' : ''}" role="listitem" tabindex="0" data-id="${task.id || ''}">
@@ -481,7 +541,7 @@ class Dashboard {
                     <span class="act-name">${this._esc(task.title || 'Sem título')}</span>
                     <div class="act-track"><div class="act-fill"></div></div>
                 </div>
-                <span class="act-time">${task.done ? this._fmtTime(MINUTES_PER_TASK) : '--'}</span>
+                <span class="act-time">${focusedFor(task)}</span>
             </div>`).join('');
 
         list.querySelectorAll('.act-row').forEach(row => {
@@ -496,6 +556,112 @@ class Dashboard {
             row.addEventListener('keydown', e => {
                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
             });
+        });
+    }
+
+    /* ============ FOCO ============ */
+
+    /** idle: botão Focar · setup: escolher tarefa e duração · running/paused: contagem e controles */
+    _renderFocus() {
+        const run = Focus.getRun();
+        const state = run ? (run.pausedAt ? 'paused' : 'running') : (this._focusSetupOpen ? 'setup' : 'idle');
+        this.focusBox.dataset.state = state;
+        // Stage the focus: durante o foco o resto do Hub fica em segundo plano
+        this.hubEl.classList.toggle('is-focusing', Boolean(run));
+
+        this.focusOpenBtn.hidden = state !== 'idle';
+        this.focusOpenBtn.setAttribute('aria-expanded', String(state === 'setup'));
+        this.focusSetup.hidden = state !== 'setup';
+        this.focusControls.hidden = !run;
+        this.dialNext.hidden = state !== 'idle';
+
+        if (run) {
+            const task = run.taskTitle ? ` em ${run.taskTitle}` : '';
+            this.clockDate.textContent = run.pausedAt ? `Pausado${run.taskTitle ? `: ${run.taskTitle}` : ''}` : (task ? `Foco${task}` : 'Foco livre');
+            this.focusToggle.classList.toggle('is-swapped', Boolean(run.pausedAt));
+            this.focusToggleLabel.textContent = run.pausedAt ? 'Continuar' : 'Pausar';
+            this.focusToggle.setAttribute('aria-label', run.pausedAt ? 'Continuar o foco' : 'Pausar o foco');
+        }
+        this._tick();
+    }
+
+    /** Tarefas pendentes, as de hoje primeiro. Já vem escolhida a próxima do mostrador */
+    _fillFocusTasks() {
+        const todayKey = Utils.toDateKey(new Date());
+        const pending = this.tasks
+            .filter(t => !t.done)
+            .sort((a, b) => (b.date === todayKey) - (a.date === todayKey)
+                || (a.date || '9999').localeCompare(b.date || '9999')
+                || (a.time || '').localeCompare(b.time || ''));
+        const selected = this._nextTask?.id ?? pending.find(t => t.date === todayKey)?.id ?? '';
+        this.focusTask.innerHTML = '<option value="">Sem tarefa</option>' + pending
+            .map(t => `<option value="${this._esc(t.id)}"${t.id === selected ? ' selected' : ''}>${this._esc(t.title || 'Sem título')}</option>`)
+            .join('');
+    }
+
+    _openFocusSetup() {
+        this._focusSetupOpen = true;
+        this._fillFocusTasks();
+        this._renderFocus();
+        // Fitts: o padrão já está escolhido, então Enter começa
+        this.focusStartBtn.focus();
+    }
+
+    _closeFocusSetup() {
+        this._focusSetupOpen = false;
+        this._renderFocus();
+        this.focusOpenBtn.focus();
+    }
+
+    _startFocus() {
+        const taskId = this.focusTask.value || null;
+        const task = taskId ? this.tasks.find(t => t.id === taskId) : null;
+        const minutes = Number(this.focusBox.querySelector('.focus-duration[aria-checked="true"]').dataset.minutes);
+        this._focusSetupOpen = false;
+        if (!Focus.start({ minutes, taskId, taskTitle: task ? (task.title || 'Sem título') : '' })) {
+            Toast.show('Já há um foco em andamento', { type: 'error', duration: 2500 });
+            this._renderFocus();
+            return;
+        }
+        this.focusToggle.focus();
+        Utils.pulse(this.clockTime.parentElement);
+    }
+
+    _stopFocus() {
+        const minutes = Focus.stop();
+        Toast.show(minutes ? `${minutes} min de foco registrados` : 'Foco encerrado antes de 1 minuto, não contou',
+            { type: minutes ? 'success' : 'info', duration: 3000 });
+        this.focusOpenBtn.focus();
+    }
+
+    _bindFocus() {
+        this.focusOpenBtn.addEventListener('click', () => this._openFocusSetup());
+        this.focusStartBtn.addEventListener('click', () => this._startFocus());
+        this.focusStopBtn.addEventListener('click', () => this._stopFocus());
+        this.focusToggle.addEventListener('click', () => {
+            if (Focus.getRun()?.pausedAt) Focus.resume();
+            else Focus.pause();
+        });
+        this.focusBox.querySelectorAll('.focus-duration').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.focusBox.querySelectorAll('.focus-duration').forEach(b => b.setAttribute('aria-checked', String(b === btn)));
+            });
+        });
+
+        // Fechar o preparo: Esc ou clique fora
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this._focusSetupOpen) this._closeFocusSetup();
+        });
+        document.addEventListener('click', (e) => {
+            if (this._focusSetupOpen && !this.focusBox.contains(e.target)) this._closeFocusSetup();
+        });
+
+        // O foco mudou aqui, em outra aba ou acabou o tempo: redesenha o que depende dele
+        window.addEventListener('focus-changed', () => {
+            this._renderFocus();
+            this._renderDial();
+            this._renderMetricsRings();
+            this._renderActivityDashboard();
         });
     }
 
@@ -532,7 +698,7 @@ class Dashboard {
         document.getElementById('nav-next').addEventListener('click', () => shiftDay(1));
 
         document.addEventListener('keydown', (e) => {
-            if (e.target.closest('input, textarea, [contenteditable="true"]')) return;
+            if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
             if (e.key === 'ArrowLeft') { e.preventDefault(); shiftDay(-1); }
             if (e.key === 'ArrowRight') { e.preventDefault(); shiftDay(1); }
         });

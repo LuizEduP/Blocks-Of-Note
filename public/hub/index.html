@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="../shared/auth.css">
     <link rel="stylesheet" href="../shared/ui.css">
     <link rel="stylesheet" href="../shared/palette.css">
+    <link rel="stylesheet" href="../shared/focus.css">
     <link rel="stylesheet" href="style.css">
 
     <!-- Supabase SDK -->
@@ -29,6 +30,7 @@
     <script defer src="../shared/toast.js"></script>
     <script defer src="../shared/utils.js"></script>
     <script defer src="../shared/palette.js"></script>
+    <script defer src="../shared/focus.js"></script>
     <script defer src="../shared/supabase.js"></script>
     <script defer src="../shared/auth-supabase.js"></script>
     <script defer src="../shared/sync.js"></script>
@@ -98,6 +100,36 @@
                     </p>
                     <p id="clock-date" class="dial-date"></p>
                     <p id="dial-next" class="dial-next"></p>
+
+                    <!-- Foco: o botão se abre no próprio lugar; durante o foco o relógio vira contagem regressiva -->
+                    <div class="focus" id="focus" data-state="idle" data-focus-host>
+                        <button id="focus-open" class="ui-btn ui-btn--sm focus-open" aria-expanded="false" aria-controls="focus-setup">
+                            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
+                            Focar
+                        </button>
+
+                        <div class="focus-setup" id="focus-setup" hidden>
+                            <select id="focus-task" class="focus-task" aria-label="Tarefa em que vai focar"></select>
+                            <div class="focus-row">
+                                <div class="focus-durations" role="radiogroup" aria-label="Duração do foco">
+                                    <button class="focus-duration" role="radio" aria-checked="true" data-minutes="25">25 min</button>
+                                    <button class="focus-duration" role="radio" aria-checked="false" data-minutes="50">50 min</button>
+                                </div>
+                                <button id="focus-start" class="ui-btn ui-btn--primary ui-btn--sm">Começar</button>
+                            </div>
+                        </div>
+
+                        <div class="focus-controls" id="focus-controls" hidden>
+                            <button id="focus-toggle" class="ui-btn ui-btn--sm" aria-label="Pausar o foco">
+                                <span class="ui-swap">
+                                    <svg class="ui-icon ui-swap-a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg>
+                                    <svg class="ui-icon ui-swap-b" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                                </span>
+                                <span id="focus-toggle-label">Pausar</span>
+                            </button>
+                            <button id="focus-stop" class="ui-btn ui-btn--sm ui-btn--ghost">Encerrar</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -144,7 +176,7 @@
                         <span class="ring-value" id="val-foco">0h</span>
                     </div>
                     <span class="ring-label">Tempo de foco</span>
-                    <span class="ring-caption">estimado</span>
+                    <span class="ring-caption">hoje</span>
                 </div>
                 <div class="ring-card">
                     <div class="ring">
@@ -193,7 +225,7 @@
                 <div class="stat">
                     <span class="stat-label">Total do dia</span>
                     <span class="stat-value stat-value--accent" id="metric-total">0m</span>
-                    <span class="stat-sub">estimado, 30 min por tarefa</span>
+                    <span class="stat-sub">cronometrado no foco</span>
                 </div>
                 <div class="stat">
                     <span class="stat-label">Tendência</span>

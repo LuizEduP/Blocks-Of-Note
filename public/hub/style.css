@@ -186,6 +186,73 @@ body { background: var(--color-bg); color: var(--color-text); }
 
 .hub-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 
+/* ============ FOCO ============ */
+/* O centro do mostrador deixa passar cliques para as tarefas do anel; só os controles do foco recebem */
+.dial-next[hidden] { display: none; }
+.focus { margin-top: 16px; pointer-events: auto; }
+.focus [hidden] { display: none !important; }
+
+/* Expand the same element: o botão Focar se abre no preparo, revelado por máscara */
+.focus-setup {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(300px, 70vw);
+    padding: 10px;
+    border: 1px solid var(--ui-hair-strong);
+    border-radius: 14px;
+    background: var(--ui-raised);
+    animation: ui-reveal 260ms var(--ui-ease);
+}
+.focus-task {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--ui-hair);
+    border-radius: 8px;
+    background: var(--ui-raised-2);
+    color: var(--color-text);
+    font: 400 13px/1 var(--font-sans);
+}
+.focus-task:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.focus-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.focus-durations { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--ui-raised-2); }
+.focus-duration {
+    height: 28px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: 500 12px/1 var(--font-mono-ui);
+    cursor: pointer;
+    transition: background-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+}
+.focus-duration[aria-checked="true"] { background: var(--ui-raised-3); color: var(--color-text); }
+.focus-duration:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+
+.focus-controls { display: flex; justify-content: center; gap: 8px; padding: 4px; animation: ui-reveal 260ms var(--ui-ease); }
+
+/* Durante o foco: a contagem fica âmbar e a linha de baixo diz em quê */
+.hub.is-focusing .dial-date { max-width: 320px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hub.is-focusing .dial-time { color: var(--color-accent); transition: color var(--ui-fast) var(--ui-ease); }
+.dial-center:has(.focus[data-state="paused"]) .dial-time { color: var(--color-text-secondary); }
+.dial-focus { fill: none; stroke: var(--color-accent); stroke-width: 5; stroke-linecap: round; }
+.dial-focus--left { stroke-opacity: 0.3; }
+
+/* Stage the focus: o resto do Hub recua enquanto o foco corre; passar o mouse traz de volta */
+.hub.is-focusing .hub-col--left > *,
+.hub.is-focusing .hub-col--right > *,
+.hub.is-focusing .hub-actions,
+.hub.is-focusing .activity > * {
+    opacity: 0.35;
+    transition: opacity 300ms var(--ui-ease);
+}
+.hub.is-focusing .hub-col--left > *:hover,
+.hub.is-focusing .hub-col--right > *:hover,
+.hub.is-focusing .hub-actions:hover,
+.hub.is-focusing .activity > *:hover { opacity: 1; }
+
 /* ============ PROGRESSO + ANÉIS ============ */
 .progress-figure { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 16px; }
 #progress-done {
@@ -387,5 +454,5 @@ body { background: var(--color-bg); color: var(--color-text); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .hub-col, .activity, .dial-elapsed.is-first { animation: none; }
+    .hub-col, .activity, .dial-elapsed.is-first, .focus-setup, .focus-controls { animation: none; }
 }

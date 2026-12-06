@@ -25,6 +25,7 @@ const TaskApp = (() => {
         sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/>',
         done: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
         search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+        timer: '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',
     };
 
     function icon(name) {
@@ -181,7 +182,10 @@ const TaskApp = (() => {
                 <span class="tk-card-badge ${u}" title="Urgência ${info.roman}, ${info.label}">
                     <span class="tk-signal" data-level="${info.level}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${info.roman}
                 </span>
-                <button class="tk-card-delete" data-id="${task.id}" title="Excluir tarefa" aria-label="Excluir tarefa">${icon('trash')}</button>
+                <div class="tk-card-actions">
+                    ${task.done ? '' : `<button class="tk-card-focus" data-id="${task.id}" title="Focar ${Focus.DURATIONS[0]} min nesta tarefa" aria-label="Focar ${Focus.DURATIONS[0]} minutos nesta tarefa">${icon('timer')}</button>`}
+                    <button class="tk-card-delete" data-id="${task.id}" title="Excluir tarefa" aria-label="Excluir tarefa">${icon('trash')}</button>
+                </div>
             </div>
         `;
     }
@@ -202,6 +206,13 @@ const TaskApp = (() => {
             btn.addEventListener('click', function(e) {
                 e.stopPropagation();
                 deleteTask(this.dataset.id);
+            });
+        });
+
+        elements.list.querySelectorAll('.tk-card-focus').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                startFocusOn(this.dataset.id, this);
             });
         });
 
@@ -245,6 +256,20 @@ const TaskApp = (() => {
         render();
         pulseCard(task.id);
         Toast.show('Tarefa adicionada', { type: 'success', duration: 1500 });
+    }
+
+    /** Começa um foco na tarefa; o tempo aparece no selo da navbar e o controle fica no Hub */
+    function startFocusOn(id, btn) {
+        const task = TasksStorage.getTaskById(id);
+        if (!task) return;
+        const minutes = Focus.DURATIONS[0];
+        const title = task.title || 'Sem título';
+        if (!Focus.start({ minutes, taskId: id, taskTitle: title })) {
+            Toast.show('Já há um foco em andamento. Encerre no Hub para começar outro', { type: 'error', duration: 3000 });
+            return;
+        }
+        Utils.pulse(btn);
+        Toast.show(`Foco de ${minutes} min em ${title}`, { type: 'success', duration: 2500 });
     }
 
     function toggleDone(id) {
