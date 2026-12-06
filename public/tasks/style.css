@@ -222,6 +222,8 @@ body { background: var(--color-bg); color: var(--color-text); }
     transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
 }
 .tk-card:hover { background: var(--ui-raised-2); border-color: var(--ui-hair-strong); }
+/* Tarefa aberta pela busca (Ctrl+K): fica marcada por um instante */
+.tk-card.is-highlight { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, var(--ui-raised)); }
 
 .tk-check {
     width: 20px;

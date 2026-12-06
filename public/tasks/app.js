@@ -340,24 +340,60 @@ const TaskApp = (() => {
             render();
         });
 
-        // Ctrl+K volta para o campo de nova tarefa
+        // N volta para o campo de nova tarefa (Ctrl+K agora abre a busca, em todas as páginas)
         document.addEventListener('keydown', e => {
-            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-                e.preventDefault();
-                elements.quickInput.focus();
-            }
+            if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+            e.preventDefault();
+            focusNew();
         });
     }
 
     // =========================== INIT ===========================
 
+    function focusNew() {
+        elements.quickInput.focus();
+    }
+
+    /**
+     * Mostra uma tarefa vinda da busca (Ctrl+K): limpa filtros que a escondam,
+     * rola até ela e destaca o card por um instante
+     */
+    function focusTask(id) {
+        if (!TasksStorage.getTaskById(id)) {
+            Toast.show('Essa tarefa não existe mais', { type: 'error', duration: 2500 });
+            return;
+        }
+        searchQuery = '';
+        elements.searchInput.value = '';
+        filterUrgency = 'all';
+        elements.urgencyFilter.value = 'all';
+        setFilter('all');
+
+        const card = elements.list.querySelector(`.tk-card[data-id="${CSS.escape(String(id))}"]`);
+        if (!card) return;
+        card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        card.classList.add('is-highlight');
+        Utils.pulse(card);
+        setTimeout(() => card.classList.remove('is-highlight'), 2000);
+    }
+
+    /** ?focus=<id> destaca a tarefa; ?new=1 vai para o campo de nova tarefa. Depois limpa o endereço */
+    function handleUrlParams() {
+        const params = new URLSearchParams(location.search);
+        if (params.has('focus')) focusTask(params.get('focus'));
+        else if (params.has('new')) focusNew();
+        if (params.has('focus') || params.has('new')) history.replaceState(null, '', location.pathname);
+    }
+
     function init() {
         elements.date.value = Utils.toDateKey(new Date());
         bindEvents();
         render();
+        handleUrlParams();
     }
 
-    return { init };
+    return { init, focusTask, focusNew };
 })();
 
 document.addEventListener('DOMContentLoaded', () => TaskApp.init());

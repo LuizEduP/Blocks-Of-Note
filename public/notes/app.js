@@ -727,12 +727,30 @@ const NotesApp = (() => {
         });
     }
 
+    /** Abre uma nota a partir da busca (Ctrl+K), gravando antes a que estiver aberta */
+    function openNote(id) {
+        if (!getNoteById(id)) {
+            Toast.show('Essa nota não existe mais', { type: 'error', duration: 2500 });
+            return;
+        }
+        goToNote(id);
+    }
+
+    /** ?open=<id> abre a nota; ?new=1 cria uma. Depois limpa o endereço */
+    function handleUrlParams() {
+        const params = new URLSearchParams(location.search);
+        if (params.has('open')) openNote(params.get('open'));
+        else if (params.has('new')) handleCreate();
+        if (params.has('open') || params.has('new')) history.replaceState(null, '', location.pathname);
+    }
+
     function init() {
         loadAndRender();
         bindEvents();
+        handleUrlParams();
     }
 
-    return { init, createAndRender };
+    return { init, createAndRender, openNote };
 })();
 
 document.addEventListener('DOMContentLoaded', () => NotesApp.init());
