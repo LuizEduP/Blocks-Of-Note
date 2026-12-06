@@ -1,7 +1,8 @@
 /* ============================================
    tasks/app.js — Gerenciador de Tarefas
    Criação rápida, filtros, conclusão e exclusão
-   Data Layer: shared/tasks-storage-supabase.js
+   Data Layer: shared/tasks-storage-supabase.js. As tarefas escritas nas
+   notas ("- [ ] texto @sexta") vêm de shared/note-tasks.js
    ============================================ */
 
 const TaskApp = (() => {
@@ -26,6 +27,7 @@ const TaskApp = (() => {
         done: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
         search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
         timer: '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',
+        note: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
     };
 
     function icon(name) {
@@ -56,6 +58,8 @@ const TaskApp = (() => {
     let showDetails = false;
     let searchQuery = '';
     let filterUrgency = 'all';
+    // As tarefas na tela: a de nota é conferida contra a linha que a pessoa viu
+    let shownTasks = [];
 
     // =========================== FILTERS ===========================
 
@@ -66,9 +70,13 @@ const TaskApp = (() => {
         return true;
     }
 
+    function allTasks() {
+        return [...TasksStorage.getTasks(), ...NoteTasks.all()];
+    }
+
     function getFilteredTasks() {
         const today = Utils.toDateKey(new Date());
-        let tasks = (TasksStorage.getTasks() || []).filter(t => matchesTab(t, currentFilter, today));
+        let tasks = allTasks().filter(t => matchesTab(t, currentFilter, today));
 
         if (filterUrgency !== 'all') {
             tasks = tasks.filter(t => t.urgency === filterUrgency);
@@ -79,7 +87,8 @@ const TaskApp = (() => {
             tasks = tasks.filter(t =>
                 t.title.toLowerCase().includes(q) ||
                 (t.description || '').toLowerCase().includes(q) ||
-                (t.location || '').toLowerCase().includes(q)
+                (t.location || '').toLowerCase().includes(q) ||
+                (t.noteTitle || '').toLowerCase().includes(q)
             );
         }
 
@@ -110,6 +119,7 @@ const TaskApp = (() => {
 
     function render() {
         const tasks = getFilteredTasks();
+        shownTasks = tasks;
         const el = elements.list;
         if (!el) return;
 
@@ -132,7 +142,7 @@ const TaskApp = (() => {
     }
 
     function renderCounts() {
-        const all = TasksStorage.getTasks();
+        const all = allTasks();
         const today = Utils.toDateKey(new Date());
         const doneCount = all.filter(t => t.done).length;
 
@@ -172,6 +182,15 @@ const TaskApp = (() => {
 
         const desc = task.description ? `<div class="tk-card-desc">${escapeHtml(task.description)}</div>` : '';
 
+        // Tarefa escrita numa nota: no lugar da urgência, o nome da nota (abre a nota);
+        // para apagar, apaga-se a linha na nota
+        const side = task.noteId
+            ? `<a class="tk-card-note" href="../notes/?open=${encodeURIComponent(task.noteId)}" title="Escrita na nota ${escapeAttr(task.noteTitle)}. Abrir a nota">${icon('note')}<span>${escapeHtml(task.noteTitle)}</span></a>`
+            : `<span class="tk-card-badge ${u}" title="Urgência ${info.roman}, ${info.label}">
+                    <span class="tk-signal" data-level="${info.level}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${info.roman}
+                </span>`;
+        const remove = task.noteId ? '' : `<button class="tk-card-delete" data-id="${task.id}" title="Excluir tarefa" aria-label="Excluir tarefa">${icon('trash')}</button>`;
+
         return `
             <div class="tk-card${task.done ? ' done' : ''}" data-id="${task.id}" role="listitem">
                 <button class="tk-check" data-id="${task.id}" aria-label="${task.done ? 'Reabrir' : 'Concluir'} tarefa">${icon('check')}</button>
@@ -180,12 +199,10 @@ const TaskApp = (() => {
                     <div class="tk-card-meta">${meta}</div>
                     ${desc}
                 </div>
-                <span class="tk-card-badge ${u}" title="Urgência ${info.roman}, ${info.label}">
-                    <span class="tk-signal" data-level="${info.level}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${info.roman}
-                </span>
+                ${side}
                 <div class="tk-card-actions">
                     ${task.done ? '' : `<button class="tk-card-focus" data-id="${task.id}" title="Focar ${Focus.DURATIONS[0]} min nesta tarefa" aria-label="Focar ${Focus.DURATIONS[0]} minutos nesta tarefa">${icon('timer')}</button>`}
-                    <button class="tk-card-delete" data-id="${task.id}" title="Excluir tarefa" aria-label="Excluir tarefa">${icon('trash')}</button>
+                    ${remove}
                 </div>
             </div>
         `;
@@ -218,7 +235,8 @@ const TaskApp = (() => {
         });
 
         elements.list.querySelectorAll('.tk-card').forEach(card => {
-            card.addEventListener('click', function() {
+            card.addEventListener('click', function(e) {
+                if (e.target.closest('a')) return; // o link da nota abre a nota, não conclui
                 toggleDone(this.dataset.id);
             });
         });
@@ -261,7 +279,7 @@ const TaskApp = (() => {
 
     /** Começa um foco na tarefa; o tempo aparece no selo da navbar e o controle fica no Hub */
     function startFocusOn(id, btn) {
-        const task = TasksStorage.getTaskById(id);
+        const task = shownTasks.find(t => t.id === id);
         if (!task) return;
         const minutes = Focus.DURATIONS[0];
         const title = task.title || 'Sem título';
@@ -274,6 +292,14 @@ const TaskApp = (() => {
     }
 
     function toggleDone(id) {
+        if (NoteTasks.isNoteTask(id)) {
+            const task = shownTasks.find(t => t.id === id);
+            if (!task) return;
+            const ok = NoteTasks.setDone(task, !task.done);
+            render();
+            if (ok) pulseCard(id);
+            return;
+        }
         const task = TasksStorage.getTaskById(id);
         if (!task) return;
         TasksStorage.updateTask(id, { done: !task.done });
@@ -327,6 +353,11 @@ const TaskApp = (() => {
         return div.innerHTML;
     }
 
+    /** Para valores entre aspas num atributo: o escapeHtml não troca as aspas */
+    function escapeAttr(text) {
+        return escapeHtml(text).replace(/"/g, '&quot;');
+    }
+
     // =========================== BIND EVENTS ===========================
 
     function bindEvents() {
@@ -356,6 +387,7 @@ const TaskApp = (() => {
 
         // Outro aparelho mudou algo: a sincronização trouxe e a lista se atualiza
         window.addEventListener('tasks-synced', render);
+        window.addEventListener('notes-synced', render);
 
         elements.searchInput.addEventListener('input', function() {
             searchQuery = this.value.trim();
@@ -380,7 +412,7 @@ const TaskApp = (() => {
 
     /** Baixa as tarefas pendentes com data num .ics, que o Google Agenda e o celular abrem */
     function exportCalendar() {
-        const { text, count } = Ics.fromTasks(TasksStorage.getTasks());
+        const { text, count } = Ics.fromTasks(allTasks());
         if (!count) {
             Toast.show('Nenhuma tarefa pendente com data para levar ao calendário', { type: 'info', duration: 3000 });
             return;

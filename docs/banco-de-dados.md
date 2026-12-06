@@ -61,7 +61,7 @@ O [`migration.sql`](../supabase/migration.sql) já tem tudo abaixo. **Falta roda
 ## 4. O que as próximas funções pedem
 
 ### 4.1 Notas como documento (fases 1 e 2)
-- O texto continua em Markdown em `notes.content`: links `[[ ]]`, `#tags`, cartões `::`, backlinks e a busca do Ctrl+K leem esse texto. **Tags não precisam de tabela**, saem do texto.
+- O texto continua em Markdown em `notes.content`: links `[[ ]]`, `#tags`, cartões `::`, backlinks e a busca do Ctrl+K leem esse texto. **Tags não precisam de tabela**, saem do texto. O mesmo vale para as **tarefas escritas na nota** (`- [ ] texto @sexta`) e os **cartões de lacuna** (`{{trecho}}`).
 - **Páginas dentro de páginas:** `parent_id UUID NULL REFERENCES notes(id)` e `position` (ordem na barra lateral).
 - **Tamanho:** `TEXT` não tem limite. O limite hoje é o do front (50.000 caracteres) e o do localStorage (uns 5 MB por site, somando tudo). Definir o novo limite por nota.
 - **Modelos:** os prontos vêm no código. Se a pessoa puder salvar os próprios, `is_template BOOLEAN DEFAULT false`.

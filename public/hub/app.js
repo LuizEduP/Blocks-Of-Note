@@ -1,7 +1,7 @@
 /* ============================================
    hub/app.js — Hub de estudos
    Mostrador do dia + calendário + progresso + atividade
-   Dados: TasksStorage (my_3d_tasks)
+   Dados: TasksStorage (my_3d_tasks) e as tarefas escritas nas notas (NoteTasks)
    ============================================ */
 
 'use strict';
@@ -122,7 +122,8 @@ class Dashboard {
     }
 
     _loadData() {
-        this.tasks = TasksStorage.getTasks();
+        // Também as tarefas escritas nas notas ("- [ ] texto @sexta")
+        this.tasks = [...TasksStorage.getTasks(), ...NoteTasks.all()];
     }
 
     _tasksOn(dateKey) {
@@ -130,7 +131,9 @@ class Dashboard {
     }
 
     _setDone(id, done) {
-        TasksStorage.updateTask(id, { done });
+        const task = this.tasks.find(t => t.id === id);
+        if (task && task.noteId) NoteTasks.setDone(task, done);
+        else TasksStorage.updateTask(id, { done });
         this._loadData();
         this._refreshAll();
     }
@@ -676,6 +679,7 @@ class Dashboard {
         };
 
         window.addEventListener('tasks-synced', () => { this._loadData(); this._refreshAll(); });
+        window.addEventListener('notes-synced', () => { this._loadData(); this._refreshAll(); });
         this._compact.addEventListener('change', () => this._renderDial());
 
         document.getElementById('cal-prev').addEventListener('click', () => {

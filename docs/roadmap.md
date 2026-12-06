@@ -29,6 +29,7 @@
 | 06/12/2026 | Captura rápida no Ctrl+K: `> texto` cria tarefa para hoje e `+ texto` cria nota, de qualquer página |
 | 06/12/2026 | Cartões de lacuna na revisão: `{{trecho}}` numa linha esconde o trecho na pergunta |
 | 06/12/2026 | Tarefas para o calendário: arquivo `.ics` com as pendentes que têm data (com hora vira evento de 1 h; sem hora, dia inteiro) |
+| 06/12/2026 | Tarefas escritas na nota (`- [ ] texto @sexta`) aparecem em Tarefas, no Hub e no `.ics`; concluir em qualquer lugar muda a nota |
 
 ---
 

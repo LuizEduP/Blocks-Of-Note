@@ -663,6 +663,8 @@ const NotesApp = (() => {
         if (!state.currentNoteId) return;
         closeSuggest();
         const id = state.currentNoteId;
+        // "- [ ] lista @amanhã" vira "@07/12": a data não anda quando a nota for editada outro dia
+        elements.noteText.value = NoteTasks.fixDates(elements.noteText.value, Utils.toDateKey(new Date()));
         const saved = flushSave();
         settleTitle();
 

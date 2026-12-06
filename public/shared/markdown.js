@@ -137,6 +137,21 @@ const Markdown = (() => {
             .trim();
     }
 
+    /**
+     * Checkboxes do texto, contadas como o toggleTask conta (index serve para ele).
+     * @returns {Array<{ index: number, line: number, done: boolean, text: string, inCode: boolean }>}
+     */
+    function taskLines(md) {
+        const found = [];
+        let inCode = false;
+        (md || '').split('\n').forEach((line, lineNo) => {
+            if (/^\s*```/.test(line)) { inCode = !inCode; return; }
+            const m = line.match(/^\s*(?:[-*+]|\d+[.)])\s+\[( |x|X)\](.*)$/);
+            if (m) found.push({ index: found.length, line: lineNo, done: m[1] !== ' ', text: m[2].trim(), inCode });
+        });
+        return found;
+    }
+
     /** Marca ou desmarca a checkbox de número `index` (0 = a primeira do texto) */
     function toggleTask(md, index) {
         let n = -1;
@@ -192,6 +207,7 @@ const Markdown = (() => {
         render,
         plainText,
         toggleTask,
+        taskLines,
         continueList,
         wrap,
         normTitle,
