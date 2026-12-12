@@ -15,7 +15,7 @@ test.describe('Modelos', () => {
 
     test('a setinha de Nova nota abre os modelos e cria a nota já preenchida', async ({ page }) => {
         await page.click('#btn-templates');
-        const menu = page.locator('.tpl-menu');
+        const menu = page.locator('.tpl-templates');
         await expect(menu).toBeVisible();
         await expect(menu.locator('.tpl-item').first()).toBeFocused();
         await menu.locator('.tpl-item', { hasText: 'Viagem' }).click();

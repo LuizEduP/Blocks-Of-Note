@@ -15,7 +15,7 @@ const TemplateMenu = (() => {
      */
     function attach(button, onPick) {
         const menu = document.createElement('div');
-        menu.className = 'tpl-menu';
+        menu.className = 'tpl-menu tpl-templates';
         menu.setAttribute('role', 'menu');
         menu.hidden = true;
         document.body.appendChild(menu);
