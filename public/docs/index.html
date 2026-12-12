@@ -49,10 +49,13 @@
                 <h1 class="docs-title">Documentos</h1>
                 <span id="docs-count" class="docs-count ui-mono" aria-live="polite"></span>
             </div>
-            <button id="docs-new" class="ui-btn ui-btn--primary docs-new" type="button">
-                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                Novo documento
-            </button>
+            <div class="tpl-split docs-new-row">
+                <button id="docs-new" class="ui-btn ui-btn--primary docs-new" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                    Novo documento
+                </button>
+                <button id="docs-templates" class="ui-btn ui-btn--primary tpl-open" type="button" aria-label="Novo documento a partir de um modelo" title="Modelos"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            </div>
             <div class="docs-search">
                 <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                 <input id="docs-search" class="docs-search-input" type="search" placeholder="Buscar documentos" aria-label="Buscar documentos pelo título ou texto" autocomplete="off">
@@ -138,6 +141,8 @@
     <script src="../shared/documents-storage-supabase.js"></script>
     <script src="../shared/trash-view.js"></script>
     <script src="../shared/link-panel.js"></script>
+    <script src="../shared/templates.js"></script>
+    <script src="../shared/template-menu.js"></script>
     <script src="../shared/chat-storage-supabase.js"></script>
     <script src="../shared/profiles-sync.js"></script>
     <script src="../workspace/flow.js"></script>

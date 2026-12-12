@@ -34,7 +34,9 @@ body { background: var(--color-bg); color: var(--color-text); }
 .docs-side-head { display: flex; align-items: baseline; gap: 8px; }
 .docs-title { margin: 0; font: 500 28px/36px var(--font-display); letter-spacing: -0.01em; }
 .docs-count { font-size: 13px; color: var(--color-text-muted); }
-.docs-new { width: 100%; height: 40px; }
+.docs-new-row { width: 100%; }
+.docs-new { flex: 1; height: 40px; }
+.docs-new-row .tpl-open { height: 40px; }
 
 .docs-search { position: relative; }
 .docs-search .ui-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--color-text-muted); pointer-events: none; }

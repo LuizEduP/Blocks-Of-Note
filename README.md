@@ -43,6 +43,7 @@ A paleta é aplicada consistentemente em **todas** as páginas via CSS custom pr
 - Grid de cards responsivo com busca por título e conteúdo
 - Exportação de notas em JSON
 - Lixeira: o que é apagado fica 30 dias, com Restaurar
+- Modelos (reunião, projeto, viagem, receita, compras, ideias) e "Salvar como modelo"
 - Vincular: liga várias notas e documentos de uma vez; o mapa mostra tudo, e entra no documento com `/mapa`
 - Sincronização automática com Supabase PostgreSQL
 
@@ -238,6 +239,10 @@ Commentarium/
 ---
 
 ## 📋 Changelog
+
+### 12/12/2026 — Modelos
+- A setinha ao lado de **Nova nota** e de **Novo documento** abre os modelos: Reunião, Projeto, Viagem, Receita, Lista de compras e Ideias
+- **Salvar como modelo** no editor da nota guarda a nota como modelo seu (neste aparelho), que aparece em "Seus modelos" e sai pelo ×
 
 ### 12/12/2026 — Vínculos e o mapa dentro do documento
 - Botão **Vincular** nas notas e nos documentos: abre uma lista para marcar várias notas e documentos e ligar tudo de uma vez, sem escrever `[[título]]` no texto

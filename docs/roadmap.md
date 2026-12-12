@@ -45,6 +45,7 @@
 | 12/12/2026 | Hub mais calmo: relógio no alto e embaixo só Hoje (aulas e tarefas pela hora, `Agenda.timeline`), calendário com provas e Sua semana. Saíram anéis, Progresso, Atividade, Próximas tarefas e os botões de atalho |
 | 12/12/2026 | Lixeira (`shared/trash.js`, `shared/trash-view.js`): notas e documentos apagados ficam 30 dias, com Restaurar, Apagar de vez e Desfazer no aviso |
 | 12/12/2026 | Vínculos (`shared/links.js`, `shared/link-panel.js`): botão Vincular liga várias notas e documentos de uma vez, nos dois sentidos; mapa com documentos (`shared/graph-view.js`) e bloco `![[mapa]]` nos Documentos (`docs/map-block.js`); tabela `links` |
+| 12/12/2026 | Modelos (`shared/templates.js`, `shared/template-menu.js`): seis de fábrica e os da pessoa ("Salvar como modelo"), nas Notas e nos Documentos |
 
 ---
 

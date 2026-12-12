@@ -672,6 +672,7 @@ const NotesApp = (() => {
         setMode(elements.noteText.value.trim() ? 'read' : 'write');
         PdfPane.attach(id);
         linkPanel.show({ kind: 'note', id });
+        endSaveTemplate();
 
         elements.modal.classList.add('modal-open');
         expandFromCard(id);
@@ -723,6 +724,49 @@ const NotesApp = (() => {
         state.tag = null;
         handleSearch();
         openEditor(note.id);
+    }
+
+    /** Nota nova já com o título e o texto do modelo, aberta para escrever */
+    function createFromTemplate({ title, content }) {
+        setRemoving(false);
+        const note = createNote();
+        updateNote(note.id, { title, content });
+        state.tag = null;
+        handleSearch();
+        openEditor(note.id);
+        setMode('write');
+    }
+
+    /* ---------- Salvar como modelo ---------- */
+
+    function startSaveTemplate() {
+        const input = document.getElementById('save-template-name');
+        document.getElementById('btn-save-template').hidden = true;
+        input.hidden = false;
+        input.value = elements.titleInput.value.trim();
+        input.focus();
+        input.select();
+    }
+
+    function endSaveTemplate() {
+        document.getElementById('save-template-name').hidden = true;
+        document.getElementById('btn-save-template').hidden = false;
+    }
+
+    function saveTemplate(e) {
+        e.preventDefault();
+        const input = document.getElementById('save-template-name');
+        const result = Templates.save({ name: input.value, content: elements.noteText.value });
+        if (result.error) {
+            Toast.show(result.error, { type: 'error', duration: 3000 });
+            input.focus();
+            return;
+        }
+        endSaveTemplate();
+        const btn = document.getElementById('btn-save-template');
+        Utils.pulse(btn);
+        btn.focus();
+        Toast.show(`Modelo "${result.template.name}" salvo. Está na setinha ao lado de Nova nota`, { type: 'success', duration: 3000 });
     }
 
     function createAndRender() {
@@ -827,6 +871,13 @@ const NotesApp = (() => {
 
     function bindEvents() {
         elements.btnCreate.addEventListener('click', handleCreate);
+        TemplateMenu.attach(document.getElementById('btn-templates'), createFromTemplate);
+        document.getElementById('btn-save-template').addEventListener('click', startSaveTemplate);
+        document.getElementById('save-template').addEventListener('submit', saveTemplate);
+        document.getElementById('save-template-name').addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endSaveTemplate(); document.getElementById('btn-save-template').focus(); }
+        });
+        document.getElementById('save-template-name').addEventListener('blur', () => setTimeout(endSaveTemplate, 150));
         elements.btnRemove.addEventListener('click', handleRemoveToggle);
         elements.btnExport.addEventListener('click', handleExport);
         // "Pronto" e o X só fecham: o que foi escrito já está salvo

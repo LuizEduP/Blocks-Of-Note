@@ -167,6 +167,13 @@ const DocsApp = (() => {
         Utils.pulse(el.newBtn);
     }
 
+    /** Documento novo já com o título e o texto do modelo */
+    function createFromTemplate({ title, content }) {
+        const doc = DocsStorage.createDoc();
+        DocsStorage.updateDoc(doc.id, { title, content });
+        open(doc.id);
+    }
+
     function backToList() {
         closeCurrent();
         history.replaceState(null, '', location.pathname);
@@ -206,6 +213,7 @@ const DocsApp = (() => {
 
     function bindEvents() {
         el.newBtn.addEventListener('click', create);
+        TemplateMenu.attach(document.getElementById('docs-templates'), createFromTemplate);
         el.search.addEventListener('input', renderList);
         el.list.addEventListener('click', (e) => {
             const item = e.target.closest('.docs-item');
