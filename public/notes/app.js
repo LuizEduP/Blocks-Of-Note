@@ -836,31 +836,56 @@ const NotesApp = (() => {
         }
     }
 
+    /* ---------- Arquivos .md ---------- */
+
+    const filesMenu = document.getElementById('files-menu');
+    // No body: a posição é a da página, sem depender de quem estiver em volta do botão
+    document.body.appendChild(filesMenu);
+
+    function toggleFilesMenu(open) {
+        filesMenu.hidden = !open;
+        elements.btnExport.setAttribute('aria-expanded', String(open));
+        if (!open) return;
+        const r = elements.btnExport.getBoundingClientRect();
+        filesMenu.style.left = `${Math.max(8, r.left + window.scrollX)}px`;
+        filesMenu.style.top = `${r.bottom + 6 + window.scrollY}px`;
+        filesMenu.classList.remove('ui-reveal');
+        void filesMenu.offsetWidth;
+        filesMenu.classList.add('ui-reveal');
+        filesMenu.querySelector('.tpl-item').focus();
+    }
+
+    /** Um .zip com as notas (Notas/) e os documentos (Documentos/) em Markdown */
     function handleExport() {
-        try {
-            const notes = getNotes();
-            if (notes.length === 0) {
-                Toast.show('Nenhuma nota para exportar', { type: 'info', duration: 2500 });
-                return;
-            }
-
-            const data = JSON.stringify(notes, null, 2);
-            const blob = new Blob([data], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `commentarium-export-${Date.now()}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-
-            Utils.pulse(elements.btnExport);
-            Toast.show(`${notes.length} nota(s) exportada(s)`, { type: 'success', duration: 2500 });
-        } catch (e) {
-            console.error('Erro ao exportar notas:', e);
-            Toast.show('Erro ao exportar notas', { type: 'error', duration: 3000 });
+        const notes = getNotes();
+        const docs = DocsStorage.getDocs();
+        if (!notes.length && !docs.length) {
+            Toast.show('Nenhuma nota ou documento para exportar', { type: 'info', duration: 2500 });
+            return;
         }
+        MdFiles.download(`commentarium-${Utils.toDateKey(new Date())}.zip`, MdFiles.zip(MdFiles.exportFiles(notes, docs)), 'application/zip');
+        Utils.pulse(elements.btnExport);
+        const parts = [notes.length && `${notes.length} nota${notes.length > 1 ? 's' : ''}`, docs.length && `${docs.length} documento${docs.length > 1 ? 's' : ''}`].filter(Boolean);
+        Toast.show(`${parts.join(' e ')} em .md, num .zip`, { type: 'success', duration: 3000 });
+    }
+
+    /** Cada .md escolhido vira uma nota; os que não servem são avisados, os outros entram */
+    async function handleImport(files) {
+        const made = [];
+        const problems = [];
+        for (const file of files) {
+            if (file.size > MdFiles.IMPORT_MAX_BYTES) { problems.push(`${file.name}: arquivo grande demais`); continue; }
+            const result = MdFiles.fromFile(file.name, await file.text(), LIMITS.CONTENT_MAX);
+            if (result.error) { problems.push(result.error); continue; }
+            const note = createNote();
+            updateNote(note.id, result);
+            made.push(note.id);
+        }
+        state.tag = null;
+        handleSearch();
+        made.forEach(id => Utils.pulse(findCard(id)));
+        if (made.length) Toast.show(`${made.length} nota${made.length > 1 ? 's' : ''} importada${made.length > 1 ? 's' : ''}`, { type: 'success', duration: 2500 });
+        if (problems.length) Toast.show(problems.slice(0, 3).join(' · '), { type: 'error', duration: 5000 });
     }
 
     function handleOutsideClick(e) {
@@ -879,7 +904,29 @@ const NotesApp = (() => {
         });
         document.getElementById('save-template-name').addEventListener('blur', () => setTimeout(endSaveTemplate, 150));
         elements.btnRemove.addEventListener('click', handleRemoveToggle);
-        elements.btnExport.addEventListener('click', handleExport);
+        elements.btnExport.addEventListener('click', () => toggleFilesMenu(filesMenu.hidden));
+        filesMenu.addEventListener('click', (e) => {
+            const item = e.target.closest('[data-files]');
+            if (!item) return;
+            toggleFilesMenu(false);
+            if (item.dataset.files === 'export') handleExport();
+            else document.getElementById('import-files').click();
+        });
+        filesMenu.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { e.stopPropagation(); toggleFilesMenu(false); elements.btnExport.focus(); }
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                const items = [...filesMenu.querySelectorAll('.tpl-item')];
+                items[(items.indexOf(document.activeElement) + 1) % items.length].focus();
+            }
+        });
+        document.addEventListener('mousedown', (e) => {
+            if (!filesMenu.hidden && !filesMenu.contains(e.target) && !elements.btnExport.contains(e.target)) toggleFilesMenu(false);
+        });
+        document.getElementById('import-files').addEventListener('change', (e) => {
+            handleImport([...e.target.files]);
+            e.target.value = '';
+        });
         // "Pronto" e o X só fecham: o que foi escrito já está salvo
         elements.btnSave.addEventListener('click', closeEditor);
         elements.btnModalClose.addEventListener('click', closeEditor);

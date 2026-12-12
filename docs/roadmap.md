@@ -46,13 +46,14 @@
 | 12/12/2026 | Lixeira (`shared/trash.js`, `shared/trash-view.js`): notas e documentos apagados ficam 30 dias, com Restaurar, Apagar de vez e Desfazer no aviso |
 | 12/12/2026 | Vínculos (`shared/links.js`, `shared/link-panel.js`): botão Vincular liga várias notas e documentos de uma vez, nos dois sentidos; mapa com documentos (`shared/graph-view.js`) e bloco `![[mapa]]` nos Documentos (`docs/map-block.js`); tabela `links` |
 | 12/12/2026 | Modelos (`shared/templates.js`, `shared/template-menu.js`): seis de fábrica e os da pessoa ("Salvar como modelo"), nas Notas e nos Documentos |
+| 12/12/2026 | Exportar e importar `.md` (`shared/md-files.js`): .zip com Notas/ e Documentos/, importar .md vira nota, baixar o documento aberto. Substitui o export em JSON |
 
 ---
 
 ## 🔴 Próximo
 
 ### 0. Notas no nível do Obsidian
-Feito: links `[[Nota]]` com backlinks, salvar sozinho, busca com Ctrl+K, tags, timer de foco e revisão espaçada. Falta: **exportar e importar `.md`** (hoje o botão Exportar gera um JSON) e **PWA offline**.
+Feito: links `[[Nota]]` com backlinks, salvar sozinho, busca com Ctrl+K, tags, timer de foco e revisão espaçada. Feito também: exportar e importar `.md`. Falta: **PWA offline**.
 
 ### 1. Rodar o `supabase/migration.sql` no Supabase
 O script foi consertado (ver [`banco-de-dados.md`](banco-de-dados.md), seção 2) e ganhou as tabelas `exams`, `documents` e `timetable`, mas ainda precisa rodar no SQL Editor, junto com a publicação do site.

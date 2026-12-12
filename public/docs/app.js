@@ -223,6 +223,13 @@ const DocsApp = (() => {
         });
         el.back.addEventListener('click', backToList);
         el.remove.addEventListener('click', removeCurrent);
+        document.getElementById('doc-download').addEventListener('click', (e) => {
+            save();
+            const doc = DocsStorage.getDocById(state.id);
+            if (!doc) return;
+            MdFiles.download(MdFiles.fileName(doc.title, new Set()), doc.content, 'text/markdown;charset=utf-8');
+            Utils.pulse(e.currentTarget);
+        });
         TrashView.bindButton(document.getElementById('docs-trash'));
 
         el.title.addEventListener('input', () => { fitTitle(); scheduleSave(); });

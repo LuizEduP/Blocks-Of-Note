@@ -41,7 +41,7 @@ A paleta é aplicada consistentemente em **todas** as páginas via CSS custom pr
 ### 📝 Notas
 - CRUD completo com editor modal
 - Grid de cards responsivo com busca por título e conteúdo
-- Exportação de notas em JSON
+- Exportar tudo em .md (um .zip que abre no Obsidian) e importar arquivos .md como notas
 - Lixeira: o que é apagado fica 30 dias, com Restaurar
 - Modelos (reunião, projeto, viagem, receita, compras, ideias) e "Salvar como modelo"
 - Vincular: liga várias notas e documentos de uma vez; o mapa mostra tudo, e entra no documento com `/mapa`
@@ -239,6 +239,12 @@ Commentarium/
 ---
 
 ## 📋 Changelog
+
+### 12/12/2026 — Exportar e importar .md
+- **Arquivos > Exportar tudo em .md** baixa um .zip com as notas (`Notas/`) e os documentos (`Documentos/`), um arquivo .md cada, que abre no Obsidian ou em qualquer editor
+- **Arquivos > Importar arquivos .md**: cada arquivo vira uma nota, com o nome do arquivo como título
+- Nos Documentos, o botão de baixar dá o documento aberto em .md
+- O .zip é montado no próprio navegador, sem biblioteca de fora (`shared/md-files.js`)
 
 ### 12/12/2026 — Modelos
 - A setinha ao lado de **Nova nota** e de **Novo documento** abre os modelos: Reunião, Projeto, Viagem, Receita, Lista de compras e Ideias

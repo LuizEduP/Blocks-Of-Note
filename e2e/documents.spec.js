@@ -170,6 +170,16 @@ test.describe('Documentos', () => {
         await expect(page.locator('#docs-trash')).toBeHidden();
     });
 
+    test('o botão de baixar dá o documento em .md', async ({ page }) => {
+        await seed(page, [doc('a', 'Plano: 2027', '# Metas\n- correr')]);
+        await page.goto(`${DOCS_URL}?doc=a`);
+        await expect(page.locator('#doc-title')).toHaveValue('Plano: 2027');
+        const download = page.waitForEvent('download');
+        await page.click('#doc-download');
+        const file = await download;
+        expect(file.suggestedFilename()).toBe('Plano 2027.md');
+    });
+
     test('no celular, a lista e o documento aparecem um de cada vez', async ({ page }) => {
         await seed(page, [doc('a', 'Plano', 'texto')]);
         await page.setViewportSize({ width: 390, height: 844 });

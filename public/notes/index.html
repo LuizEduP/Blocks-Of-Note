@@ -60,10 +60,22 @@
                     <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="9" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="m8.4 6.6 7.2 1.8"/><path d="m6.8 8.4 1.4 7.2"/><path d="m10.8 16.2 5.6-5.4"/></svg>
                     <span class="np-btn-label">Mapa</span>
                 </button>
-                <button id="btn-export" class="ui-btn" aria-label="Exportar notas em JSON">
+                <!-- Arquivos: exportar tudo em .md (.zip) ou importar .md -->
+                <button id="btn-export" class="ui-btn" aria-label="Exportar ou importar arquivos .md" aria-haspopup="menu" aria-expanded="false">
                     <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
-                    <span class="np-btn-label">Exportar</span>
+                    <span class="np-btn-label">Arquivos</span>
                 </button>
+                <div id="files-menu" class="tpl-menu" role="menu" hidden>
+                    <button type="button" class="tpl-item" role="menuitem" data-files="export">
+                        <span class="tpl-name">Exportar tudo em .md</span>
+                        <span class="tpl-hint">Um .zip com as notas e os documentos. Abre no Obsidian</span>
+                    </button>
+                    <button type="button" class="tpl-item" role="menuitem" data-files="import">
+                        <span class="tpl-name">Importar arquivos .md</span>
+                        <span class="tpl-hint">Cada arquivo vira uma nota, com o nome como título</span>
+                    </button>
+                </div>
+                <input type="file" id="import-files" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden>
                 <!-- Nova nota em branco, ou a partir de um modelo pela setinha -->
                 <div class="tpl-split">
                     <button id="btn-create" class="ui-btn ui-btn--primary" aria-label="Criar nova nota">
@@ -259,6 +271,7 @@
     <script src="../shared/link-panel.js"></script>
     <script src="../shared/templates.js"></script>
     <script src="../shared/template-menu.js"></script>
+    <script src="../shared/md-files.js"></script>
     <script src="../shared/tasks-storage-supabase.js"></script>
     <script src="../shared/markdown.js"></script>
     <script src="../shared/note-tasks.js"></script>

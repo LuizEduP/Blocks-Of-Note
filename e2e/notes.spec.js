@@ -5,6 +5,7 @@
 
 // @ts-check
 import { test, expect } from '@playwright/test';
+import fs from 'fs';
 
 const NOTES_URL = '/notes/';
 
@@ -84,21 +85,42 @@ test.describe('Notas — CRUD E2E', () => {
         await expect(page.locator('.note-card')).toHaveCount(1);
     });
 
-    test('deve exportar notas como JSON', async ({ page }) => {
+    test('Arquivos > Exportar baixa um .zip com as notas em .md', async ({ page }) => {
         await page.click('#btn-create');
         await page.locator('#note-title-input').fill('Nota para Exportar');
         await page.click('#btn-save');
         await expect(page.locator('.note-card')).toHaveCount(1);
 
-        const download = page.waitForEvent('download');
         await page.click('#btn-export');
-        expect((await download).suggestedFilename()).toMatch(/^commentarium-export-\d+\.json$/);
-        await expect(page.locator('.toast-success', { hasText: 'exportada' })).toBeVisible();
+        const download = page.waitForEvent('download');
+        await page.getByRole('menuitem', { name: /Exportar tudo/ }).click();
+        const file = await download;
+        expect(file.suggestedFilename()).toMatch(/^commentarium-\d{4}-\d{2}-\d{2}\.zip$/);
+        const bytes = fs.readFileSync(await file.path());
+        expect(bytes.subarray(0, 2).toString()).toBe('PK');
+        expect(bytes.includes(Buffer.from('Notas/Nota para Exportar.md'))).toBe(true);
+        await expect(page.locator('.toast-success', { hasText: '.zip' })).toBeVisible();
     });
 
-    test('deve mostrar toast de info ao exportar sem notas', async ({ page }) => {
+    test('exportar sem nada avisa', async ({ page }) => {
         await page.click('#btn-export');
+        await page.getByRole('menuitem', { name: /Exportar tudo/ }).click();
         await expect(page.locator('.toast-info')).toBeVisible();
+    });
+
+    test('Arquivos > Importar transforma cada .md numa nota e avisa o que não serve', async ({ page }) => {
+        await page.click('#btn-export');
+        const chooser = page.waitForEvent('filechooser');
+        await page.getByRole('menuitem', { name: /Importar/ }).click();
+        await (await chooser).setFiles([
+            { name: 'Receita de bolo.md', mimeType: 'text/markdown', buffer: Buffer.from('# Bolo\r\n- farinha #cozinha') },
+            { name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from('x') },
+        ]);
+        await expect(page.locator('.note-card')).toHaveCount(1);
+        await expect(page.locator('.note-card')).toContainText('Receita de bolo');
+        await expect(page.locator('.toast-error')).toContainText('foto.png');
+        const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('my_3d_notes'))[0]);
+        expect(stored.content).toBe('# Bolo\n- farinha #cozinha');
     });
 
     test('deve respeitar maxlength do título', async ({ page }) => {
