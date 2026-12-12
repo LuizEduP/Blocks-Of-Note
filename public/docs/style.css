@@ -96,7 +96,8 @@ body { background: var(--color-bg); color: var(--color-text); }
 .doc { grid-column: 2; grid-row: 1; min-width: 0; }
 .doc-bar { display: flex; align-items: center; gap: 12px; min-height: 36px; margin-bottom: 24px; }
 .doc-back { display: none; }
-.doc-saved { margin-left: auto; font-size: 12px; color: var(--color-text-muted); }
+.doc-words { margin-left: auto; font: 400 12px/16px var(--font-sans); color: var(--color-text-muted); }
+.doc-saved { margin-left: 12px; font-size: 12px; color: var(--color-text-muted); }
 .doc-delete:hover { color: color-mix(in srgb, #e5484d 72%, var(--color-text)); }
 
 .doc-page { max-width: 720px; margin: 0 auto; }
@@ -373,3 +374,17 @@ body.has-open-workspace { overflow: hidden; }
 
 /* ============ VÍNCULOS ============ */
 .doc-links { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--ui-hair); }
+
+/* ============ SUMÁRIO ============ */
+.doc-toc { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; padding-top: 12px; border-top: 1px solid var(--ui-hair); }
+.doc-toc[hidden] { display: none; }
+.doc-toc-title { margin: 0 0 4px; font: 500 12px/16px var(--font-sans); color: var(--color-text-muted); }
+.doc-toc-list { list-style: none; margin: 0; padding: 0; }
+.doc-toc-item button {
+    display: block; width: 100%; padding: 4px 8px; border: none; border-radius: 6px; background: none; cursor: pointer;
+    text-align: left; font: 400 13px/20px var(--font-sans); color: var(--color-text-secondary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.doc-toc-item button:hover { background: var(--ui-raised-2); color: var(--color-text); }
+.doc-toc-item.is-h2 button { padding-left: 20px; }
+.doc-toc-item.is-h3 button { padding-left: 32px; font-size: 12px; }

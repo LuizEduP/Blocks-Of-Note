@@ -174,3 +174,27 @@ describe('Markdown: {{lacuna}}', () => {
         expect(Markdown.plainText('A mitocôndria produz {{ATP}}')).toBe('A mitocôndria produz ATP');
     });
 });
+
+describe('Markdown.calloutify', () => {
+    it('"> [!dica]" vira caixa com título; o tipo aceita acento e maiúscula', () => {
+        expect(Markdown.calloutify('<blockquote>\n<p>[!dica] Beba água</p>\n</blockquote>'))
+            .toBe('<blockquote class="callout callout--dica"><p class="callout-title">Dica</p><p>Beba água</p>\n</blockquote>');
+        expect(Markdown.calloutify('<blockquote><p>[!Atenção]<br>\nCuidado</p></blockquote>'))
+            .toBe('<blockquote class="callout callout--atencao"><p class="callout-title">Atenção</p><p>Cuidado</p></blockquote>');
+    });
+
+    it('tipo desconhecido e citação comum ficam como estão', () => {
+        const quote = '<blockquote>\n<p>[!xyz] texto</p>\n</blockquote>';
+        expect(Markdown.calloutify(quote)).toBe(quote);
+        expect(Markdown.calloutify('<blockquote><p>Uma citação</p></blockquote>')).toBe('<blockquote><p>Uma citação</p></blockquote>');
+    });
+});
+
+describe('Markdown.readingStats e readingLabel', () => {
+    it('conta palavras sem a marcação e arredonda os minutos', () => {
+        expect(Markdown.readingStats('# Título\n- [ ] **comprar** pão @sexta')).toEqual({ words: 4, minutes: 1 });
+        expect(Markdown.readingStats('palavra '.repeat(500)).minutes).toBe(3);
+        expect(Markdown.readingLabel('')).toBe('0 palavras');
+        expect(Markdown.readingLabel('uma')).toBe('1 palavra · 1 min de leitura');
+    });
+});

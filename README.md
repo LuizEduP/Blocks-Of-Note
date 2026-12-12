@@ -240,6 +240,12 @@ Commentarium/
 
 ## 📋 Changelog
 
+### 12/12/2026 — Leitura: caixas de destaque, prévia do link, palavras e sumário
+- Caixas de destaque nas notas: `> [!nota]`, `> [!dica]`, `> [!atenção]` e `> [!importante]` viram uma caixa colorida com título no modo leitura
+- Passar o mouse num `[[link]]` mostra o começo da nota, sem precisar abrir
+- Notas e documentos mostram quantas palavras têm e o tempo de leitura
+- Nos Documentos, o sumário com os títulos fica na lateral e leva até cada um
+
 ### 12/12/2026 — Exportar e importar .md
 - **Arquivos > Exportar tudo em .md** baixa um .zip com as notas (`Notas/`) e os documentos (`Documentos/`), um arquivo .md cada, que abre no Obsidian ou em qualquer editor
 - **Arquivos > Importar arquivos .md**: cada arquivo vira uma nota, com o nome do arquivo como título

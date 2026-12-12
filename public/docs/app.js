@@ -24,6 +24,9 @@ const DocsApp = (() => {
         remove: document.getElementById('doc-delete'),
         title: document.getElementById('doc-title'),
         links: document.getElementById('doc-links'),
+        words: document.getElementById('doc-words'),
+        toc: document.getElementById('doc-toc'),
+        tocList: document.getElementById('doc-toc-list'),
         status: document.getElementById('doc-status'),
     };
 
@@ -59,6 +62,27 @@ const DocsApp = (() => {
         el.listEmpty.textContent = query ? 'Nenhum documento com esse termo' : 'Os seus documentos aparecem aqui';
     }
 
+    /* ---------- Palavras e sumário ---------- */
+
+    function renderWords() {
+        el.words.textContent = state.id ? Markdown.readingLabel(state.markdown) : '';
+    }
+
+    /** Os títulos do editor viram o sumário ao lado; com menos de 2, ele some */
+    function renderToc() {
+        const heads = state.id ? [...document.querySelectorAll('#doc-editor .doc-prose :is(h1, h2, h3)')].filter(h => h.textContent.trim()) : [];
+        el.toc.hidden = heads.length < 2;
+        el.tocList.innerHTML = heads.map((h, i) => `
+            <li class="doc-toc-item is-${h.tagName.toLowerCase()}"><button type="button" data-index="${i}">${Utils.escapeHtml(h.textContent.trim())}</button></li>`).join('');
+    }
+
+    function goToHeading(index) {
+        const head = document.querySelectorAll('#doc-editor .doc-prose :is(h1, h2, h3)')[index];
+        if (!head) return;
+        head.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        Utils.pulse(head);
+    }
+
     /* ---------- Salvar ---------- */
 
     function setSaved(text) {
@@ -67,6 +91,8 @@ const DocsApp = (() => {
 
     function scheduleSave() {
         state.dirty = true;
+        renderWords();
+        renderToc();
         setSaved('Editando…');
         clearTimeout(state.saveTimer);
         state.saveTimer = setTimeout(save, SAVE_DELAY);
@@ -102,6 +128,8 @@ const DocsApp = (() => {
         DocEditor.destroy();
         state.id = null;
         state.links.show(null);
+        renderWords();
+        renderToc();
     }
 
     function setStatus(text) {
@@ -157,6 +185,8 @@ const DocsApp = (() => {
         }
         if (token !== state.opening) return;
         setStatus('');
+        renderWords();
+        renderToc();
         if (state.focusText) DocEditor.focus('start');
         else if (document.activeElement !== el.title) DocEditor.focus('end');
     }
@@ -223,6 +253,10 @@ const DocsApp = (() => {
         });
         el.back.addEventListener('click', backToList);
         el.remove.addEventListener('click', removeCurrent);
+        el.tocList.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-index]');
+            if (btn) goToHeading(Number(btn.dataset.index));
+        });
         document.getElementById('doc-download').addEventListener('click', (e) => {
             save();
             const doc = DocsStorage.getDocById(state.id);

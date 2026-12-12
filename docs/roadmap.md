@@ -47,6 +47,7 @@
 | 12/12/2026 | Vínculos (`shared/links.js`, `shared/link-panel.js`): botão Vincular liga várias notas e documentos de uma vez, nos dois sentidos; mapa com documentos (`shared/graph-view.js`) e bloco `![[mapa]]` nos Documentos (`docs/map-block.js`); tabela `links` |
 | 12/12/2026 | Modelos (`shared/templates.js`, `shared/template-menu.js`): seis de fábrica e os da pessoa ("Salvar como modelo"), nas Notas e nos Documentos |
 | 12/12/2026 | Exportar e importar `.md` (`shared/md-files.js`): .zip com Notas/ e Documentos/, importar .md vira nota, baixar o documento aberto. Substitui o export em JSON |
+| 12/12/2026 | Leitura: caixas de destaque (`> [!dica]`), prévia do `[[link]]` ao passar o mouse, palavras e tempo de leitura, e sumário lateral nos Documentos |
 
 ---
 

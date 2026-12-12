@@ -192,8 +192,52 @@ const NotesApp = (() => {
     }
 
     function updateCharCount() {
-        const n = elements.noteText.value.length;
-        elements.charCount.textContent = `${n} caractere${n !== 1 ? 's' : ''}`;
+        elements.charCount.textContent = Markdown.readingLabel(elements.noteText.value);
+    }
+
+    /* ---------- Prévia do [[link]] ao passar o mouse ---------- */
+
+    const PREVIEW_DELAY = 250;   // Doherty: aparece rápido, mas não pisca ao só passar por cima
+    const preview = { el: null, timer: null };
+
+    function showPreview(link) {
+        const note = findNoteByTitle(decodeURIComponent(link.getAttribute('href').slice(Markdown.NOTE_HREF.length)));
+        if (!note) return;
+        if (!preview.el) {
+            preview.el = Object.assign(document.createElement('div'), { className: 'link-preview', role: 'tooltip' });
+            document.body.appendChild(preview.el);
+        }
+        const text = Markdown.plainText(note.content).replace(/\s+/g, ' ').trim();
+        preview.el.innerHTML = `<p class="link-preview-title">${Utils.escapeHtml(note.title || 'Sem título')}</p>
+            <p class="link-preview-text">${Utils.escapeHtml(text.length > 220 ? `${text.slice(0, 219)}…` : text) || 'Nota vazia'}</p>`;
+        preview.el.hidden = false;
+        const r = link.getBoundingClientRect();
+        const left = Math.max(8, Math.min(r.left, window.innerWidth - preview.el.offsetWidth - 8));
+        const below = r.bottom + 8 + preview.el.offsetHeight < window.innerHeight;
+        preview.el.style.left = `${left + window.scrollX}px`;
+        preview.el.style.top = `${(below ? r.bottom + 8 : r.top - preview.el.offsetHeight - 8) + window.scrollY}px`;
+        preview.el.classList.remove('ui-reveal');
+        void preview.el.offsetWidth;
+        preview.el.classList.add('ui-reveal');
+    }
+
+    function hidePreview() {
+        clearTimeout(preview.timer);
+        if (preview.el) preview.el.hidden = true;
+    }
+
+    function bindPreview() {
+        const target = (e) => e.target.closest?.('a.wikilink:not(.is-missing)');
+        elements.noteView.addEventListener('mouseover', (e) => {
+            const link = target(e);
+            if (!link) return;
+            clearTimeout(preview.timer);
+            preview.timer = setTimeout(() => showPreview(link), PREVIEW_DELAY);
+        });
+        elements.noteView.addEventListener('mouseout', (e) => { if (target(e)) hidePreview(); });
+        elements.noteView.addEventListener('focusin', (e) => { const link = target(e); if (link) showPreview(link); });
+        elements.noteView.addEventListener('focusout', hidePreview);
+        elements.noteView.addEventListener('scroll', hidePreview);
     }
 
     // ==========================================
@@ -698,6 +742,7 @@ const NotesApp = (() => {
         }
 
         elements.modal.classList.remove('modal-open');
+        hidePreview();
         PdfPane.detach();
         linkPanel.show(null);
         document.removeEventListener('keydown', trapFocus);
@@ -1010,6 +1055,7 @@ const NotesApp = (() => {
 
     function init() {
         linkPanel = LinkPanel.create(document.getElementById('note-links'), { open: openLinked });
+        bindPreview();
         handleSearch();
         bindEvents();
         handleUrlParams();

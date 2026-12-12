@@ -111,11 +111,41 @@ const Markdown = (() => {
         return outsideCode(md, part => part.replace(CLOZE_RE, '<mark class="note-cloze">$1</mark>'));
     }
 
+    // Caixas de destaque: "> [!dica] texto" vira uma caixa com título e cor
+    const CALLOUTS = { nota: 'Nota', dica: 'Dica', atencao: 'Atenção', importante: 'Importante' };
+    const CALLOUT_RE = /<blockquote>\s*<p>\[!([\p{L}]+)\][ \t]*(?:<br>\s*)?/giu;
+
+    function foldWord(word) {
+        return word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
+    /** HTML já limpo → o blockquote que começa com [!tipo] conhecido vira caixa. Tipo desconhecido fica como citação */
+    function calloutify(html) {
+        return html.replace(CALLOUT_RE, (whole, word) => {
+            const kind = foldWord(word);
+            if (!CALLOUTS[kind]) return whole;
+            return `<blockquote class="callout callout--${kind}"><p class="callout-title">${CALLOUTS[kind]}</p><p>`;
+        });
+    }
+
     function render(md) {
         // tagify antes de linkify: ele pula os [[...]] ainda intactos.
-        // O DOMPurify limpa também o que estiver dentro da lacuna
+        // O DOMPurify limpa também o que estiver dentro da lacuna; a caixa entra depois, com classes fixas
         const html = marked.parse(clozify(linkify(tagify(md))), { gfm: true, breaks: true });
-        return DOMPurify.sanitize(html);
+        return calloutify(DOMPurify.sanitize(html));
+    }
+
+    /** Palavras e minutos de leitura (200 palavras por minuto, no mínimo 1 se há texto) */
+    function readingStats(md) {
+        const words = plainText(md).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+        return { words, minutes: words ? Math.max(1, Math.round(words / 200)) : 0 };
+    }
+
+    /** "120 palavras · 1 min de leitura" */
+    function readingLabel(md) {
+        const { words, minutes } = readingStats(md);
+        if (!words) return '0 palavras';
+        return `${words} palavra${words > 1 ? 's' : ''} · ${minutes} min de leitura`;
     }
 
     /** Texto sem a marcação, para a prévia das fichas e a busca visual */
@@ -219,5 +249,8 @@ const Markdown = (() => {
         tagify,
         tagQueryAt,
         clozify,
+        calloutify,
+        readingStats,
+        readingLabel,
     };
 })();
