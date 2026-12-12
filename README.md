@@ -43,6 +43,7 @@ A paleta é aplicada consistentemente em **todas** as páginas via CSS custom pr
 - Grid de cards responsivo com busca por título e conteúdo
 - Exportação de notas em JSON
 - Lixeira: o que é apagado fica 30 dias, com Restaurar
+- Vincular: liga várias notas e documentos de uma vez; o mapa mostra tudo, e entra no documento com `/mapa`
 - Sincronização automática com Supabase PostgreSQL
 
 ### ✅ Tarefas
@@ -237,6 +238,12 @@ Commentarium/
 ---
 
 ## 📋 Changelog
+
+### 12/12/2026 — Vínculos e o mapa dentro do documento
+- Botão **Vincular** nas notas e nos documentos: abre uma lista para marcar várias notas e documentos e ligar tudo de uma vez, sem escrever `[[título]]` no texto
+- A área **Vínculos** mostra o que está ligado (nos dois sentidos), abre com um clique e desvincula no ×
+- O **Mapa das notas** agora mostra os documentos (quadradinhos) e os vínculos; nos Documentos, `/mapa` põe o mapa dentro do texto e `/vincular` abre a escolha
+- O `[[título]]` no texto continua funcionando como antes
 
 ### 12/12/2026 — Lixeira
 - Nota ou documento apagado vai para a **Lixeira** e fica 30 dias, com **Restaurar** e **Apagar de vez**

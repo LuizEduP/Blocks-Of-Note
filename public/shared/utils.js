@@ -15,7 +15,8 @@ const Utils = (() => {
     function escapeHtml(str) {
         const div = document.createElement('div');
         div.textContent = str;
-        return div.innerHTML;
+        // Aspas também: o texto vai muitas vezes dentro de atributos (aria-label, data-id, value)
+        return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     /**

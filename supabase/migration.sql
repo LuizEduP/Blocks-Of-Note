@@ -384,3 +384,26 @@ CREATE POLICY "Users can manage their own documents"
     WITH CHECK (auth.uid() = user_id);
 
 CREATE INDEX IF NOT EXISTS idx_documents_user_updated ON documents(user_id, updated_at DESC);
+
+-- Vínculos entre notas e documentos (botão "Vincular"). Um vínculo vale nos dois sentidos.
+-- O id vem do aparelho. Sem chave estrangeira: a nota pode estar na lixeira e voltar.
+CREATE TABLE IF NOT EXISTS links (
+    id TEXT PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    from_kind TEXT NOT NULL CHECK (from_kind IN ('note', 'doc')),
+    from_id TEXT NOT NULL CHECK (char_length(from_id) BETWEEN 1 AND 64),
+    to_kind TEXT NOT NULL CHECK (to_kind IN ('note', 'doc')),
+    to_id TEXT NOT NULL CHECK (char_length(to_id) BETWEEN 1 AND 64),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE links ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can manage their own links" ON links;
+CREATE POLICY "Users can manage their own links"
+    ON links FOR ALL
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+CREATE INDEX IF NOT EXISTS idx_links_user ON links(user_id);

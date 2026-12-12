@@ -81,6 +81,8 @@
                 <textarea id="doc-title" class="doc-title" rows="1" maxlength="200" placeholder="Sem título" aria-label="Título do documento"></textarea>
                 <p id="doc-status" class="doc-status" role="status" hidden></p>
                 <div id="doc-editor" class="doc-editor"></div>
+                <!-- Vínculos com notas e outros documentos: o botão Vincular liga vários de uma vez -->
+                <section id="doc-links" class="doc-links" aria-label="Vínculos do documento" hidden></section>
             </article>
         </main>
 
@@ -126,15 +128,21 @@
     <script src="../shared/sync.js"></script>
     <script src="../shared/focus.js"></script>
     <script src="../shared/trash.js"></script>
+    <script src="../shared/links.js"></script>
+    <script src="../shared/markdown.js"></script>
+    <script src="../shared/note-graph.js"></script>
+    <script src="../shared/graph-view.js"></script>
     <script src="../shared/notes-storage-supabase.js"></script>
     <script src="../shared/tasks-storage-supabase.js"></script>
     <script src="../shared/documents.js"></script>
     <script src="../shared/documents-storage-supabase.js"></script>
     <script src="../shared/trash-view.js"></script>
+    <script src="../shared/link-panel.js"></script>
     <script src="../shared/chat-storage-supabase.js"></script>
     <script src="../shared/profiles-sync.js"></script>
     <script src="../workspace/flow.js"></script>
     <script src="workspace-block.js"></script>
+    <script src="map-block.js"></script>
     <script src="editor.js"></script>
     <script src="app.js"></script>
     <script>
@@ -146,6 +154,7 @@
             Friends.init();
             Auth.renderButton('auth-google');
             DocsStorage.init();
+            Links.init();
             ProfilesSync.syncMyProfile();
         });
     </script>

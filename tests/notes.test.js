@@ -62,14 +62,12 @@ function createNote(data) {
     // Use a counter-based ID to avoid Date.now() collisions
     const id = ++_noteIdCounter;
     const now = new Date().toISOString();
-    const note = { id, title: '', content: '', createdAt: now, updatedAt: now };
+    // Título e texto já na criação: passar pelo updateNote mudaria o updatedAt
+    // um milissegundo depois e o teste de "criada = editada" falharia às vezes
+    const note = { id, title: data?.title || '', content: data?.content || '', createdAt: now, updatedAt: now };
     const notes = getNotes();
     notes.push(note);
     saveNotes(notes);
-    if (data && (data.title || data.content)) {
-        updateNote(id, { title: data.title || '', content: data.content || '' });
-        return getNoteById(id);
-    }
     return note;
 }
 

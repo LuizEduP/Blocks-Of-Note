@@ -68,6 +68,8 @@ const NotesApp = (() => {
 
     const { getNotes, createNote, updateNote, deleteNoteById, getNoteById } = NotesStorage;
 
+    let linkPanel = null;   // área "Vínculos" do editor (shared/link-panel.js)
+
     // ==========================================
     // UI LAYER
     // ==========================================
@@ -298,19 +300,18 @@ const NotesApp = (() => {
         const title = elements.titleInput.value.trim();
         if (!title) return;
         const refs = backlinksFor(title, state.currentNoteId);
+        // Sem [[menção]] nenhuma, a área Vínculos embaixo já diz como ligar
+        if (!refs.length) return;
 
         const section = document.createElement('section');
         section.className = 'note-backlinks';
-        section.innerHTML = refs.length
-            ? `<h3 class="note-backlinks-title">Mencionada em ${refs.length} nota${refs.length > 1 ? 's' : ''}</h3>
+        section.innerHTML = `<h3 class="note-backlinks-title">Mencionada em ${refs.length} nota${refs.length > 1 ? 's' : ''}</h3>
                <ul class="note-backlinks-list">${refs.map(r => `
                    <li><button class="note-backlink" data-id="${Utils.escapeHtml(String(r.note.id))}">
                        <span class="note-backlink-name">${Utils.escapeHtml(r.note.title || 'Sem título')}</span>
                        <span class="note-backlink-line">${Utils.escapeHtml(r.line)}</span>
                    </button></li>`).join('')}
-               </ul>`
-            : `<h3 class="note-backlinks-title">Nenhuma nota aponta para esta ainda</h3>
-               <p class="note-backlinks-hint">Escreva <code>[[${Utils.escapeHtml(title)}]]</code> em outra nota para ligar as duas</p>`;
+               </ul>`;
 
         section.querySelectorAll('.note-backlink').forEach(btn => {
             btn.addEventListener('click', () => goToNote(btn.dataset.id));
@@ -670,6 +671,7 @@ const NotesApp = (() => {
         // Nota com conteúdo abre para ler; nota vazia abre para escrever
         setMode(elements.noteText.value.trim() ? 'read' : 'write');
         PdfPane.attach(id);
+        linkPanel.show({ kind: 'note', id });
 
         elements.modal.classList.add('modal-open');
         expandFromCard(id);
@@ -696,6 +698,7 @@ const NotesApp = (() => {
 
         elements.modal.classList.remove('modal-open');
         PdfPane.detach();
+        linkPanel.show(null);
         document.removeEventListener('keydown', trapFocus);
         state.currentNoteId = null;
         handleSearch();
@@ -896,7 +899,19 @@ const NotesApp = (() => {
         if (['open', 'new', 'today', 'review', 'map', 'lixeira'].some(p => params.has(p))) history.replaceState(null, '', location.pathname);
     }
 
+    /** Item ligado pela área Vínculos: nota abre aqui, documento na página dele */
+    function openLinked(ref) {
+        if (ref.kind === 'doc') {
+            saveCurrentQuietly();
+            location.href = `../docs/?doc=${encodeURIComponent(ref.id)}`;
+            return;
+        }
+        const note = getNotes().find(n => String(n.id) === ref.id);
+        if (note) goToNote(note.id);
+    }
+
     function init() {
+        linkPanel = LinkPanel.create(document.getElementById('note-links'), { open: openLinked });
         handleSearch();
         bindEvents();
         handleUrlParams();

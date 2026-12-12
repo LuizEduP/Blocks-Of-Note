@@ -23,6 +23,7 @@ const DocsApp = (() => {
         saved: document.getElementById('doc-saved'),
         remove: document.getElementById('doc-delete'),
         title: document.getElementById('doc-title'),
+        links: document.getElementById('doc-links'),
         status: document.getElementById('doc-status'),
     };
 
@@ -32,6 +33,7 @@ const DocsApp = (() => {
         dirty: false,     // há edição ainda não guardada
         saveTimer: null,
         opening: 0,       // muda a cada abertura: editor que chegar atrasado é ignorado
+        links: null,      // área "Vínculos" (shared/link-panel.js)
         focusText: false, // Enter no título antes de o editor carregar: vai para o texto ao carregar
     };
 
@@ -99,6 +101,7 @@ const DocsApp = (() => {
         if (doc && Documents.isEmpty(doc)) DocsStorage.deleteDocById(doc.id, { trash: false });
         DocEditor.destroy();
         state.id = null;
+        state.links.show(null);
     }
 
     function setStatus(text) {
@@ -137,11 +140,16 @@ const DocsApp = (() => {
         showView();
         fitTitle();
         renderList();
+        state.links.show({ kind: 'doc', id });
         // O título já pode ser escrito enquanto o editor carrega
         if (focusTitle) el.title.focus();
         setStatus('Abrindo o editor…');
         try {
-            await DocEditor.mount(doc.content, (markdown) => { state.markdown = markdown; scheduleSave(); });
+            await DocEditor.mount(doc.content, (markdown) => { state.markdown = markdown; scheduleSave(); }, {
+                openNode: (node) => openLinked(node.ref),
+                currentId: () => state.id,
+                linkPicker: () => { el.links.scrollIntoView({ block: 'center', behavior: 'smooth' }); state.links.openPicker(); },
+            });
         } catch (err) {
             console.error('O editor não carregou:', err);
             if (token === state.opening) setStatus('Não deu para carregar o editor. Confira a internet e abra o documento de novo');
@@ -176,11 +184,22 @@ const DocsApp = (() => {
         DocEditor.destroy();
         DocsStorage.deleteDocById(doc.id);
         state.id = null;
+        state.links.show(null);
         history.replaceState(null, '', location.pathname);
         Toast.show('Documento foi para a lixeira', { type: 'info', duration: 5000, action: { label: 'Desfazer', onClick: () => { TrashView.restore('doc', doc.id); open(doc.id); } } });
         const next = DocsStorage.getDocs()[0];
         if (next && !mobile.matches) open(next.id);
         else { showView(); renderList(); }
+    }
+
+    /** Item ligado (área Vínculos ou bloco de mapa): documento abre aqui, nota na página dela */
+    function openLinked(ref) {
+        if (ref.kind === 'doc') {
+            if (ref.id !== state.id) open(ref.id);
+            return;
+        }
+        save();
+        location.href = `../notes/?open=${encodeURIComponent(ref.id)}`;
     }
 
     /* ---------- Eventos ---------- */
@@ -237,6 +256,7 @@ const DocsApp = (() => {
     }
 
     function init() {
+        state.links = LinkPanel.create(el.links, { open: openLinked });
         bindEvents();
         renderList();
         showView();

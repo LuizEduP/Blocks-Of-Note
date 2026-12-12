@@ -352,3 +352,22 @@ body.has-open-workspace { overflow: hidden; }
 
 /* Lixeira no pé da lista */
 .docs-side .lib-trash { margin-top: auto; align-self: flex-start; }
+
+/* ============ BLOCO DE MAPA ============ */
+.map-block { margin: 20px 0; user-select: none; }
+.map-block-card {
+    display: flex; flex-direction: column;
+    height: 340px;
+    border: 1px solid var(--ui-hair-strong);
+    border-radius: 16px;
+    background: var(--ui-raised);
+    overflow: hidden;
+}
+.ProseMirror-selectednode > .map-block-card { border-color: var(--color-accent); }
+.map-block-stage { position: relative; flex: 1; min-height: 0; }
+.map-block-stage .map-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-block-empty { position: absolute; inset: 0; display: grid; place-items: center; }
+.map-block-empty[hidden] { display: none; }
+
+/* ============ VÍNCULOS ============ */
+.doc-links { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--ui-hair); }

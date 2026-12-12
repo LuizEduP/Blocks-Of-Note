@@ -45,6 +45,19 @@ describe('Documents.filterSlash', () => {
     });
 });
 
+describe('Documents: bloco de mapa no Markdown', () => {
+    it('reconhece a linha ![[mapa]] e o trecho da lista pula ela', () => {
+        expect(Documents.parseMapLine('![[mapa]]\nresto')).toEqual({ raw: '![[mapa]]\n' });
+        expect(Documents.parseMapLine('texto ![[mapa]]')).toBeNull();
+        expect(Documents.excerpt('![[mapa]]\nPrimeira frase')).toBe('Primeira frase');
+    });
+
+    it('"/mapa" e "/vincular" acham os blocos do grupo Vincular', () => {
+        expect(Documents.filterSlash('mapa').map(i => i.command)).toEqual(['noteMap']);
+        expect(Documents.filterSlash('vincular').map(i => i.command)).toEqual(['linkPicker']);
+    });
+});
+
 describe('Documents: bloco de workspace no Markdown', () => {
     it('a linha volta com o mesmo código', () => {
         const line = Documents.workspaceMarkdown('5YN2U4');

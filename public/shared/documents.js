@@ -29,10 +29,22 @@ const Documents = (() => {
         { command: 'table', label: 'Tabela', hint: 'Tabela 3 × 3 com cabeçalho', markdown: '', keywords: 'tabela grade colunas linhas', group: 'Blocos' },
         { command: 'workspaceNew', label: 'Novo workspace', hint: 'Quadro para desenhar e ligar ideias', markdown: '', keywords: 'workspace quadro lousa desenho fluxograma novo', group: 'Workspace' },
         { command: 'workspaceBring', label: 'Trazer workspace', hint: 'Um quadro que você já tem', markdown: '›', keywords: 'workspace quadro lousa trazer existente codigo sala', group: 'Workspace' },
+        { command: 'noteMap', label: 'Mapa das notas', hint: 'Notas, documentos e as ligações entre eles', markdown: '', keywords: 'mapa grafo ligacoes conexoes rede notas', group: 'Vincular' },
+        { command: 'linkPicker', label: 'Vincular', hint: 'Ligar este documento a notas e documentos', markdown: '', keywords: 'vincular ligar link relacionar conectar', group: 'Vincular' },
     ];
 
     // O bloco de workspace no Markdown: uma linha só, com o código da sala
     const WORKSPACE_LINE = /^!\[\[workspace:([A-Z0-9]{2,12})\]\][ \t]*(?:\n|$)/;
+
+    // O bloco do mapa das notas: a linha ![[mapa]]
+    const MAP_MARKDOWN = '![[mapa]]';
+    const MAP_LINE = /^!\[\[mapa\]\][ \t]*(?:\n|$)/;
+
+    /** O começo do texto é a linha do bloco de mapa? @returns {{ raw } | null} */
+    function parseMapLine(src) {
+        const match = MAP_LINE.exec(src);
+        return match ? { raw: match[0] } : null;
+    }
 
     function workspaceMarkdown(code) {
         return `![[workspace:${code}]]`;
@@ -87,7 +99,7 @@ const Documents = (() => {
         const line = String(content || '')
             .split('\n')
             .map(l => l.replace(/^\s*(#{1,6}\s|>\s?|[-*+]\s(\[[ xX]\]\s)?|\d+\.\s|\|)/, '').replace(/[*_`~\\|]/g, '').replace(/\s+/g, ' ').trim())
-            .find(l => l && !/^-{3,}$/.test(l) && !parseWorkspaceLine(l));
+            .find(l => l && !/^-{3,}$/.test(l) && !parseWorkspaceLine(l) && !parseMapLine(l));
         if (!line) return '';
         return line.length > max ? `${line.slice(0, max - 1)}…` : line;
     }
@@ -101,5 +113,5 @@ const Documents = (() => {
         return !doc.title.trim() && !doc.content.trim();
     }
 
-    return { TITLE_MAX, CONTENT_MAX, SLASH_ITEMS, workspaceMarkdown, parseWorkspaceLine, slashQuery, filterSlash, check, displayTitle, excerpt, byUpdated, isEmpty };
+    return { TITLE_MAX, CONTENT_MAX, SLASH_ITEMS, MAP_MARKDOWN, parseMapLine, workspaceMarkdown, parseWorkspaceLine, slashQuery, filterSlash, check, displayTitle, excerpt, byUpdated, isEmpty };
 })();

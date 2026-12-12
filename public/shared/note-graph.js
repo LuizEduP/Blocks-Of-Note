@@ -1,6 +1,6 @@
 /* ============================================
    note-graph.js — Mapa das notas
-   Quem liga com quem pelos [[links]] e onde cada nota fica no desenho.
+   Quem liga com quem (pelos [[links]] e pelos vínculos) e onde cada item fica no desenho.
    Funções puras, testadas em tests/note-graph.test.js
    ============================================ */
 
@@ -13,39 +13,57 @@ const NoteGraph = (() => {
     const GRAVITY = 3;
     const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
+    /** Id do ponto no mapa: a nota fica com o próprio id; o documento ganha "doc:" na frente */
+    function nodeId(ref) {
+        return ref.kind === 'doc' ? `doc:${ref.id}` : ref.id;
+    }
+
     /**
-     * Notas viram pontos; cada [[link]] para uma nota que existe vira uma ligação.
-     * Ida e volta entre as mesmas notas conta uma vez; link para si mesma e para nota que não existe ficam de fora.
-     * Títulos repetidos: o link vai para a primeira nota com o título, como na página de Notas.
-     * @returns {{ nodes: Array<{ id, title: string, degree: number }>, edges: Array<{ source, target }> }}
+     * Notas e documentos viram pontos; cada [[link]] para uma nota que existe e cada vínculo
+     * (shared/links.js) entre itens que existem vira uma ligação.
+     * Ida e volta entre os mesmos itens conta uma vez; ligação consigo mesmo e com o que não existe ficam de fora.
+     * Títulos repetidos: o [[link]] vai para a primeira nota com o título, como na página de Notas.
+     * @returns {{ nodes: Array<{ id, kind: 'note'|'doc', ref, title: string, degree: number }>, edges: Array<{ source, target }> }}
      */
-    function build(notes) {
+    function build(notes, docs = [], links = []) {
         const idByTitle = new Map();
         notes.forEach(n => {
             const title = Markdown.normTitle(n.title);
             if (title && !idByTitle.has(title)) idByTitle.set(title, n.id);
         });
 
-        const degree = new Map(notes.map(n => [n.id, 0]));
+        const nodes = [
+            ...notes.map(n => ({ id: n.id, kind: 'note', ref: { kind: 'note', id: n.id }, title: (n.title || '').trim() || 'Sem título', degree: 0 })),
+            ...docs.map(d => ({ id: nodeId({ kind: 'doc', id: d.id }), kind: 'doc', ref: { kind: 'doc', id: d.id }, title: (d.title || '').trim() || 'Sem título', degree: 0 })),
+        ];
+        const byId = new Map(nodes.map(n => [String(n.id), n]));
         const seen = new Set();
         const edges = [];
+        const connect = (source, target) => {
+            if (!byId.has(String(source)) || !byId.has(String(target)) || String(source) === String(target)) return;
+            const pair = [String(source), String(target)].sort().join('\n');
+            if (seen.has(pair)) return;
+            seen.add(pair);
+            edges.push({ source, target });
+            byId.get(String(source)).degree++;
+            byId.get(String(target)).degree++;
+        };
+
         notes.forEach(n => {
             Markdown.wikiLinks(n.content).forEach(title => {
                 const target = idByTitle.get(title);
-                if (target === undefined || target === n.id) return;
-                const pair = [String(n.id), String(target)].sort().join('\n');
-                if (seen.has(pair)) return;
-                seen.add(pair);
-                edges.push({ source: n.id, target });
-                degree.set(n.id, degree.get(n.id) + 1);
-                degree.set(target, degree.get(target) + 1);
+                if (target !== undefined) connect(n.id, target);
             });
         });
+        // O id do vínculo é texto; o do ponto pode ser número (notas antigas)
+        const pointOf = ref => byId.get(String(nodeId(ref)));
+        links.forEach(l => {
+            const a = pointOf(l.from);
+            const b = pointOf(l.to);
+            if (a && b) connect(a.id, b.id);
+        });
 
-        return {
-            nodes: notes.map(n => ({ id: n.id, title: (n.title || '').trim() || 'Sem título', degree: degree.get(n.id) })),
-            edges,
-        };
+        return { nodes, edges };
     }
 
     /**
@@ -110,5 +128,5 @@ const NoteGraph = (() => {
         return found;
     }
 
-    return { EDGE_LENGTH, build, layout, neighbors };
+    return { EDGE_LENGTH, nodeId, build, layout, neighbors };
 })();

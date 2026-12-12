@@ -72,6 +72,6 @@ test.describe('Mapa das notas', () => {
         await page.reload();
         await page.click('#btn-map');
         await expect(page.locator('#map-summary')).toHaveText('1 nota · 0 ligações');
-        await expect(page.locator('#map-hint')).toContainText('Escreva [[título de outra nota]]');
+        await expect(page.locator('#map-hint')).toContainText('use Vincular');
     });
 });

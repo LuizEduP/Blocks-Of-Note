@@ -55,6 +55,27 @@ describe('NoteGraph.build', () => {
     });
 });
 
+describe('NoteGraph.build com documentos e vínculos', () => {
+    it('documento vira ponto "doc:id"; vínculo liga nos dois sentidos, sem repetir o [[link]]', () => {
+        const notes = [note('a', 'A', '[[B]]'), note('b', 'B')];
+        const docs = [{ id: 'x', title: 'Plano' }];
+        const links = [
+            { from: { kind: 'note', id: 'a' }, to: { kind: 'doc', id: 'x' } },
+            { from: { kind: 'note', id: 'b' }, to: { kind: 'note', id: 'a' } },
+            { from: { kind: 'doc', id: 'x' }, to: { kind: 'note', id: 'sumiu' } },
+        ];
+        const { nodes, edges } = NoteGraph.build(notes, docs, links);
+        expect(nodes.map(n => [n.id, n.kind, n.degree])).toEqual([['a', 'note', 2], ['b', 'note', 1], ['doc:x', 'doc', 1]]);
+        expect(edges).toEqual([{ source: 'a', target: 'b' }, { source: 'a', target: 'doc:x' }]);
+        expect(nodes[2].ref).toEqual({ kind: 'doc', id: 'x' });
+    });
+
+    it('nota antiga com id número também liga pelo vínculo (que guarda texto)', () => {
+        const { edges } = NoteGraph.build([note(1, 'A'), note(2, 'B')], [], [{ from: { kind: 'note', id: '1' }, to: { kind: 'note', id: '2' } }]);
+        expect(edges).toEqual([{ source: 1, target: 2 }]);
+    });
+});
+
 describe('NoteGraph.layout', () => {
     // Uma estrela de 5 notas ligadas a "hub" e 4 notas soltas
     const notes = [

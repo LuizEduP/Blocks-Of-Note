@@ -23,6 +23,8 @@ const DocEditor = (() => {
     let lib = null;
     let editor = null;
     let onChange = () => {};
+    // Ganchos da página: abrir item do mapa, id do documento aberto e abrir o Vincular
+    let hooks = { openNode: () => {}, currentId: () => null, linkPicker: () => {} };
     // view: 'blocks' (lista do "/") ou 'bring' (escolher um quadro que já existe)
     const slash = { open: false, view: 'blocks', items: [], active: 0, from: 0, to: 0 };
 
@@ -91,6 +93,50 @@ const DocEditor = (() => {
                 return { dom: block.dom, stopEvent: () => true, ignoreMutation: () => true, destroy: block.destroy };
             },
         });
+    }
+
+    /* ---------- Bloco de mapa ---------- */
+
+    /** Nó do mapa das notas: no Markdown é a linha ![[mapa]] */
+    function mapNode(core) {
+        return core.Node.create({
+            name: 'mapBlock',
+            group: 'block',
+            atom: true,
+            draggable: true,
+            selectable: true,
+            parseHTML: () => [{ tag: 'div[data-note-map]' }],
+            renderHTML: () => ['div', { 'data-note-map': '' }],
+            markdownTokenizer: {
+                name: 'mapBlock',
+                level: 'block',
+                start: (src) => src.indexOf(Documents.MAP_MARKDOWN),
+                tokenize: (src) => {
+                    const line = Documents.parseMapLine(src);
+                    return line ? { type: 'mapBlock', raw: line.raw } : undefined;
+                },
+            },
+            parseMarkdown: () => ({ type: 'mapBlock' }),
+            renderMarkdown: () => Documents.MAP_MARKDOWN,
+            addNodeView: () => ({ node, editor: owner, getPos }) => {
+                const block = MapBlock.view({
+                    current: () => hooks.currentId(),
+                    open: (graphNode) => hooks.openNode(graphNode),
+                    remove: () => {
+                        const pos = getPos();
+                        owner.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run();
+                    },
+                });
+                return { dom: block.dom, stopEvent: () => true, ignoreMutation: () => true, destroy: block.destroy };
+            },
+        });
+    }
+
+    function insertMap() {
+        // O parágrafo depois leva o cursor para fora do bloco: digitar em seguida não apaga o mapa
+        editor.chain().focus().insertContent([{ type: 'mapBlock' }, { type: 'paragraph' }]).run();
+        const cards = el.host.querySelectorAll('.map-block-card');
+        if (cards.length) Utils.pulse(cards[cards.length - 1]);
     }
 
     function insertWorkspace(code) {
@@ -253,6 +299,8 @@ const DocEditor = (() => {
         closeSlash();
         const chain = editor.chain().focus().deleteRange({ from: slash.from, to });
         if (item.command === 'workspaceNew') { chain.run(); newWorkspace(); return; }
+        if (item.command === 'noteMap') { chain.run(); insertMap(); return; }
+        if (item.command === 'linkPicker') { chain.run(); hooks.linkPicker(); return; }
         COMMANDS[item.command](chain).run();
     }
 
@@ -342,12 +390,15 @@ const DocEditor = (() => {
      * Cria o editor com o Markdown do documento.
      * @param {string} markdown
      * @param {(markdown: string) => void} changed chamado a cada edição
+     * @param {{ openNode, currentId, linkPicker }} [pageHooks] o que o bloco de mapa e o "/vincular" pedem à página
      */
-    async function mount(markdown, changed) {
+    async function mount(markdown, changed, pageHooks = {}) {
         const { core, starter, markdown: md, list, table, extensions } = await loadTipTap();
         const WorkspaceNode = workspaceNode(core);
+        const MapNode = mapNode(core);
         destroy();
         onChange = changed;
+        hooks = { ...hooks, ...pageHooks };
         editor = new core.Editor({
             element: el.host,
             extensions: [
@@ -358,6 +409,9 @@ const DocEditor = (() => {
                 list.TaskItem.configure({ nested: true }),
                 table.TableKit.configure({ table: { resizable: false } }),
                 WorkspaceNode,
+                MapNode,
+                // Sempre um parágrafo no fim: o documento que termina num bloco (mapa, quadro) não prende o cursor nele
+                extensions.TrailingNode,
                 extensions.Placeholder.configure({ placeholder: 'Escreva, ou digite / para inserir um bloco' }),
             ],
             content: markdown,
