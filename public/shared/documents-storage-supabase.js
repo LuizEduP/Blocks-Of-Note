@@ -61,13 +61,25 @@ const DocsStorage = (() => {
         return true;
     }
 
-    function deleteDocById(id) {
+    /** Vai para a lixeira; `trash: false` é para o documento vazio que some ao fechar */
+    function deleteDocById(id, { trash = true } = {}) {
         const docs = getDocs();
-        if (!docs.some(d => d.id === id)) return;
+        const doc = docs.find(d => d.id === id);
+        if (!doc) return;
+        if (trash) Trash.put('doc', doc);
         sync.writeLocal(docs.filter(d => d.id !== id));
         sync.markDeleted(id);
         sync.schedule();
     }
 
-    return { getDocs, getDocById, createDoc, updateDoc, deleteDocById, init: sync.start };
+    /** Volta da lixeira como item novo: a data de agora faz ele vencer na sincronização */
+    function restoreDoc(doc) {
+        const now = new Date().toISOString();
+        sync.writeLocal([{ ...doc, updatedAt: now }, ...getDocs().filter(d => d.id !== doc.id)].sort(Documents.byUpdated));
+        sync.unmarkDeleted(doc.id);
+        sync.schedule();
+        window.dispatchEvent(new Event('documents-synced'));
+    }
+
+    return { getDocs, getDocById, createDoc, updateDoc, deleteDocById, restoreDoc, init: sync.start };
 })();

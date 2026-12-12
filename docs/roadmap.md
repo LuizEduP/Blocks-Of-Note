@@ -43,6 +43,7 @@
 | 12/12/2026 | Grade de aulas (`shared/timetable.js`, `hub/lessons.js`): aula de agora e próxima no Hub, aulas por dia da semana, faixas no anel do relógio e as aulas na Semana das Tarefas; tabela `timetable` |
 | 12/12/2026 | Linguagem para qualquer pessoa: Provas viraram Prazos, Grade de aulas virou Rotina da semana, matéria virou assunto; textos da página inicial, lousa e Notas sem "estudar". Dados e tabelas iguais |
 | 12/12/2026 | Hub mais calmo: relógio no alto e embaixo só Hoje (aulas e tarefas pela hora, `Agenda.timeline`), calendário com provas e Sua semana. Saíram anéis, Progresso, Atividade, Próximas tarefas e os botões de atalho |
+| 12/12/2026 | Lixeira (`shared/trash.js`, `shared/trash-view.js`): notas e documentos apagados ficam 30 dias, com Restaurar, Apagar de vez e Desfazer no aviso |
 
 ---
 

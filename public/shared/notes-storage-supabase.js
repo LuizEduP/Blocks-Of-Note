@@ -59,12 +59,24 @@ const NotesStorage = (() => {
         return true;
     }
 
-    function deleteNoteById(id) {
+    /** Vai para a lixeira; `trash: false` é para a nota vazia que some ao fechar */
+    function deleteNoteById(id, { trash = true } = {}) {
         const notes = getNotes();
-        if (!notes.some(n => n.id === id)) return;
+        const note = notes.find(n => n.id === id);
+        if (!note) return;
+        if (trash) Trash.put('note', note);
         saveNotes(notes.filter(n => n.id !== id));
         sync.markDeleted(id);
         sync.schedule();
+    }
+
+    /** Volta da lixeira como item novo: a data de agora faz ela vencer na sincronização */
+    function restoreNote(note) {
+        const now = new Date().toISOString();
+        saveNotes([{ ...note, updatedAt: now }, ...getNotes().filter(n => n.id !== note.id)]);
+        sync.unmarkDeleted(note.id);
+        sync.schedule();
+        window.dispatchEvent(new Event('notes-synced'));
     }
 
     function getNoteById(id) {
@@ -77,6 +89,7 @@ const NotesStorage = (() => {
         createNote,
         updateNote,
         deleteNoteById,
+        restoreNote,
         getNoteById,
         syncNow: sync.syncNow,
         init: sync.start,

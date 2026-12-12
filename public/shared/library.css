@@ -1,0 +1,48 @@
+/* ============================================
+   library.css — Peças das Notas e dos Documentos
+   Lixeira, vínculos, modelos e versões. Usa os tokens de shared/ui.css
+   ============================================ */
+
+/* --- Janela (dialog nativo) --- */
+.lib-dialog {
+    width: min(560px, calc(100vw - 32px));
+    max-height: min(640px, 82vh);
+    padding: 0;
+    border: 1px solid var(--ui-hair-strong);
+    border-radius: 16px;
+    background: var(--ui-raised);
+    color: var(--color-text);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+    flex-direction: column;
+    overflow: hidden;
+}
+.lib-dialog[open] { display: flex; }
+.lib-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.lib-dialog-head { display: flex; align-items: center; gap: 10px; padding: 16px 16px 12px 20px; border-bottom: 1px solid var(--ui-hair); }
+.lib-dialog-title { margin: 0; font: 500 17px/24px var(--font-sans); }
+.lib-dialog-count { font-size: 12px; color: var(--color-text-muted); }
+.lib-dialog-head > .ui-icon-btn { margin-left: auto; }
+.lib-dialog-foot { display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 20px; border-top: 1px solid var(--ui-hair); }
+.lib-dialog-hint { font: 400 12px/16px var(--font-sans); color: var(--color-text-muted); }
+.lib-dialog-foot > .ui-btn { margin-left: auto; }
+
+/* --- Lixeira --- */
+.trash-list { list-style: none; margin: 0; padding: 8px; overflow-y: auto; }
+.trash-item { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; border-radius: 10px; }
+.trash-item:hover { background: var(--ui-raised-2); }
+.trash-icon { display: grid; color: var(--color-text-muted); }
+.trash-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.trash-title { font: 400 14px/20px var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trash-meta { font: 400 12px/16px var(--font-sans); color: var(--color-text-muted); }
+.trash-empty { margin: 0; padding: 40px 20px; text-align: center; font: 400 14px/20px var(--font-sans); color: var(--color-text-muted); }
+.trash-empty[hidden], .lib-trash[hidden] { display: none; }
+
+/* Botão "Lixeira · 3" no pé da lista */
+.lib-trash {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 32px; padding: 0 10px;
+    border: none; border-radius: 8px; background: none; cursor: pointer;
+    color: var(--color-text-muted); font: 400 13px/1 var(--font-sans);
+}
+.lib-trash:hover { background: var(--ui-raised-2); color: var(--color-text); }
+.lib-trash .ui-icon { width: 14px; height: 14px; }

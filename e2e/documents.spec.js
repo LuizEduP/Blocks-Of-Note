@@ -155,14 +155,19 @@ test.describe('Documentos', () => {
         await expect(page.locator('.docs-item')).toHaveCount(2);
     });
 
-    test('apagar pede confirmação e abre o próximo', async ({ page }) => {
+    test('apagar manda para a lixeira e abre o próximo; Desfazer traz de volta', async ({ page }) => {
         await seed(page, [doc('a', 'Primeiro', 'texto', '2026-12-05T10:00:00.000Z'), doc('b', 'Segundo', 'texto', '2026-12-01T10:00:00.000Z')]);
         await page.goto(`${DOCS_URL}?doc=a`);
         await expect(page.locator('#doc-title')).toHaveValue('Primeiro');
-        page.once('dialog', d => d.accept());
         await page.click('#doc-delete');
         await expect(page.locator('#doc-title')).toHaveValue('Segundo');
         expect((await stored(page)).map(d => d.id)).toEqual(['b']);
+        await expect(page.locator('#docs-trash')).toContainText('1');
+
+        await page.locator('.toast-action', { hasText: 'Desfazer' }).click();
+        await expect(page.locator('#doc-title')).toHaveValue('Primeiro');
+        expect((await stored(page)).map(d => d.id).sort()).toEqual(['a', 'b']);
+        await expect(page.locator('#docs-trash')).toBeHidden();
     });
 
     test('no celular, a lista e o documento aparecem um de cada vez', async ({ page }) => {

@@ -96,7 +96,7 @@ const DocsApp = (() => {
         if (!state.id) return;
         save();
         const doc = DocsStorage.getDocById(state.id);
-        if (doc && Documents.isEmpty(doc)) DocsStorage.deleteDocById(doc.id);
+        if (doc && Documents.isEmpty(doc)) DocsStorage.deleteDocById(doc.id, { trash: false });
         DocEditor.destroy();
         state.id = null;
     }
@@ -170,14 +170,14 @@ const DocsApp = (() => {
     function removeCurrent() {
         const doc = DocsStorage.getDocById(state.id);
         if (!doc) return;
-        if (!confirm(`Apagar "${Documents.displayTitle(doc)}"? Não dá para desfazer.`)) return;
+        save();
         clearTimeout(state.saveTimer);
         state.dirty = false;
         DocEditor.destroy();
         DocsStorage.deleteDocById(doc.id);
         state.id = null;
         history.replaceState(null, '', location.pathname);
-        Toast.show('Documento apagado', { type: 'success', duration: 2000 });
+        Toast.show('Documento foi para a lixeira', { type: 'info', duration: 5000, action: { label: 'Desfazer', onClick: () => { TrashView.restore('doc', doc.id); open(doc.id); } } });
         const next = DocsStorage.getDocs()[0];
         if (next && !mobile.matches) open(next.id);
         else { showView(); renderList(); }
@@ -196,6 +196,7 @@ const DocsApp = (() => {
         });
         el.back.addEventListener('click', backToList);
         el.remove.addEventListener('click', removeCurrent);
+        TrashView.bindButton(document.getElementById('docs-trash'));
 
         el.title.addEventListener('input', () => { fitTitle(); scheduleSave(); });
         el.title.addEventListener('keydown', (e) => {

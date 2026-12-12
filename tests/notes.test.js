@@ -44,7 +44,9 @@ function loadModule(file, globalName) {
 
 // Os mesmos módulos que as páginas carregam, na mesma ordem
 loadModule('storage.js', 'Storage');
+global.window = new EventTarget();
 loadModule('sync.js', 'SyncEngine');
+loadModule('trash.js', 'Trash');
 loadModule('notes-storage-supabase.js', 'NotesStorage');
 
 const STORAGE_KEY = 'my_3d_notes';
@@ -195,6 +197,23 @@ describe('Notes Data Layer', () => {
 
         it('não deve lançar erro ao remover ID inexistente', () => {
             expect(() => deleteNoteById(999)).not.toThrow();
+        });
+
+        it('manda para a lixeira, e restaurar devolve a nota', () => {
+            const note = createNote({ title: 'Lista de compras', content: 'pão' });
+            deleteNoteById(note.id);
+            expect(Trash.list().map(e => [e.kind, e.item.title])).toEqual([['note', 'Lista de compras']]);
+            NotesStorage.restoreNote(Trash.take('note', note.id));
+            expect(getNoteById(note.id).content).toBe('pão');
+            expect(Trash.list()).toEqual([]);
+            // Não fica mais na fila de apagar no servidor
+            expect(JSON.parse(localStorage.getItem('my_3d_notes_pending_deletes'))).toEqual([]);
+        });
+
+        it('a nota vazia que some ao fechar não vai para a lixeira', () => {
+            const note = createNote({});
+            deleteNoteById(note.id, { trash: false });
+            expect(Trash.list()).toEqual([]);
         });
     });
 

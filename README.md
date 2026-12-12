@@ -42,6 +42,7 @@ A paleta é aplicada consistentemente em **todas** as páginas via CSS custom pr
 - CRUD completo com editor modal
 - Grid de cards responsivo com busca por título e conteúdo
 - Exportação de notas em JSON
+- Lixeira: o que é apagado fica 30 dias, com Restaurar
 - Sincronização automática com Supabase PostgreSQL
 
 ### ✅ Tarefas
@@ -236,6 +237,11 @@ Commentarium/
 ---
 
 ## 📋 Changelog
+
+### 12/12/2026 — Lixeira
+- Nota ou documento apagado vai para a **Lixeira** e fica 30 dias, com **Restaurar** e **Apagar de vez**
+- O aviso de apagar tem **Desfazer**; o botão "Lixeira · N" fica no pé das Notas e da lista de Documentos, e no Ctrl+K
+- A lixeira fica neste aparelho; restaurar devolve o item, que sobe de novo na sincronização
 
 ### 12/12/2026 — Para qualquer pessoa, não só para estudar
 - A linguagem deixou de falar só com estudante: **Provas** viraram **Prazos** (prova, entrega, viagem, consulta), a **Grade de aulas** virou **Rotina da semana** (aula, academia, trabalho) e "matéria" virou "assunto"

@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="../shared/ui.css">
     <link rel="stylesheet" href="../shared/palette.css">
     <link rel="stylesheet" href="../shared/focus.css">
+    <link rel="stylesheet" href="../shared/library.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -83,6 +84,14 @@
         <div id="search-announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
         <div id="notes-grid" class="notes-grid" role="list" aria-label="Lista de notas"></div>
+
+        <!-- O que foi apagado fica 30 dias na lixeira; o botão some quando ela está vazia -->
+        <div class="np-foot">
+            <button id="btn-trash" class="lib-trash" type="button" hidden>
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            Lixeira <span class="lib-trash-count ui-mono"></span>
+        </button>
+        </div>
     </main>
 
     <!-- Editor: abre a partir do card clicado -->
@@ -230,7 +239,11 @@
     <script src="../shared/auth-supabase.js"></script>
     <script src="../shared/sync.js"></script>
     <script src="../shared/focus.js"></script>
+    <script src="../shared/trash.js"></script>
     <script src="../shared/notes-storage-supabase.js"></script>
+    <script src="../shared/documents.js"></script>
+    <script src="../shared/documents-storage-supabase.js"></script>
+    <script src="../shared/trash-view.js"></script>
     <script src="../shared/tasks-storage-supabase.js"></script>
     <script src="../shared/markdown.js"></script>
     <script src="../shared/note-tasks.js"></script>
@@ -255,6 +268,7 @@
             ChatWidget.init();
             Auth.renderButton('auth-google');
             if (typeof NotesStorage?.init === 'function') NotesStorage.init();
+            DocsStorage.init();
             Review.init();
             Exams.init();
             ProfilesSync.syncMyProfile();

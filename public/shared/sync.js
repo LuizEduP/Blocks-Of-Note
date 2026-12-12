@@ -95,6 +95,12 @@ const SyncEngine = (() => {
             }
         }
 
+        /** O item voltou (lixeira): não apaga mais no servidor */
+        function unmarkDeleted(id) {
+            const pending = Storage.safeGet(pendingKey, []);
+            if (pending.includes(id)) Storage.safeSet(pendingKey, pending.filter(p => p !== id));
+        }
+
         async function pushDeletes(sb) {
             const pending = Storage.safeGet(pendingKey, []);
             if (pending.length === 0) return [];
@@ -177,7 +183,7 @@ const SyncEngine = (() => {
             window.addEventListener('online', () => schedule());
         }
 
-        return { readLocal, writeLocal, markDeleted, schedule, syncNow, start };
+        return { readLocal, writeLocal, markDeleted, unmarkDeleted, schedule, syncNow, start };
     }
 
     return { merge, create };

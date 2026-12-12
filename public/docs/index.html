@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="../shared/ui.css">
     <link rel="stylesheet" href="../shared/palette.css">
     <link rel="stylesheet" href="../shared/focus.css">
+    <link rel="stylesheet" href="../shared/library.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -58,6 +59,10 @@
             </div>
             <nav id="docs-list" class="docs-list" aria-label="Lista de documentos"></nav>
             <p id="docs-list-empty" class="docs-list-empty" hidden></p>
+            <button id="docs-trash" class="lib-trash" type="button" hidden>
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                Lixeira <span class="lib-trash-count ui-mono"></span>
+            </button>
         </aside>
 
         <!-- DOCUMENTO ABERTO -->
@@ -68,7 +73,7 @@
                     Documentos
                 </button>
                 <span id="doc-saved" class="doc-saved ui-mono" aria-live="polite"></span>
-                <button id="doc-delete" class="ui-btn ui-btn--ghost ui-btn--sm ui-icon-btn doc-delete" type="button" aria-label="Apagar este documento" title="Apagar este documento">
+                <button id="doc-delete" class="ui-btn ui-btn--ghost ui-btn--sm ui-icon-btn doc-delete" type="button" aria-label="Mandar este documento para a lixeira" title="Mandar para a lixeira">
                     <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                 </button>
             </header>
@@ -120,10 +125,12 @@
     <script src="../shared/auth-supabase.js"></script>
     <script src="../shared/sync.js"></script>
     <script src="../shared/focus.js"></script>
+    <script src="../shared/trash.js"></script>
     <script src="../shared/notes-storage-supabase.js"></script>
     <script src="../shared/tasks-storage-supabase.js"></script>
     <script src="../shared/documents.js"></script>
     <script src="../shared/documents-storage-supabase.js"></script>
+    <script src="../shared/trash-view.js"></script>
     <script src="../shared/chat-storage-supabase.js"></script>
     <script src="../shared/profiles-sync.js"></script>
     <script src="../workspace/flow.js"></script>

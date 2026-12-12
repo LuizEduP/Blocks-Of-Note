@@ -23,13 +23,22 @@ const Toast = (() => {
     /**
      * Exibe um toast na tela
      * @param {string} message  Texto a ser exibido
-     * @param {object} options  { duration?: number, type?: 'success'|'error'|'info' }
+     * @param {object} options  { duration?: number, type?: 'success'|'error'|'info', action?: { label: string, onClick: () => void } }
      */
     function show(message, options = {}) {
-        const { duration = 3000, type = 'success' } = options;
+        const { duration = 3000, type = 'success', action = null } = options;
         const el = document.createElement('div');
         el.className = `toast toast-${type}`;
         el.textContent = message;
+        // Ação curta no próprio aviso, como "Desfazer"
+        if (action) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'toast-action';
+            btn.textContent = action.label;
+            btn.addEventListener('click', () => action.onClick());
+            el.appendChild(btn);
+        }
 
         const parent = ensureContainer();
         parent.appendChild(el);

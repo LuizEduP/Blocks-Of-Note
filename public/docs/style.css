@@ -349,3 +349,6 @@ body.has-open-workspace { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
     .doc-slash.is-revealing, .doc-bubble.is-linking .doc-link-form { animation: none; }
 }
+
+/* Lixeira no pé da lista */
+.docs-side .lib-trash { margin-top: auto; align-self: flex-start; }

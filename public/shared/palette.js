@@ -39,6 +39,7 @@ const Palette = (() => {
         { label: 'Nota do dia', detail: 'Abre a nota de hoje, com as tarefas do dia', path: '/notes/?today=1', icon: 'note', keywords: 'diário hoje agenda dia' },
         { label: 'Revisar cartões', detail: 'Os cartões das notas que voltam hoje', path: '/notes/?review=1', icon: 'cards', keywords: 'revisão espaçada flashcards memorizar estudar lacuna' },
         { label: 'Mapa das notas', detail: 'As notas e os [[links]] entre elas', path: '/notes/?map=1', icon: 'map', keywords: 'grafo ligações conexões links rede' },
+        { label: 'Lixeira', detail: 'Notas e documentos apagados nos últimos 30 dias', path: '/notes/?lixeira=1', icon: 'trash', keywords: 'lixeira apagados excluidos restaurar recuperar desfazer' },
     ];
 
     const ICONS = {
@@ -47,6 +48,7 @@ const Palette = (() => {
         note: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/>',
         tasks: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
         task: '<circle cx="12" cy="12" r="9"/>',
+        trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
         done: '<circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>',
         clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
         board: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 15c2-4 4-4 5 0s3 4 5 0"/>',

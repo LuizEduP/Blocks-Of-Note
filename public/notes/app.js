@@ -690,7 +690,7 @@ const NotesApp = (() => {
         const { title, content } = currentFields();
         const isEmpty = !title.trim() && !content.trim();
         if (isEmpty) {
-            deleteNoteById(id);
+            deleteNoteById(id, { trash: false });
             PdfPane.forget(id);
         }
 
@@ -744,7 +744,7 @@ const NotesApp = (() => {
         cardElement.classList.add('removing-animation');
         setTimeout(() => {
             handleSearch();
-            Toast.show('Nota excluída', { type: 'info', duration: 2000 });
+            Toast.show('Nota foi para a lixeira', { type: 'info', duration: 5000, action: { label: 'Desfazer', onClick: () => TrashView.restore('note', id) } });
         }, 260);
     }
 
@@ -859,8 +859,9 @@ const NotesApp = (() => {
             }
         });
 
-        // Outro aparelho mudou as notas: a sincronização trouxe e a grade se atualiza
+        // Outro aparelho mudou as notas (ou a lixeira devolveu uma): a grade se atualiza
         window.addEventListener('notes-synced', handleSearch);
+        TrashView.bindButton(document.getElementById('btn-trash'));
 
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
@@ -883,7 +884,7 @@ const NotesApp = (() => {
         goToNote(DailyNote.ensure(Utils.toDateKey(new Date())));
     }
 
-    /** ?open=<id> abre a nota; ?new=1 cria uma; ?today=1 abre a do dia; ?review=1 abre a revisão; ?map=1 abre o mapa. Depois limpa o endereço */
+    /** ?open=<id> abre a nota; ?new=1 cria uma; ?today=1 abre a do dia; ?review=1 abre a revisão; ?map=1 abre o mapa; ?lixeira=1 abre a lixeira. Depois limpa o endereço */
     function handleUrlParams() {
         const params = new URLSearchParams(location.search);
         if (params.has('open')) openNote(params.get('open'));
@@ -891,7 +892,8 @@ const NotesApp = (() => {
         else if (params.has('today')) openToday();
         else if (params.has('review')) ReviewSession.open();
         else if (params.has('map')) NoteMap.open();
-        if (['open', 'new', 'today', 'review', 'map'].some(p => params.has(p))) history.replaceState(null, '', location.pathname);
+        else if (params.has('lixeira')) TrashView.open();
+        if (['open', 'new', 'today', 'review', 'map', 'lixeira'].some(p => params.has(p))) history.replaceState(null, '', location.pathname);
     }
 
     function init() {
