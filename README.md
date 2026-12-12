@@ -240,6 +240,11 @@ Commentarium/
 
 ## 📋 Changelog
 
+### 12/12/2026 — Quadro nas Tarefas
+- Nova aba **Quadro** nas Tarefas: as pendentes em quatro colunas, da urgência I (baixa) à IV (extra)
+- Arrastar um cartão para outra coluna troca a urgência; `/tasks/?quadro` abre direto no quadro
+- As tarefas escritas nas notas aparecem no quadro, mas mudam na nota
+
 ### 12/12/2026 — Histórico de versões
 - O botão de relógio na nota e no documento abre o **Histórico**: como o texto estava ao abrir e como ficou a cada vez que você editou
 - Escolha uma versão para ver formatada e **Restaurar**; a versão de agora continua no histórico, então dá para voltar atrás

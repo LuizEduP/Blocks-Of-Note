@@ -79,6 +79,7 @@ const TaskApp = (() => {
             const start = Agenda.weekStart(today);
             return Boolean(task.date) && task.date >= start && task.date <= Agenda.addDays(start, 6) && !task.done;
         }
+        if (filter === 'board') return !task.done;
         if (filter === 'upcoming') return Boolean(task.date) && task.date >= today && !task.done;
         if (filter === 'done') return task.done;
         return true;
@@ -145,6 +146,13 @@ const TaskApp = (() => {
             renderCounts();
             bindCardEvents();
             bindWeekEvents();
+            return;
+        }
+        if (currentFilter === 'board') {
+            renderBoard();
+            renderCounts();
+            bindCardEvents();
+            bindDrag('.bd-col[data-urgency]', (id, col) => moveUrgency(id, col.dataset.urgency));
             return;
         }
         const tasks = getFilteredTasks();
@@ -430,6 +438,60 @@ const TaskApp = (() => {
             </section>`;
     }
 
+    // =========================== QUADRO ===========================
+
+    /** Uma coluna por urgência (I a IV), só as pendentes */
+    function renderBoard() {
+        const exams = Exams.getExams();
+        const board = TaskBoard.columns(refine(allTasks()));
+        shownTasks = TaskBoard.COLUMNS.flatMap(c => board[c]);
+        elements.list.innerHTML = `<div class="bd" role="list" aria-label="Quadro por urgência">${TaskBoard.COLUMNS.map(u => {
+            const info = URGENCY[u];
+            const tasks = board[u];
+            return `
+                <section class="bd-col" data-urgency="${u}" aria-label="Urgência ${info.roman}, ${info.label}">
+                    <header class="bd-col-head">
+                        <span class="tk-card-badge ${u}"><span class="tk-signal" data-level="${info.level}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${info.roman}</span>
+                        <h3 class="bd-col-name">${info.label}</h3>
+                        <span class="bd-col-count ui-mono">${tasks.length}</span>
+                    </header>
+                    ${tasks.map(t => renderCard(t, exams, { draggable: true })).join('') || '<p class="bd-free">Arraste uma tarefa para cá</p>'}
+                </section>`;
+        }).join('')}</div>`;
+    }
+
+    /** Arrastar para outra coluna troca a urgência */
+    function moveUrgency(id, urgency) {
+        const task = TasksStorage.getTaskById(id);
+        if (!TaskBoard.canMove(task, urgency)) return;
+        TasksStorage.updateTask(id, { urgency });
+        render();
+        pulseCard(id);
+        Toast.show(`Urgência ${URGENCY[urgency].roman}, ${URGENCY[urgency].label}`, { type: 'success', duration: 2000 });
+    }
+
+    /** Cartões arrastáveis da lista e os lugares onde podem cair (dias da semana, colunas do quadro) */
+    function bindDrag(zoneSelector, onDrop) {
+        const list = elements.list;
+        list.querySelectorAll('.tk-card[draggable="true"]').forEach(card => {
+            card.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', card.dataset.id);
+                e.dataTransfer.effectAllowed = 'move';
+                card.classList.add('is-dragging');
+            });
+            card.addEventListener('dragend', () => card.classList.remove('is-dragging'));
+        });
+        list.querySelectorAll(zoneSelector).forEach(zone => {
+            zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('is-drop'); });
+            zone.addEventListener('dragleave', (e) => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('is-drop'); });
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('is-drop');
+                onDrop(e.dataTransfer.getData('text/plain'), zone);
+            });
+        });
+    }
+
     /** Arrastar uma tarefa para outro dia remarca (a hora fica) */
     function moveTask(id, date) {
         const task = TasksStorage.getTaskById(id);
@@ -475,23 +537,7 @@ const TaskApp = (() => {
             });
         }
 
-        list.querySelectorAll('.tk-card[draggable="true"]').forEach(card => {
-            card.addEventListener('dragstart', (e) => {
-                e.dataTransfer.setData('text/plain', card.dataset.id);
-                e.dataTransfer.effectAllowed = 'move';
-                card.classList.add('is-dragging');
-            });
-            card.addEventListener('dragend', () => card.classList.remove('is-dragging'));
-        });
-        list.querySelectorAll('.wk-day[data-date]').forEach(day => {
-            day.addEventListener('dragover', (e) => { e.preventDefault(); day.classList.add('is-drop'); });
-            day.addEventListener('dragleave', (e) => { if (!day.contains(e.relatedTarget)) day.classList.remove('is-drop'); });
-            day.addEventListener('drop', (e) => {
-                e.preventDefault();
-                day.classList.remove('is-drop');
-                moveTask(e.dataTransfer.getData('text/plain'), day.dataset.date);
-            });
-        });
+        bindDrag('.wk-day[data-date]', (id, day) => moveTask(id, day.dataset.date));
     }
 
     // =========================== ACTIONS ===========================
@@ -724,6 +770,7 @@ const TaskApp = (() => {
         if (params.has('focus')) focusTask(params.get('focus'));
         else if (params.has('new')) focusNew();
         else if (params.has('semana')) setFilter('week');
+        else if (params.has('quadro')) setFilter('board');
         if (['focus', 'new', 'semana'].some(p => params.has(p))) history.replaceState(null, '', location.pathname);
     }
 

@@ -503,3 +503,28 @@ form.tk-card.is-editing > .tk-field { flex: none; }
 @media (prefers-reduced-motion: reduce) {
     .tk-expanded, form.tk-card.is-editing { animation: none; }
 }
+
+/* ============ QUADRO (uma coluna por urgência) ============ */
+.bd { display: grid; grid-template-columns: repeat(4, minmax(190px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+.bd-col {
+    display: flex; flex-direction: column; gap: 8px; min-height: 160px; padding: 12px;
+    border: 1px solid var(--ui-hair); border-radius: 14px; background: var(--ui-raised);
+    transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+.bd-col.is-drop { border-color: var(--color-accent); border-style: dashed; background: color-mix(in srgb, var(--color-accent) 8%, transparent); }
+.bd-col-head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.bd-col-name { margin: 0; font: 600 13px/18px var(--font-sans); color: var(--color-text); }
+.bd-col-name::first-letter { text-transform: uppercase; }
+.bd-col-count { margin-left: auto; font-size: 12px; color: var(--color-text-muted); }
+.bd-col .tk-card {
+    /* Coluna estreita: o círculo e o texto em cima, as ações numa linha embaixo */
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 4px 10px;
+    padding: 12px 8px 6px 12px;
+    background: var(--ui-raised-2);
+}
+.bd-col .tk-card > .tk-card-actions, .bd-col .tk-card > .tk-card-note { grid-column: 2; justify-self: end; margin-top: 0; }
+/* No quadro a coluna já diz a urgência: o selo do cartão sobra */
+.bd-col .tk-card > .tk-card-badge { display: none; }
+.bd-col .tk-card[draggable="true"] { cursor: grab; }
+.bd-free { margin: 0; padding: 16px 8px; text-align: center; font: 400 13px/20px var(--font-sans); color: var(--color-text-muted); border: 1px dashed var(--ui-hair); border-radius: 10px; }
