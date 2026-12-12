@@ -24,7 +24,7 @@ const DIAL_LABEL_GAP = 20;
 const DIAL_TITLE_MAX = 22;
 
 const HUB_ICONS = {
-    class: '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+    routine: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     flag: '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
@@ -348,7 +348,7 @@ class Dashboard {
             if (taskDates.has(key)) cls += ' has-tasks';
             if (examDates.has(key)) cls += ' has-exam';
             if (key === this.calSelected) cls += ' selected';
-            const extra = examDates.has(key) ? ', tem prova' : '';
+            const extra = examDates.has(key) ? ', tem prazo' : '';
             html += `<button type="button" class="${cls}" data-date="${key}" aria-pressed="${key === this.calSelected}" aria-label="${Agenda.dayLabel(key)}${extra}">${d}</button>`;
         }
         const filled = firstDay + daysInMonth;
@@ -469,7 +469,7 @@ class Dashboard {
         const meta = [`até ${lesson.end}`, lesson.place].filter(Boolean).join(' · ');
         return `<li class="today-item is-lesson${state}">
             <span class="today-time">${lesson.start}</span>
-            <span class="today-mark">${hubIcon('class')}</span>
+            <span class="today-mark">${hubIcon('routine')}</span>
             <span class="today-text"><span class="today-name">${this._esc(lesson.subject)}</span><span class="today-meta">${this._esc(meta)}</span></span>
             ${state === ' is-now' ? '<span class="today-badge">agora</span>' : ''}
         </li>`;
@@ -611,7 +611,7 @@ class Dashboard {
         document.getElementById('week-tags-box').hidden = report.byTag.length === 0;
         document.getElementById('week-tags').innerHTML = report.byTag.map(r => `
             <div class="week-tag" role="listitem">
-                <span class="week-tag-name${r.tag ? '' : ' is-none'}">${r.tag ? `#${this._esc(r.tag)}` : 'Sem matéria'}</span>
+                <span class="week-tag-name${r.tag ? '' : ' is-none'}">${r.tag ? `#${this._esc(r.tag)}` : 'Sem assunto'}</span>
                 <span class="week-tag-track" aria-hidden="true"><span class="week-tag-fill" style="width: ${(r.minutes / max * 100).toFixed(1)}%"></span></span>
                 <span class="week-tag-min">${this._fmtTime(r.minutes)}</span>
             </div>`).join('');

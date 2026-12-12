@@ -1,5 +1,5 @@
 /* ============================================
-   timetable.test.js — Grade de aulas (shared/timetable.js)
+   timetable.test.js — Rotina da semana (shared/timetable.js)
    ============================================ */
 
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -38,7 +38,7 @@ describe('Timetable.validate', () => {
     });
 
     it('recusa o que não serve, com a mensagem certa', () => {
-        expect(Timetable.validate(form({ subject: ' ' })).error).toMatch(/matéria/);
+        expect(Timetable.validate(form({ subject: ' ' })).error).toMatch(/o que é/);
         expect(Timetable.validate(form({ days: [] })).error).toMatch(/dia/);
         expect(Timetable.validate(form({ days: [7] })).error).toMatch(/inválido/);
         expect(Timetable.validate(form({ start: '25:00' })).error).toMatch(/hora/);

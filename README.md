@@ -32,11 +32,11 @@ A paleta é aplicada consistentemente em **todas** as páginas via CSS custom pr
 ## ✨ Funcionalidades
 
 ### 🏠 Hub
-- **Relógio do dia** no alto: órbita elíptica inclinada de 24 h, com o arco do tempo que já passou, as aulas de hoje como faixas, as tarefas com horário como pontos e a próxima em âmbar. **Focar** e **Focar junto** ficam no centro do relógio
-- **Hoje**: aulas e tarefas do dia numa lista só, pela hora (a aula de agora em destaque, as que passaram mais apagadas), concluir com um clique, "+ tarefa para hoje", as atrasadas num link para a Semana e o botão **Nota do dia**
-- **Grade de aulas** dentro do cartão Hoje: as aulas de cada dia da semana e o formulário que põe a mesma aula em vários dias
-- **Calendário** do mês: clicar num dia abre as provas e as tarefas dele; dias de prova marcados. Embaixo, as **provas** com a contagem
-- **Sua semana**: foco de hoje contra a meta de 4 h, foco na semana, cartões revisados, atrasadas e foco por matéria (a `#tag` da tarefa focada)
+- **Relógio do dia** no alto: órbita elíptica inclinada de 24 h, com o arco do tempo que já passou, os compromissos da rotina de hoje como faixas, as tarefas com horário como pontos e a próxima em âmbar. **Focar** e **Focar junto** ficam no centro do relógio
+- **Hoje**: compromissos e tarefas do dia numa lista só, pela hora (o de agora em destaque, as que passaram mais apagadas), concluir com um clique, "+ tarefa para hoje", as atrasadas num link para a Semana e o botão **Nota do dia**
+- **Rotina da semana** dentro do cartão Hoje: o que se repete toda semana (aula, academia, trabalho) e o formulário que põe o mesmo compromisso em vários dias
+- **Calendário** do mês: clicar num dia abre os prazos e as tarefas dele; dias de prazo marcados. Embaixo, os **prazos** com a contagem
+- **Sua semana**: foco de hoje contra a meta de 4 h, foco na semana, cartões revisados, atrasadas e foco por assunto (a `#tag` da tarefa focada)
 
 ### 📝 Notas
 - CRUD completo com editor modal
@@ -236,6 +236,11 @@ Commentarium/
 ---
 
 ## 📋 Changelog
+
+### 12/12/2026 — Para qualquer pessoa, não só para estudar
+- A linguagem deixou de falar só com estudante: **Provas** viraram **Prazos** (prova, entrega, viagem, consulta), a **Grade de aulas** virou **Rotina da semana** (aula, academia, trabalho) e "matéria" virou "assunto"
+- Página inicial, lousa e Notas sem "estudar" nos textos; o Ctrl+K abre a rotina com `/hub/#rotina`
+- Nada muda nos dados: as tabelas `exams` e `timetable` continuam as mesmas
 
 ### 12/12/2026 — Hub mais calmo
 - O Hub ficou com três partes embaixo do relógio: **Hoje** (aulas e tarefas do dia juntas, pela hora), o **calendário com as provas** e **Sua semana** (poucos números)

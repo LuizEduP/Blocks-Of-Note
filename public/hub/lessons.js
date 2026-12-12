@@ -49,8 +49,8 @@ const HubLessons = (() => {
         }).join('');
         el.empty.hidden = lessons.length > 0;
         el.empty.textContent = Timetable.getLessons().length
-            ? `Sem aula ${shownDay === 0 || shownDay === 6 ? 'no' : 'na'} ${DAY_NAMES[shownDay]}`
-            : 'Ponha suas aulas: elas aparecem em Hoje, no relógio e na Semana das Tarefas';
+            ? `Nada ${shownDay === 0 || shownDay === 6 ? 'no' : 'na'} ${DAY_NAMES[shownDay]}`
+            : 'Ponha o que se repete toda semana (aula, academia, trabalho): aparece em Hoje, no relógio e na Semana das Tarefas';
     }
 
     function renderPicker() {
@@ -99,7 +99,7 @@ const HubLessons = (() => {
         const lesson = result.lessons.find(l => l.weekday === shownDay);
         const button = el.list.querySelector(`.exam-delete[data-id="${CSS.escape(lesson.id)}"]`);
         Utils.pulse(button && button.closest('.exam-item'));
-        if (result.lessons.length > 1) Toast.show(`Aula posta em ${result.lessons.length} dias`, { type: 'success', duration: 2000 });
+        if (result.lessons.length > 1) Toast.show(`Posto em ${result.lessons.length} dias`, { type: 'success', duration: 2000 });
     }
 
     function bind() {
@@ -167,8 +167,8 @@ const HubLessons = (() => {
         };
         renderList();
         bind();
-        // "Grade de aulas" no Ctrl+K chega com #aulas: a grade já vem aberta
-        if (location.hash === '#aulas') {
+        // "Rotina da semana" no Ctrl+K chega com #rotina: a rotina já vem aberta
+        if (location.hash === '#rotina') {
             openGrade(true);
             el.toggle.scrollIntoView({ block: 'center' });
         }

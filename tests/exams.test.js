@@ -1,5 +1,5 @@
 /* ============================================
-   exams.test.js — Provas (shared/exams.js)
+   exams.test.js — Prazos (shared/exams.js)
    ============================================ */
 
 import { describe, it, expect, beforeEach } from 'vitest';

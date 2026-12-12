@@ -128,7 +128,7 @@ test.describe('Hub — semana', () => {
         await expect(page.locator('#week-overdue')).toHaveText('1');
         await expect(page.locator('#week-overdue-list')).toHaveText('Relatório de química');
         await expect(page.locator('#week-tags-box')).toBeVisible();
-        await expect(page.locator('.week-tag-name')).toHaveText(['#calculo', 'Sem matéria']);
+        await expect(page.locator('.week-tag-name')).toHaveText(['#calculo', 'Sem assunto']);
         await expect(page.locator('.week-tag-min')).toHaveText(['50m', '25m']);
     });
 });

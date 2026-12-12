@@ -117,7 +117,7 @@ const NotesApp = (() => {
             : `<div class="empty-notes">
                     <div class="empty-notes-icon">${icon('note')}</div>
                     <p class="empty-notes-title">Nenhuma nota ainda</p>
-                    <p class="empty-notes-desc">Anotações de aula, resumos e ideias ficam aqui</p>
+                    <p class="empty-notes-desc">Ideias, listas, resumos e lembretes ficam aqui</p>
                     <button class="ui-btn ui-btn--primary" onclick="NotesApp.createAndRender()">Criar primeira nota</button>
                </div>`;
     }

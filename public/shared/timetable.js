@@ -65,12 +65,12 @@ const Timetable = (() => {
         const from = String(start ?? '').trim();
         const to = String(end ?? '').trim();
         const weekdays = [...new Set(days || [])].map(Number).sort((a, b) => a - b);
-        if (!name) return { error: 'Diga qual é a matéria' };
-        if (name.length > SUBJECT_MAX) return { error: `A matéria pode ter até ${SUBJECT_MAX} caracteres` };
+        if (!name) return { error: 'Diga o que é' };
+        if (name.length > SUBJECT_MAX) return { error: `O nome pode ter até ${SUBJECT_MAX} caracteres` };
         if (!weekdays.length) return { error: 'Escolha pelo menos um dia' };
         if (weekdays.some(d => !Number.isInteger(d) || d < 0 || d > 6)) return { error: 'Dia da semana inválido' };
         if (!TIME_RE.test(from) || !TIME_RE.test(to)) return { error: 'Escolha a hora de início e de fim' };
-        if (minutes(to) <= minutes(from)) return { error: 'A aula precisa terminar depois de começar' };
+        if (minutes(to) <= minutes(from)) return { error: 'Precisa terminar depois de começar' };
         if (where.length > PLACE_MAX) return { error: `O local pode ter até ${PLACE_MAX} caracteres` };
         const cleanTag = Exams.normalizeTag(tag);
         if (cleanTag === null) return { error: 'A tag usa letras, números, - e _, como #física' };
@@ -104,7 +104,7 @@ const Timetable = (() => {
         const { days, ...rest } = checked.value;
         const now = new Date().toISOString();
         const lessons = days.map(weekday => ({ id: newId(), ...rest, weekday, createdAt: now, updatedAt: now }));
-        if (!sync.writeLocal([...getLessons(), ...lessons].sort(byStart))) return { error: 'O navegador não guardou a aula. Libere espaço e tente de novo' };
+        if (!sync.writeLocal([...getLessons(), ...lessons].sort(byStart))) return { error: 'O navegador não guardou. Libere espaço e tente de novo' };
         sync.schedule();
         window.dispatchEvent(new Event('timetable-changed'));
         return { lessons };

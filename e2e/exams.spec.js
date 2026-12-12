@@ -41,7 +41,7 @@ test.describe('Modo prova', () => {
         // Sem data: avisa e não grava
         await page.fill('#exam-title', 'Prova 2 de Cálculo');
         await page.keyboard.press('Enter');
-        await expect(page.locator('.toast')).toContainText('Escolha a data da prova');
+        await expect(page.locator('.toast')).toContainText('Escolha a data do prazo');
 
         await page.fill('#exam-date', await inDays(page, 3));
         await page.fill('#exam-tag', '#Calculo');
@@ -98,7 +98,7 @@ test.describe('Modo prova', () => {
 
         const first = page.locator('.tk-card').first();
         await expect(first).toContainText('Lista 4 #calculo');
-        await expect(first.locator('.is-exam')).toHaveText('prova em 3 dias');
+        await expect(first.locator('.is-exam')).toHaveText('prazo em 3 dias');
         await expect(page.locator('.tk-card').nth(1).locator('.is-exam')).toHaveCount(0);
     });
 });

@@ -1,5 +1,5 @@
 /* ============================================
-   lessons.spec.js — Grade de aulas (Hub, anel do relógio e Semana das Tarefas)
+   lessons.spec.js — Rotina da semana (Hub, anel do relógio e Semana das Tarefas)
    O relógio é fixado numa segunda-feira às 10:30 para "agora" e "próxima"
    Uso: npx playwright test e2e/lessons.spec.js
    ============================================ */
@@ -27,7 +27,7 @@ async function seed(page, url, lessons) {
     await page.goto(url);
 }
 
-test.describe('Grade de aulas', () => {
+test.describe('Rotina da semana', () => {
     test('Hub: as aulas entram em Hoje com as tarefas, a de agora em destaque, e a faixa no relógio', async ({ page }) => {
         await seed(page, '/hub/', [
             lesson('a', 'Física', 1, '10:00', '11:40', 'Sala 3', 'física'),
@@ -60,14 +60,14 @@ test.describe('Grade de aulas', () => {
         await expect(grade).toHaveCount(1);
         await expect(grade.first()).toContainText('Cálculo');
         await page.locator('#lessons-days [data-day="5"]').click();
-        await expect(page.locator('#lessons-empty')).toHaveText('Sem aula na sexta');
+        await expect(page.locator('#lessons-empty')).toHaveText('Nada na sexta');
     });
 
     test('Hub: pôr a mesma aula em dois dias, com erro antes; tirar de um dia', async ({ page }) => {
-        await seed(page, '/hub/#aulas', []);
-        // Chegar com #aulas (Ctrl+K "Grade de aulas") já abre a grade
+        await seed(page, '/hub/#rotina', []);
+        // Chegar com #rotina (Ctrl+K "Rotina da semana") já abre a rotina
         await expect(page.locator('#lessons-body')).toBeVisible();
-        await expect(page.locator('#lessons-empty')).toContainText('Ponha suas aulas');
+        await expect(page.locator('#lessons-empty')).toContainText('Ponha o que se repete');
 
         await page.click('#lesson-add-btn');
         await expect(page.locator('#lesson-subject')).toBeFocused();

@@ -69,9 +69,9 @@ const Exams = (() => {
     /** Confere o que veio do formulário. @returns {{ value: object } | { error: string }} */
     function validate({ title, date, tag }) {
         const name = String(title || '').trim();
-        if (!name) return { error: 'Dê um nome para a prova' };
+        if (!name) return { error: 'Dê um nome para o prazo' };
         if (name.length > TITLE_MAX) return { error: `O nome pode ter até ${TITLE_MAX} caracteres` };
-        if (!validDateKey(date)) return { error: 'Escolha a data da prova' };
+        if (!validDateKey(date)) return { error: 'Escolha a data do prazo' };
         const cleanTag = normalizeTag(tag);
         if (cleanTag === null) return { error: 'A tag usa letras, números, - e _, como #cálculo' };
         return { value: { title: name, date, tag: cleanTag } };

@@ -33,7 +33,7 @@ const TaskApp = (() => {
         plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
         left: '<path d="m15 18-6-6 6-6"/>',
         right: '<path d="m9 18 6-6-6-6"/>',
-        class: '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+        routine: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
         flag: '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
     };
 
@@ -203,7 +203,7 @@ const TaskApp = (() => {
 
         let meta = '';
         if (exam) {
-            meta += `<span class="tk-card-meta-item is-exam" title="${escapeAttr(exam.title)} ${Exams.countdown(exam.days)}: as tarefas de #${escapeAttr(exam.tag)} vêm primeiro">${icon('flag')}prova ${Exams.countdown(exam.days)}</span>`;
+            meta += `<span class="tk-card-meta-item is-exam" title="${escapeAttr(exam.title)} ${Exams.countdown(exam.days)}: as tarefas de #${escapeAttr(exam.tag)} vêm primeiro">${icon('flag')}prazo ${Exams.countdown(exam.days)}</span>`;
         }
         if (task.date) {
             meta += `<span class="tk-card-meta-item is-mono${late ? ' is-late' : ''}">${icon('calendar')}${formatDay(task.date, today)}${late ? ', atrasada' : ''}</span>`;
@@ -411,7 +411,7 @@ const TaskApp = (() => {
             <div class="wk-exam">${icon('flag')}<span>${escapeHtml(e.title)}</span>${e.tag ? `<span class="wk-exam-tag">#${escapeHtml(e.tag)}</span>` : ''}</div>`).join('');
         // As aulas numa linha só: lembram o dia sem competir com as tarefas
         const lessons = day.lessons.length ? `
-            <p class="wk-lessons">${icon('class')}<span>${day.lessons.map(l => `<span class="wk-lesson"><span class="ui-mono">${l.start}</span> ${escapeHtml(l.subject)}</span>`).join('')}</span></p>` : '';
+            <p class="wk-lessons">${icon('routine')}<span>${day.lessons.map(l => `<span class="wk-lesson"><span class="ui-mono">${l.start}</span> ${escapeHtml(l.subject)}</span>`).join('')}</span></p>` : '';
         const cards = day.tasks.map(t => renderCard(t, exams, { draggable: true })).join('');
         const empty = !day.tasks.length && !day.exams.length && !day.lessons.length ? '<p class="wk-free">Livre</p>' : '';
         const add = addingDate === day.date ? `

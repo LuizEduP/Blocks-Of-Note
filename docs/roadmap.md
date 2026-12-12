@@ -41,6 +41,7 @@
 | 06/12/2026 | Bloco de workspace nos Documentos: "Novo workspace" e "Trazer workspace" no menu "/", miniatura do quadro e "Abrir" expandindo o próprio bloco com o Workspace de verdade (`/workspace/?sala=CÓDIGO&embed=1`). Salas salvas em `data/rooms/` (`workspace-rooms.js`), com `POST /api/rooms` e `GET /api/rooms/:código` |
 | 06/12/2026 | Hub: clicar num dia do calendário abre o dia (provas, tarefas, "+ tarefa neste dia"); dias de prova marcados no calendário |
 | 12/12/2026 | Grade de aulas (`shared/timetable.js`, `hub/lessons.js`): aula de agora e próxima no Hub, aulas por dia da semana, faixas no anel do relógio e as aulas na Semana das Tarefas; tabela `timetable` |
+| 12/12/2026 | Linguagem para qualquer pessoa: Provas viraram Prazos, Grade de aulas virou Rotina da semana, matéria virou assunto; textos da página inicial, lousa e Notas sem "estudar". Dados e tabelas iguais |
 | 12/12/2026 | Hub mais calmo: relógio no alto e embaixo só Hoje (aulas e tarefas pela hora, `Agenda.timeline`), calendário com provas e Sua semana. Saíram anéis, Progresso, Atividade, Próximas tarefas e os botões de atalho |
 
 ---
