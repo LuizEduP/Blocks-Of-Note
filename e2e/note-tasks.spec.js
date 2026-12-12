@@ -52,11 +52,11 @@ test.describe('Tarefas escritas nas notas', () => {
     test('aparecem no Hub e concluir pela lista do dia marca a nota', async ({ page }) => {
         await seedNote(page);
         await page.goto('/hub/');
-        const item = page.locator('.upcoming-item', { hasText: 'Entregar lista 3' });
+        const item = page.locator('#today-list .today-item', { hasText: 'Entregar lista 3' });
         await expect(item).toHaveCount(1);
 
         await item.click();
-        await expect(page.locator('#progress-done')).toHaveText('1');
+        await expect(page.locator('#today-count')).toHaveText('1 de 1 feitas');
         const content = await page.evaluate(() => JSON.parse(localStorage.getItem('my_3d_notes'))[0].content);
         expect(content).toMatch(/- \[x\] Entregar lista 3/);
     });

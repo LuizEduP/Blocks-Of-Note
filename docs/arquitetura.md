@@ -87,7 +87,7 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `NoteTasks` | `note-tasks.js` | Tarefas escritas nas notas: checkbox com `@data` (`@hoje`, `@amanhã`, dia da semana, `@7/12`). Não têm tabela: saem do texto da nota, e concluir usa `Markdown.toggleTask`. Tarefas e Hub juntam essas com as do `TasksStorage` |
 | `DailyNote` | `daily-note.js` | Nota do dia ("Dia DD/MM/AAAA"), achada pelo título; a página de Notas a abre com `?today=1` |
 | `Exams` | `exams.js` | Provas do modo prova (`commentarium_exams`, sincronizadas com `exams`). Na semana da prova (7 dias), `Review.dueCards` recebe as notas da `#tag` e Tarefas ordena a matéria primeiro |
-| `Timetable` | `timetable.js` | Grade de aulas (`commentarium_timetable`, sincronizada com `timetable`): uma aula por dia da semana, com matéria, `#tag`, início, fim e local. `status` dá a aula de agora e a próxima; `Agenda.byDay` põe as aulas na Semana das Tarefas. No Hub, `hub/lessons.js` (`HubLessons`) desenha o cartão e `Dashboard._dialLessons` as faixas no anel |
+| `Timetable` | `timetable.js` | Grade de aulas (`commentarium_timetable`, sincronizada com `timetable`): uma aula por dia da semana, com matéria, `#tag`, início, fim e local. `Agenda.byDay` põe as aulas na Semana das Tarefas e `Agenda.timeline` no cartão Hoje do Hub. No Hub, `hub/lessons.js` (`HubLessons`) desenha a grade e `Dashboard._dialLessons` as faixas no anel |
 | `WeekReport` | `week-report.js` | Relatório dos últimos 7 dias no Hub: foco no total e pela primeira `#tag` da tarefa focada, cartões revisados (pelo `updatedAt` da agenda) e atrasadas. Só lê o que já existe |
 | `NoteGraph` | `note-graph.js` | Mapa das notas: liga as notas pelos `[[links]]` (`Markdown.wikiLinks`) e calcula as posições por forças, sempre igual para o mesmo grafo. A janela fica em `notes/note-map.js` |
 | `PdfStore` | `pdf-store.js` | PDF de cada nota no IndexedDB, só neste aparelho; confere o começo `%PDF-` e o limite de 50 MB antes de guardar. A janela fica em `notes/pdf-pane.js`, que baixa o pdf.js do CDN só ao abrir um PDF |
@@ -110,7 +110,7 @@ Cada arquivo cria **um global** com o padrão IIFE (`const Nome = (() => { ... }
 | `/tasks/` | `TaskApp` | IIFE |
 | `/workspace/` | classe `Workspace` | Canvas para desenho + blocos DOM (texto, imagem e formas de fluxograma), setas num SVG entre o desenho e os blocos, zoom/pan, reconexão. A geometria das formas e das setas fica em `workspace/flow.js` (global `Flow`) |
 | `/chat/` | IIFE | Usa `ChatStorage` e `Friends` |
-| `/hub/` | classe `Dashboard` | Lê `TasksStorage` e recarrega no evento `tasks-synced`. O mostrador do dia é um SVG gerado em JS (`_renderDial`) |
+| `/hub/` | classe `Dashboard` | Lê `TasksStorage` e recarrega no evento `tasks-synced`. O mostrador do dia é um SVG gerado em JS (`_renderDial`); o cartão Hoje junta aulas e tarefas com `Agenda.timeline` (`_renderToday`); Sua semana usa `WeekReport`. A grade de aulas fica em `hub/lessons.js` e o Focar junto em `hub/focus-room.js` |
 | `/hub/workspace/` | classe `WorkspaceInternal` | Só localStorage hoje; nenhuma página aponta para ela |
 
 ### CSS

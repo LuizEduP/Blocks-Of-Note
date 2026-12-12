@@ -78,6 +78,21 @@ describe('Agenda: semana', () => {
         expect(nextMon.lessons).toHaveLength(2);
     });
 
+    it('timeline junta aulas e tarefas pela hora; aula antes na mesma hora; sem hora no fim', () => {
+        const tasks = [
+            { id: 'z', title: 'Zeta', time: '' },
+            { id: 'l', title: 'Lista', time: '16:00:00' },
+            { id: 'r', title: 'Revisar', time: '10:00' },
+            { id: 'a', title: 'Alfa', time: '' },
+        ];
+        const lessons = [{ id: 'q', start: '13:30' }, { id: 'f', start: '10:00' }];
+        const line = Agenda.timeline(tasks, lessons);
+        expect(line.map(e => e.item.id)).toEqual(['f', 'r', 'q', 'l', 'a', 'z']);
+        expect(line.map(e => e.kind)).toEqual(['lesson', 'task', 'lesson', 'task', 'task', 'task']);
+        expect(line[3].time).toBe('16:00');
+        expect(line[4].time).toBe('');
+    });
+
     it('overdue: só pendentes com data antes de hoje, a mais antiga primeiro', () => {
         const tasks = [
             { id: 'a', date: '2026-12-05', done: false },

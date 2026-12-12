@@ -112,10 +112,24 @@ const Agenda = (() => {
         }));
     }
 
+    /**
+     * A linha do tempo de um dia (Hub): aulas e tarefas juntas pela hora.
+     * As tarefas sem hora vêm no fim, na ordem do título.
+     * @returns {Array<{ kind: 'lesson' | 'task', time: string, item: object }>}
+     */
+    function timeline(tasks, lessons) {
+        const timed = [
+            ...lessons.map(l => ({ kind: 'lesson', time: l.start, item: l })),
+            ...tasks.filter(t => t.time).map(t => ({ kind: 'task', time: t.time.slice(0, 5), item: t })),
+        ].sort((a, b) => a.time.localeCompare(b.time) || (a.kind === 'lesson' ? -1 : 1));
+        const untimed = tasks.filter(t => !t.time).sort(byTime).map(t => ({ kind: 'task', time: '', item: t }));
+        return [...timed, ...untimed];
+    }
+
     /** Pendentes com data antes de hoje, a mais antiga primeiro */
     function overdue(tasks, today) {
         return tasks.filter(t => !t.done && t.date && t.date < today).sort((a, b) => a.date.localeCompare(b.date) || byTime(a, b));
     }
 
-    return { isDateKey, addDays, cleanTask, quickDates, weekStart, weekDays, weekLabel, dayLabel, byDay, overdue };
+    return { isDateKey, addDays, cleanTask, quickDates, weekStart, weekDays, weekLabel, dayLabel, byDay, timeline, overdue };
 })();

@@ -73,94 +73,8 @@
     <main class="hub" id="hub">
         <h1 class="sr-only">Hub de estudos</h1>
 
-        <!-- ESQUERDA: calendário + próximas -->
-        <aside class="hub-col hub-col--left">
-            <section class="hub-card cal" aria-label="Calendário">
-                <header class="cal-head">
-                    <button id="cal-prev" class="ui-btn ui-btn--ghost ui-icon-btn" aria-label="Mês anterior">
-                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-                    </button>
-                    <h2 id="cal-month-year" class="cal-title"></h2>
-                    <button id="cal-next" class="ui-btn ui-btn--ghost ui-icon-btn" aria-label="Próximo mês">
-                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-                    </button>
-                </header>
-                <div class="cal-week" aria-hidden="true">
-                    <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
-                </div>
-                <div id="cal-days" class="cal-grid"></div>
-                <!-- O dia clicado abre aqui: provas, tarefas e "+ tarefa neste dia" -->
-                <div id="cal-panel" class="cal-panel" aria-live="polite" hidden></div>
-            </section>
-
-            <section class="hub-section" aria-labelledby="upcoming-title">
-                <h2 id="upcoming-title" class="hub-label">Próximas tarefas</h2>
-                <div id="upcoming-list" class="upcoming" role="list"></div>
-                <p id="upcoming-empty" class="hub-empty" hidden>Nenhuma tarefa pendente</p>
-            </section>
-
-            <!-- Aulas: a de agora, a próxima e a grade de cada dia da semana -->
-            <section class="hub-section lessons" id="aulas" aria-labelledby="lessons-title">
-                <h2 id="lessons-title" class="hub-label">Aulas</h2>
-                <p id="lessons-now" class="lessons-now" aria-live="polite"></p>
-                <div id="lessons-days" class="lessons-days" role="group" aria-label="Dia da semana da grade"></div>
-                <div id="lessons-list" class="exams-list" role="list"></div>
-                <p id="lessons-empty" class="hub-empty" hidden></p>
-                <!-- Expand the same element: o botão vira o formulário -->
-                <div id="lesson-add" class="exam-add">
-                    <button id="lesson-add-btn" class="exam-add-btn" type="button" aria-expanded="false" aria-controls="lesson-form">
-                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                        Pôr uma aula na grade
-                    </button>
-                    <form id="lesson-form" class="exam-form" hidden novalidate>
-                        <div class="exam-form-row">
-                            <input id="lesson-subject" class="exam-input" type="text" maxlength="60" placeholder="Física" aria-label="Matéria" autocomplete="off">
-                            <input id="lesson-tag" class="exam-input" type="text" maxlength="40" placeholder="#física" list="lesson-tags" aria-label="Tag da matéria nas notas e tarefas" autocomplete="off">
-                            <datalist id="lesson-tags"></datalist>
-                        </div>
-                        <div id="lesson-form-days" class="lessons-days lessons-days--pick" role="group" aria-label="Dias da aula"></div>
-                        <div class="exam-form-row">
-                            <input id="lesson-start" class="exam-input" type="time" aria-label="Começa às">
-                            <input id="lesson-end" class="exam-input" type="time" aria-label="Termina às">
-                        </div>
-                        <input id="lesson-place" class="exam-input" type="text" maxlength="60" placeholder="Local (opcional), ex.: sala 3" aria-label="Local" autocomplete="off">
-                        <div class="exam-form-actions">
-                            <button type="button" id="lesson-cancel" class="ui-btn ui-btn--sm ui-btn--ghost">Cancelar</button>
-                            <button type="submit" class="ui-btn ui-btn--sm ui-btn--primary">Salvar</button>
-                        </div>
-                    </form>
-                </div>
-            </section>
-
-            <!-- Provas: na semana da prova, os cartões e as tarefas com a #tag vêm primeiro -->
-            <section class="hub-section exams" aria-labelledby="exams-title">
-                <h2 id="exams-title" class="hub-label">Provas</h2>
-                <div id="exams-list" class="exams-list" role="list"></div>
-                <!-- Expand the same element: o botão vira o formulário -->
-                <div id="exam-add" class="exam-add">
-                    <button id="exam-add-btn" class="exam-add-btn" type="button" aria-expanded="false" aria-controls="exam-form">
-                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                        Marcar uma prova
-                    </button>
-                    <form id="exam-form" class="exam-form" hidden novalidate>
-                        <input id="exam-title" class="exam-input" type="text" maxlength="80" placeholder="Prova 2 de Cálculo" aria-label="Nome da prova" autocomplete="off">
-                        <div class="exam-form-row">
-                            <input id="exam-date" class="exam-input" type="date" aria-label="Data da prova">
-                            <input id="exam-tag" class="exam-input" type="text" maxlength="40" placeholder="#cálculo" list="exam-tags" aria-label="Tag da matéria nas notas e tarefas" autocomplete="off">
-                            <datalist id="exam-tags"></datalist>
-                        </div>
-                        <p class="hub-meta">Na semana da prova, os cartões e as tarefas com essa tag vêm primeiro.</p>
-                        <div class="exam-form-actions">
-                            <button type="button" id="exam-cancel" class="ui-btn ui-btn--sm ui-btn--ghost">Cancelar</button>
-                            <button type="submit" class="ui-btn ui-btn--sm ui-btn--primary">Salvar</button>
-                        </div>
-                    </form>
-                </div>
-            </section>
-        </aside>
-
-        <!-- CENTRO: mostrador do dia -->
-        <section class="hub-col hub-col--center" aria-label="Seu dia">
+        <!-- O RELÓGIO: o dia num anel, a hora e o foco -->
+        <section class="hub-hero" aria-label="Seu dia">
             <div class="dial" id="dial">
                 <svg id="dial-svg" class="dial-svg" viewBox="0 0 840 440" role="img" aria-label="Tarefas de hoje distribuídas ao redor do relógio de 24 horas"></svg>
                 <div class="dial-center">
@@ -207,25 +121,6 @@
                 </div>
             </div>
 
-            <div class="hub-actions">
-                <button id="btn-new-task" class="ui-btn ui-btn--primary ui-btn--lg">
-                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                    Nova tarefa
-                </button>
-                <button id="btn-new-note" class="ui-btn ui-btn--lg">
-                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg>
-                    Nova nota
-                </button>
-                <button id="btn-today-note" class="ui-btn ui-btn--lg">
-                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h8"/><path d="M8 18h5"/></svg>
-                    Nota do dia
-                </button>
-                <button id="btn-new-workspace" class="ui-btn ui-btn--lg">
-                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-                    Workspaces
-                </button>
-            </div>
-
             <!-- Focar junto: cada um foca na sua tarefa e grava a sua sessão; a sala mostra o tempo de todos -->
             <section id="room" class="room" aria-labelledby="room-title" hidden>
                 <header class="room-head">
@@ -260,150 +155,128 @@
             </section>
         </section>
 
-        <!-- DIREITA: progresso + anéis -->
-        <aside class="hub-col hub-col--right">
-            <section class="hub-card progress" aria-labelledby="progress-title">
-                <h2 id="progress-title" class="hub-label">Progresso</h2>
-                <p class="progress-figure">
-                    <span id="progress-done">0</span>
-                    <span class="progress-of">de <span id="progress-total">0</span></span>
-                </p>
-                <div class="progress-track" aria-hidden="true"><div id="progress-fill" class="progress-fill"></div></div>
-                <p id="progress-label" class="hub-meta">Nenhuma tarefa</p>
-            </section>
-
-            <div class="rings">
-                <div class="ring-card">
-                    <div class="ring">
-                        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="27"/><circle class="ring-fill ring-fill--accent" cx="32" cy="32" r="27" id="ring-produtividade"/></svg>
-                        <span class="ring-value" id="val-produtividade">0%</span>
-                    </div>
-                    <span class="ring-label">Produtividade</span>
-                    <span class="ring-caption">hoje</span>
-                </div>
-                <div class="ring-card">
-                    <div class="ring">
-                        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="27"/><circle class="ring-fill" cx="32" cy="32" r="27" id="ring-foco"/></svg>
-                        <span class="ring-value" id="val-foco">0h</span>
-                    </div>
-                    <span class="ring-label">Tempo de foco</span>
-                    <span class="ring-caption">hoje</span>
-                </div>
-                <div class="ring-card">
-                    <div class="ring">
-                        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="27"/><circle class="ring-fill" cx="32" cy="32" r="27" id="ring-concluidas"/></svg>
-                        <span class="ring-value" id="val-concluidas">0</span>
-                    </div>
-                    <span class="ring-label">Concluídas</span>
-                    <span class="ring-caption">hoje</span>
-                </div>
-                <div class="ring-card">
-                    <div class="ring">
-                        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="27"/><circle class="ring-fill" cx="32" cy="32" r="27" id="ring-prioridades"/></svg>
-                        <span class="ring-value" id="val-prioridades">0</span>
-                    </div>
-                    <span class="ring-label">Prioridades</span>
-                    <span class="ring-caption">alta ou extra</span>
-                </div>
-            </div>
-        </aside>
-
-        <!-- ATIVIDADE -->
-        <section class="hub-card activity" aria-labelledby="activity-title">
-            <header class="act-head">
-                <div class="act-title">
-                    <h2 id="activity-title">Atividade</h2>
-                    <span id="metric-date" class="hub-meta ui-mono"></span>
-                </div>
-                <div class="act-nav">
-                    <span class="act-keys" aria-hidden="true"><span class="ui-kbd">←</span><span class="ui-kbd">→</span></span>
-                    <button class="ui-btn ui-btn--ghost ui-icon-btn" id="nav-prev" aria-label="Dia anterior">
+        <!-- ESQUERDA: calendário e provas -->
+        <aside class="hub-col hub-col--left">
+            <section class="hub-card cal" aria-label="Calendário">
+                <header class="cal-head">
+                    <button id="cal-prev" class="ui-btn ui-btn--ghost ui-icon-btn" aria-label="Mês anterior">
                         <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
                     </button>
-                    <button class="ui-btn ui-btn--sm" id="nav-today">Hoje</button>
-                    <button class="ui-btn ui-btn--ghost ui-icon-btn" id="nav-next" aria-label="Próximo dia">
+                    <h2 id="cal-month-year" class="cal-title"></h2>
+                    <button id="cal-next" class="ui-btn ui-btn--ghost ui-icon-btn" aria-label="Próximo mês">
                         <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
                     </button>
+                </header>
+                <div class="cal-week" aria-hidden="true">
+                    <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
                 </div>
-            </header>
+                <div id="cal-days" class="cal-grid"></div>
+                <!-- O dia clicado abre aqui: provas, tarefas e "+ tarefa neste dia" -->
+                <div id="cal-panel" class="cal-panel" aria-live="polite" hidden></div>
+            </section>
 
-            <div class="act-stats">
-                <div class="stat">
-                    <span class="stat-label">Média diária</span>
-                    <span class="stat-value" id="metric-avg">0m</span>
-                    <span class="stat-sub ui-mono" id="metric-avg-range">--</span>
-                </div>
-                <div class="stat">
-                    <span class="stat-label">Total do dia</span>
-                    <span class="stat-value stat-value--accent" id="metric-total">0m</span>
-                    <span class="stat-sub">cronometrado no foco</span>
-                </div>
-                <div class="stat">
-                    <span class="stat-label">Tendência</span>
-                    <span class="stat-value"><span id="metric-trend-icon" class="stat-trend"></span><span id="metric-trend">0m</span></span>
-                    <span class="stat-sub">vs. dia anterior</span>
-                </div>
-            </div>
-
-            <div class="act-charts">
-                <div class="chart chart--main">
-                    <h3 class="hub-label">Concluídas por dia</h3>
-                    <div class="bars" id="bar-chart"></div>
-                    <div class="bar-labels" id="bar-labels"></div>
-                </div>
-                <div class="chart">
-                    <div class="chart-head">
-                        <h3 class="hub-label" id="heatmap-month-title"></h3>
-                        <div class="heat-legend" aria-hidden="true">
-                            <span>Menos</span>
-                            <span class="heat-dot" data-level="0"></span>
-                            <span class="heat-dot" data-level="1"></span>
-                            <span class="heat-dot" data-level="2"></span>
-                            <span class="heat-dot" data-level="3"></span>
-                            <span class="heat-dot" data-level="4"></span>
-                            <span>Mais</span>
+            <!-- Provas: na semana da prova, os cartões e as tarefas com a #tag vêm primeiro -->
+            <section class="hub-section exams" aria-labelledby="exams-title">
+                <h2 id="exams-title" class="hub-label">Provas</h2>
+                <div id="exams-list" class="exams-list" role="list"></div>
+                <!-- Expand the same element: o botão vira o formulário -->
+                <div id="exam-add" class="exam-add">
+                    <button id="exam-add-btn" class="exam-add-btn" type="button" aria-expanded="false" aria-controls="exam-form">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        Marcar uma prova
+                    </button>
+                    <form id="exam-form" class="exam-form" hidden novalidate>
+                        <input id="exam-title" class="exam-input" type="text" maxlength="80" placeholder="Prova 2 de Cálculo" aria-label="Nome da prova" autocomplete="off">
+                        <div class="exam-form-row">
+                            <input id="exam-date" class="exam-input" type="date" aria-label="Data da prova">
+                            <input id="exam-tag" class="exam-input" type="text" maxlength="40" placeholder="#cálculo" list="exam-tags" aria-label="Tag da matéria nas notas e tarefas" autocomplete="off">
+                            <datalist id="exam-tags"></datalist>
                         </div>
-                    </div>
-                    <div class="heat-grid" id="heatmap-grid"></div>
+                        <p class="hub-meta">Na semana da prova, os cartões e as tarefas com essa tag vêm primeiro.</p>
+                        <div class="exam-form-actions">
+                            <button type="button" id="exam-cancel" class="ui-btn ui-btn--sm ui-btn--ghost">Cancelar</button>
+                            <button type="submit" class="ui-btn ui-btn--sm ui-btn--primary">Salvar</button>
+                        </div>
+                    </form>
                 </div>
-            </div>
+            </section>
+        </aside>
 
-            <div class="act-list-wrap">
-                <h3 class="hub-label">Atividades do dia</h3>
-                <div class="act-list" id="activity-list" role="list"></div>
-                <p class="hub-empty" id="activity-empty" hidden>Nenhuma tarefa neste dia</p>
+        <!-- CENTRO: o dia em ordem, aulas e tarefas juntas -->
+        <section class="hub-card hub-today" aria-labelledby="today-title">
+            <header class="today-head">
+                <h2 id="today-title" class="today-title">Hoje</h2>
+                <span id="today-count" class="today-count ui-mono"></span>
+                <button id="btn-today-note" class="ui-btn ui-btn--ghost ui-btn--sm today-note" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h8"/><path d="M8 18h5"/></svg>
+                    Nota do dia
+                </button>
+            </header>
+            <ol id="today-list" class="today-list" aria-label="Aulas e tarefas de hoje"></ol>
+            <p id="today-empty" class="today-empty" hidden>Dia livre. Escreva abaixo o que quer fazer hoje</p>
+            <a id="today-late" class="today-late" href="../tasks/?semana=1" hidden></a>
+            <form id="today-add" class="today-add" novalidate>
+                <input id="today-input" class="today-input" maxlength="200" placeholder="+ tarefa para hoje" aria-label="Nova tarefa para hoje" autocomplete="off">
+            </form>
+
+            <!-- Expand the same element: a grade de aulas se abre dentro do próprio cartão -->
+            <div class="lessons" id="aulas">
+                <button id="lessons-toggle" class="lessons-toggle" type="button" aria-expanded="false" aria-controls="lessons-body">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+                    <span>Grade de aulas</span>
+                    <svg class="ui-icon lessons-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div id="lessons-body" class="lessons-body" hidden>
+                    <div id="lessons-days" class="lessons-days" role="group" aria-label="Dia da semana da grade"></div>
+                    <div id="lessons-list" class="exams-list" role="list"></div>
+                    <p id="lessons-empty" class="hub-empty" hidden></p>
+                    <div id="lesson-add" class="exam-add">
+                        <button id="lesson-add-btn" class="exam-add-btn" type="button" aria-expanded="false" aria-controls="lesson-form">
+                            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            Pôr uma aula na grade
+                        </button>
+                        <form id="lesson-form" class="exam-form" hidden novalidate>
+                        <div class="exam-form-row">
+                            <input id="lesson-subject" class="exam-input" type="text" maxlength="60" placeholder="Física" aria-label="Matéria" autocomplete="off">
+                            <input id="lesson-tag" class="exam-input" type="text" maxlength="40" placeholder="#física" list="lesson-tags" aria-label="Tag da matéria nas notas e tarefas" autocomplete="off">
+                            <datalist id="lesson-tags"></datalist>
+                        </div>
+                        <div id="lesson-form-days" class="lessons-days lessons-days--pick" role="group" aria-label="Dias da aula"></div>
+                        <div class="exam-form-row">
+                            <input id="lesson-start" class="exam-input" type="time" aria-label="Começa às">
+                            <input id="lesson-end" class="exam-input" type="time" aria-label="Termina às">
+                        </div>
+                        <input id="lesson-place" class="exam-input" type="text" maxlength="60" placeholder="Local (opcional), ex.: sala 3" aria-label="Local" autocomplete="off">
+                        <div class="exam-form-actions">
+                            <button type="button" id="lesson-cancel" class="ui-btn ui-btn--sm ui-btn--ghost">Cancelar</button>
+                            <button type="submit" class="ui-btn ui-btn--sm ui-btn--primary">Salvar</button>
+                        </div>
+                    </form>
+                    </div>
+                </div>
             </div>
         </section>
 
-        <!-- Relatório dos últimos 7 dias: não muda com as setas da Atividade -->
-        <section class="hub-card activity week" aria-labelledby="week-title">
-            <header class="act-head">
-                <div class="act-title">
-                    <h2 id="week-title">Semana</h2>
-                    <span id="week-range" class="hub-meta ui-mono"></span>
-                </div>
+        <!-- DIREITA: a semana em poucos números -->
+        <section class="hub-card hub-week" aria-labelledby="week-title">
+            <header class="week-head">
+                <h2 id="week-title" class="today-title">Sua semana</h2>
+                <span id="week-range" class="hub-meta ui-mono"></span>
             </header>
-            <div class="act-stats">
-                <div class="stat">
-                    <span class="stat-label">Foco</span>
-                    <span class="stat-value stat-value--accent" id="week-focus">0m</span>
-                    <span class="stat-sub">nos últimos 7 dias</span>
-                </div>
-                <div class="stat">
-                    <span class="stat-label">Cartões revisados</span>
-                    <span class="stat-value" id="week-cards">0</span>
-                    <span class="stat-sub">cada cartão conta uma vez</span>
-                </div>
-                <div class="stat">
-                    <span class="stat-label">Atrasadas</span>
-                    <span class="stat-value" id="week-overdue">0</span>
-                    <span class="stat-sub week-overdue-list" id="week-overdue-list">nenhuma tarefa passou da data</span>
-                </div>
+            <div class="week-focus-today">
+                <p class="week-row"><span class="week-label">Foco hoje</span><span class="week-value"><span id="today-focus">0m</span><span class="week-of"> de 4h</span></span></p>
+                <div class="week-track" aria-hidden="true"><div id="today-focus-fill" class="week-fill"></div></div>
             </div>
-            <div class="week-tags">
+            <dl class="week-stats">
+                <div class="week-row"><dt class="week-label">Foco na semana</dt><dd id="week-focus" class="week-value">0m</dd></div>
+                <div class="week-row"><dt class="week-label">Cartões revisados</dt><dd id="week-cards" class="week-value">0</dd></div>
+                <div class="week-row"><dt class="week-label">Atrasadas</dt><dd id="week-overdue" class="week-value">0</dd></div>
+            </dl>
+            <p id="week-overdue-list" class="week-overdue-list hub-meta"></p>
+            <!-- Só aparece quando houve foco: a matéria vem da #tag da tarefa focada -->
+            <div id="week-tags-box" class="week-tags" hidden>
                 <h3 class="hub-label">Foco por matéria</h3>
                 <div id="week-tags" class="week-tag-list" role="list"></div>
-                <p id="week-tags-empty" class="hub-empty" hidden>Sem foco nesta semana. A matéria vem da #tag da tarefa focada</p>
             </div>
         </section>
     </main>

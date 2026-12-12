@@ -25,7 +25,7 @@ async function seedTasks(page, tasks) {
 
 test.describe('Hub — dados das tarefas', () => {
 
-    test('deve mostrar as tarefas criadas na página de Tarefas', async ({ page }) => {
+    test('deve mostrar em Hoje as tarefas criadas na página de Tarefas', async ({ page }) => {
         await page.goto('/tasks/');
         await page.evaluate(() => localStorage.clear());
         await page.reload();
@@ -34,15 +34,14 @@ test.describe('Hub — dados das tarefas', () => {
         await expect(page.locator('.tk-card')).toHaveCount(1);
 
         await page.goto(HUB_URL);
-        await expect(page.locator('#upcoming-list')).toContainText('Estudar para a prova');
-        await expect(page.locator('#progress-total')).toHaveText('1');
-        await expect(page.locator('#activity-list')).toContainText('Estudar para a prova');
+        await expect(page.locator('#today-list')).toContainText('Estudar para a prova');
+        await expect(page.locator('#today-count')).toHaveText('0 de 1 feitas');
     });
 
-    test('deve colocar tarefas com horário no mostrador e contar prioridades', async ({ page }) => {
+    test('deve colocar tarefas com horário no mostrador e em Hoje pela hora', async ({ page }) => {
         await seedTasks(page, [
-            { title: 'Reunião de equipe', time: '23:59', urgency: 'high', done: false },
             { title: 'Revisar notas', time: '', urgency: 'low', done: false },
+            { title: 'Reunião de equipe', time: '23:59', urgency: 'high', done: false },
         ]);
 
         const marker = page.locator('.dial-task');
@@ -50,36 +49,43 @@ test.describe('Hub — dados das tarefas', () => {
         await expect(marker).toHaveAttribute('aria-label', /Reunião de equipe/);
         await expect(marker).toHaveClass(/is-next/);
         await expect(page.locator('#dial-next')).toContainText('Reunião de equipe');
-        await expect(page.locator('#val-prioridades')).toHaveText('1');
-        await expect(page.locator('#progress-total')).toHaveText('2');
+        // Com hora primeiro; sem hora no fim
+        await expect(page.locator('#today-list .today-name')).toHaveText(['Reunião de equipe', 'Revisar notas']);
+        await expect(page.locator('#today-list .today-time').first()).toHaveText('23:59');
     });
 
-    test('deve trocar de dia pelas setas do teclado', async ({ page }) => {
-        await seedTasks(page, []);
-        const today = await page.locator('#metric-date').textContent();
-
-        await page.keyboard.press('ArrowLeft');
-        await expect(page.locator('#metric-date')).not.toHaveText(today);
-
-        await page.click('#nav-today');
-        await expect(page.locator('#metric-date')).toHaveText(today);
-    });
-
-    test('deve concluir tarefa pela lista e salvar no TasksStorage', async ({ page }) => {
+    test('deve concluir tarefa em Hoje e salvar no TasksStorage', async ({ page }) => {
         await seedTasks(page, [{ title: 'Ler capítulo 3', time: '', urgency: 'medium', done: false }]);
 
-        await page.locator('.upcoming-item', { hasText: 'Ler capítulo 3' }).click();
-        await expect(page.locator('#progress-done')).toHaveText('1');
-        await expect(page.locator('#upcoming-empty')).toBeVisible();
+        await page.locator('.today-item', { hasText: 'Ler capítulo 3' }).click();
+        await expect(page.locator('#today-count')).toHaveText('1 de 1 feitas');
+        await expect(page.locator('.today-item', { hasText: 'Ler capítulo 3' })).toHaveClass(/is-done/);
 
         const done = await page.evaluate(() => JSON.parse(localStorage.getItem('my_3d_tasks'))[0].done);
         expect(done).toBe(true);
     });
 
-    test('botão Workspaces deve abrir o Workspace colaborativo', async ({ page }) => {
-        await page.goto(HUB_URL);
-        await page.click('#btn-new-workspace');
-        await expect(page).toHaveURL(/\/workspace\/$/);
+    test('"+ tarefa para hoje" cria a tarefa no dia; sem nada, o dia aparece livre', async ({ page }) => {
+        await seedTasks(page, []);
+        await page.evaluate(() => localStorage.removeItem('commentarium_timetable'));
+        await page.reload();
+        await expect(page.locator('#today-empty')).toBeVisible();
+
+        await page.fill('#today-input', 'Revisar slides');
+        await page.press('#today-input', 'Enter');
+        await expect(page.locator('#today-list .today-item')).toContainText(['Revisar slides']);
+        await expect(page.locator('#today-input')).toHaveValue('');
+        await expect(page.locator('#today-empty')).toBeHidden();
+        const created = await page.evaluate(() => JSON.parse(localStorage.getItem('my_3d_tasks'))[0]);
+        expect(created.date).toBe(await page.evaluate(() => Utils.toDateKey(new Date())));
+    });
+
+    test('atrasadas viram um link para a Semana das Tarefas', async ({ page }) => {
+        await seedTasks(page, [{ title: 'Relatório', time: '', urgency: 'medium', done: false, date: '2020-01-01' }]);
+        const late = page.locator('#today-late');
+        await expect(late).toHaveText('1 tarefa atrasada');
+        await late.click();
+        await expect(page).toHaveURL(/\/tasks\//);
     });
 });
 
@@ -121,6 +127,7 @@ test.describe('Hub — semana', () => {
         await expect(page.locator('#week-cards')).toHaveText('2');
         await expect(page.locator('#week-overdue')).toHaveText('1');
         await expect(page.locator('#week-overdue-list')).toHaveText('Relatório de química');
+        await expect(page.locator('#week-tags-box')).toBeVisible();
         await expect(page.locator('.week-tag-name')).toHaveText(['#calculo', 'Sem matéria']);
         await expect(page.locator('.week-tag-min')).toHaveText(['50m', '25m']);
     });

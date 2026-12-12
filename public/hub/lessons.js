@@ -1,7 +1,8 @@
 // ============================================
 // hub/lessons.js — Grade de aulas no Hub
-// "Agora: Física, até 11:40" e a próxima aula, as aulas de cada dia da
-// semana (hoje primeiro) e o formulário que põe a mesma aula em vários dias.
+// Abre dentro do cartão "Hoje": as aulas de cada dia da semana (hoje
+// primeiro) e o formulário que põe a mesma aula em vários dias.
+// As aulas de hoje aparecem na linha do tempo (app.js, _renderToday).
 // Os dados e as regras ficam em shared/timetable.js
 // ============================================
 
@@ -24,14 +25,6 @@ const HubLessons = (() => {
         // A semana começa na segunda: é como a grade da escola costuma vir
         return [1, 2, 3, 4, 5, 6, 0].map(d => `
             <button type="button" class="lessons-day${d === today ? ' is-today' : ''}" data-day="${d}" aria-pressed="${isPressed(d)}" aria-label="${DAY_NAMES[d]}" title="${DAY_NAMES[d]}">${DAY_LABELS[d]}</button>`).join('');
-    }
-
-    function renderNow() {
-        const { current, next } = Timetable.status(Timetable.getLessons(), new Date());
-        const parts = [];
-        if (current) parts.push(`<span class="ui-now-dot"></span><span>Agora: <strong>${esc(current.subject)}</strong>, até ${current.end}${current.place ? ` · ${esc(current.place)}` : ''}</span>`);
-        else if (next) parts.push(`<span>Próxima: <strong>${esc(next.subject)}</strong> às ${next.start}, em ${Timetable.duration(next.in)}${next.place ? ` · ${esc(next.place)}` : ''}</span>`);
-        el.now.innerHTML = parts.join('');
     }
 
     function renderList() {
@@ -57,12 +50,7 @@ const HubLessons = (() => {
         el.empty.hidden = lessons.length > 0;
         el.empty.textContent = Timetable.getLessons().length
             ? `Sem aula ${shownDay === 0 || shownDay === 6 ? 'no' : 'na'} ${DAY_NAMES[shownDay]}`
-            : 'Ponha suas aulas para ver aqui a de agora e a próxima';
-    }
-
-    function render() {
-        renderNow();
-        renderList();
+            : 'Ponha suas aulas: elas aparecem em Hoje, no relógio e na Semana das Tarefas';
     }
 
     function renderPicker() {
@@ -107,7 +95,7 @@ const HubLessons = (() => {
         // Mostra um dos dias em que a aula entrou e pulsa a aula nova
         if (!result.lessons.some(l => l.weekday === shownDay)) shownDay = result.lessons[0].weekday;
         openForm(false);
-        render();
+        renderList();
         const lesson = result.lessons.find(l => l.weekday === shownDay);
         const button = el.list.querySelector(`.exam-delete[data-id="${CSS.escape(lesson.id)}"]`);
         Utils.pulse(button && button.closest('.exam-item'));
@@ -142,13 +130,27 @@ const HubLessons = (() => {
             if (e.key === 'Escape') { e.preventDefault(); openForm(false); }
         });
         el.form.addEventListener('submit', submit);
-        window.addEventListener('timetable-changed', render);
-        setInterval(render, REFRESH_MS);
+        el.toggle.addEventListener('click', () => openGrade(el.body.hidden));
+        window.addEventListener('timetable-changed', renderList);
+        setInterval(renderList, REFRESH_MS);
+    }
+
+    /** Expand the same element: a grade se abre dentro do cartão "Hoje", revelada por máscara */
+    function openGrade(open) {
+        el.body.hidden = !open;
+        el.toggle.setAttribute('aria-expanded', String(open));
+        if (!open) return;
+        shownDay = new Date().getDay();
+        renderList();
+        el.body.classList.remove('ui-reveal');
+        void el.body.offsetWidth;
+        el.body.classList.add('ui-reveal');
     }
 
     function init() {
         el = {
-            now: document.getElementById('lessons-now'),
+            toggle: document.getElementById('lessons-toggle'),
+            body: document.getElementById('lessons-body'),
             days: document.getElementById('lessons-days'),
             list: document.getElementById('lessons-list'),
             empty: document.getElementById('lessons-empty'),
@@ -163,8 +165,13 @@ const HubLessons = (() => {
             end: document.getElementById('lesson-end'),
             place: document.getElementById('lesson-place'),
         };
-        render();
+        renderList();
         bind();
+        // "Grade de aulas" no Ctrl+K chega com #aulas: a grade já vem aberta
+        if (location.hash === '#aulas') {
+            openGrade(true);
+            el.toggle.scrollIntoView({ block: 'center' });
+        }
     }
 
     return { init };

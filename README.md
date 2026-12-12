@@ -31,16 +31,12 @@ A paleta é aplicada consistentemente em **todas** as páginas via CSS custom pr
 
 ## ✨ Funcionalidades
 
-### 🏠 Hub / Dashboard de Produtividade
-- **Relógio digital** com segundos em tempo real (HH:MM:SS)
-- **Mostrador do dia**: órbita elíptica inclinada (estilo anéis de Saturno) de 24 h, com o arco do tempo que já passou, as tarefas do dia como pontos no horário e a próxima destacada em âmbar
-- Tarefa mais próxima do horário atual destacada em âmbar com tamanho ampliado
-- **Calendário mensal** compacto com destaque pílula no dia atual e indicadores de tarefas
-- **4 gráficos doughnut** (SVG): Produtividade (%), Tempo de Foco (h), Tarefas Concluídas (#), Prioridades (#)
-- **Painel de Atividade** completo: cartões de métricas (Média Diária, Total do Dia, Tendência vs dia anterior), gráfico de barras semanal (7 dias com destaque no dia atual), heatmap mensal (grid de intensidade), lista de atividades com ícones e barras de progresso
-- Navegação entre dias com setas e atalhos de teclado (← →)
-- Contador de progresso geral (X/Y tarefas concluídas)
-- **Grade de aulas**: a aula de agora e a próxima, as aulas de cada dia da semana e as faixas das aulas no anel do relógio
+### 🏠 Hub
+- **Relógio do dia** no alto: órbita elíptica inclinada de 24 h, com o arco do tempo que já passou, as aulas de hoje como faixas, as tarefas com horário como pontos e a próxima em âmbar. **Focar** e **Focar junto** ficam no centro do relógio
+- **Hoje**: aulas e tarefas do dia numa lista só, pela hora (a aula de agora em destaque, as que passaram mais apagadas), concluir com um clique, "+ tarefa para hoje", as atrasadas num link para a Semana e o botão **Nota do dia**
+- **Grade de aulas** dentro do cartão Hoje: as aulas de cada dia da semana e o formulário que põe a mesma aula em vários dias
+- **Calendário** do mês: clicar num dia abre as provas e as tarefas dele; dias de prova marcados. Embaixo, as **provas** com a contagem
+- **Sua semana**: foco de hoje contra a meta de 4 h, foco na semana, cartões revisados, atrasadas e foco por matéria (a `#tag` da tarefa focada)
 
 ### 📝 Notas
 - CRUD completo com editor modal
@@ -241,9 +237,14 @@ Commentarium/
 
 ## 📋 Changelog
 
+### 12/12/2026 — Hub mais calmo
+- O Hub ficou com três partes embaixo do relógio: **Hoje** (aulas e tarefas do dia juntas, pela hora), o **calendário com as provas** e **Sua semana** (poucos números)
+- Saíram o que repetia informação: os quatro anéis, o cartão Progresso, o painel Atividade (média, tendência, barras e mapa do mês), a lista "Próximas tarefas" e os botões Nova tarefa, Nova nota e Workspaces (estão na barra de cima e no Ctrl+K)
+- "+ tarefa para hoje" cria a tarefa direto no cartão Hoje; a grade de aulas abre dentro dele
+
 ### 12/12/2026 — Grade de aulas
 - Grade de aulas no Hub: "Pôr uma aula na grade" pede a matéria, a `#tag`, os dias, o início, o fim e o local. A mesma aula entra em vários dias de uma vez
-- O Hub mostra "Agora: Física, até 11:40 · Sala 3" ou a próxima aula do dia, e as aulas de cada dia da semana (hoje primeiro, a de agora em destaque e as que passaram mais apagadas)
+- O Hub mostra a aula de agora em destaque e as aulas de cada dia da semana
 - As aulas de hoje aparecem como faixas no anel do relógio; a de agora fica em âmbar
 - A Semana das Tarefas mostra as aulas de cada dia numa linha acima das tarefas
 - "Grade de aulas" no Ctrl+K leva direto para as aulas no Hub

@@ -48,32 +48,11 @@ describe('Timetable.validate', () => {
     });
 });
 
-describe('Timetable.status', () => {
-    // Segunda-feira, 7/12/2026
-    const lessons = [lesson('b', 1, '13:30', '15:10'), lesson('a', 1, '10:00', '11:40'), lesson('c', 2, '08:00', '09:00')];
-
-    it('na aula: a de agora com quanto falta e a próxima com quanto demora', () => {
-        const { current, next } = Timetable.status(lessons, new Date(2026, 11, 7, 10, 30));
-        expect(current).toMatchObject({ id: 'a', left: 70 });
-        expect(next).toMatchObject({ id: 'b', in: 180 });
-    });
-
-    it('o fim da aula já não é a aula; depois da última não há próxima', () => {
-        expect(Timetable.status(lessons, new Date(2026, 11, 7, 11, 40)).current).toBeNull();
-        expect(Timetable.status(lessons, new Date(2026, 11, 7, 16, 0))).toEqual({ current: null, next: null });
-    });
-
-    it('só conta as aulas do dia da semana', () => {
+describe('Timetable.onWeekday', () => {
+    it('só as aulas do dia da semana, pela hora', () => {
+        const lessons = [lesson('b', 1, '13:30', '15:10'), lesson('a', 1, '10:00', '11:40'), lesson('c', 2, '08:00', '09:00')];
         expect(Timetable.onWeekday(lessons, 1).map(l => l.id)).toEqual(['a', 'b']);
-        expect(Timetable.status(lessons, new Date(2026, 11, 8, 7, 0)).next).toMatchObject({ id: 'c' });
-    });
-});
-
-describe('Timetable.duration', () => {
-    it('minutos e horas em português', () => {
-        expect(Timetable.duration(5)).toBe('5 min');
-        expect(Timetable.duration(60)).toBe('1 h');
-        expect(Timetable.duration(95)).toBe('1 h 35');
+        expect(Timetable.onWeekday(lessons, 5)).toEqual([]);
     });
 });
 

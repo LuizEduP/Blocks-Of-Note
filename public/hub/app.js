@@ -1,6 +1,6 @@
 /* ============================================
    hub/app.js — Hub de estudos
-   Mostrador do dia + calendário + progresso + atividade
+   Mostrador do dia + linha do tempo de hoje + calendário + semana
    Dados: TasksStorage (my_3d_tasks) e as tarefas escritas nas notas (NoteTasks)
    ============================================ */
 
@@ -10,9 +10,8 @@ const HUB_MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
     'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const HUB_MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const HUB_WEEKDAYS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
-const HUB_DAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
-// Meta diária do anel "Tempo de foco": 4 h de foco cronometrado enchem o anel
+// Meta diária do foco (barra "Foco hoje"): 4 h de foco cronometrado enchem a barra
 const FOCUS_GOAL_MIN = 240;
 
 // Mostrador: geometria no espaço do viewBox 840×440, elipse inclinada como os anéis de Saturno
@@ -25,18 +24,8 @@ const DIAL_LABEL_GAP = 20;
 const DIAL_TITLE_MAX = 22;
 
 const HUB_ICONS = {
-    book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
-    review: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
-    exam: '<path d="M12 22h6a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v10"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10.4 12.6a2 2 0 1 1 3 3L8 21l-4 1 1-4Z"/>',
-    project: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
-    exercise: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
     class: '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
-    sport: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
-    task: '<circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
-    up: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
-    down: '<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>',
-    flat: '<path d="M5 12h14"/>',
     close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     flag: '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
 };
@@ -75,14 +64,12 @@ class Dashboard {
         this.tasks = [];
         this.calYear = new Date().getFullYear();
         this.calMonth = new Date().getMonth();
-        this.today = new Date();
-        this.today.setHours(0, 0, 0, 0);
         this._lastMinute = -1;
         this._dialDrawn = false;
         this._compact = window.matchMedia('(max-width: 720px)');
         this._nextTask = null;          // próxima tarefa do mostrador: já vem escolhida no foco
         this._focusSetupOpen = false;
-        this._lastFocus = null;         // { day, minutes } do anel de foco, para pulsar quando aumenta
+        this._lastFocus = null;         // { day, minutes } do "Foco hoje", para pulsar quando aumenta
     }
 
     /* ============ INIT ============ */
@@ -97,6 +84,7 @@ class Dashboard {
         this._bindFocus();
         this._renderExams();
         this._bindExams();
+        this._bindToday();
     }
 
     _cacheDom() {
@@ -119,12 +107,12 @@ class Dashboard {
         this.calDays = document.getElementById('cal-days');
         this.calPanel = document.getElementById('cal-panel');
         this.calSelected = null; // dia aberto no calendário (YYYY-MM-DD)
-        this.upcomingList = document.getElementById('upcoming-list');
-        this.upcomingEmpty = document.getElementById('upcoming-empty');
-        this.progressDone = document.getElementById('progress-done');
-        this.progressTotal = document.getElementById('progress-total');
-        this.progressLabel = document.getElementById('progress-label');
-        this.progressFill = document.getElementById('progress-fill');
+        this.todayCount = document.getElementById('today-count');
+        this.todayList = document.getElementById('today-list');
+        this.todayEmpty = document.getElementById('today-empty');
+        this.todayLate = document.getElementById('today-late');
+        this.todayAdd = document.getElementById('today-add');
+        this.todayInput = document.getElementById('today-input');
         this.examsList = document.getElementById('exams-list');
         this.examAdd = document.getElementById('exam-add');
         this.examAddBtn = document.getElementById('exam-add-btn');
@@ -154,10 +142,8 @@ class Dashboard {
 
     _refreshAll() {
         this._renderDial();
-        this._renderUpcoming();
+        this._renderToday();
         this._renderCalendar();
-        this._renderMetricsRings();
-        this._renderActivityDashboard();
         this._renderWeek();
     }
 
@@ -453,40 +439,79 @@ class Dashboard {
         });
     }
 
-    /* ============ PRÓXIMAS TAREFAS ============ */
+    /* ============ HOJE ============ */
 
-    _renderUpcoming() {
-        const todayKey = Utils.toDateKey(new Date());
-        const pending = this.tasks.filter(t => !t.done)
-            .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'))
-            .slice(0, 8);
+    /** Aulas e tarefas de hoje numa lista só, pela hora; as atrasadas viram um link para a Semana */
+    _renderToday() {
+        const now = new Date();
+        const todayKey = Utils.toDateKey(now);
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        const tasks = this._tasksOn(todayKey);
+        const line = Agenda.timeline(tasks, Timetable.onWeekday(Timetable.getLessons(), now.getDay()));
 
-        this.upcomingEmpty.hidden = pending.length > 0;
-        this.upcomingList.innerHTML = pending.map(task => {
-            const date = task.date || '';
-            let label = '';
-            if (date === todayKey) label = 'hoje';
-            else if (date) label = `${Number(date.slice(8, 10))} ${HUB_MONTHS_SHORT[Number(date.slice(5, 7)) - 1]}`;
-            return `<div class="upcoming-item" role="listitem" tabindex="0" data-date="${date}" data-id="${task.id || ''}">
-                <span class="upcoming-check">${hubIcon('check')}</span>
-                <span class="upcoming-title">${this._esc(task.title || 'Sem título')}</span>
-                <span class="upcoming-date">${label}</span>
-            </div>`;
-        }).join('');
+        const done = tasks.filter(t => t.done).length;
+        this.todayCount.textContent = tasks.length ? `${done} de ${tasks.length} feitas` : '';
 
-        this.upcomingList.querySelectorAll('.upcoming-item').forEach(item => {
-            const complete = () => {
-                if (item.classList.contains('is-done')) return;
-                item.classList.add('is-done');
-                Utils.pulse(item);
-                // Deixa o pulso confirmar antes de a lista se reorganizar
-                setTimeout(() => this._setDone(item.dataset.id, true), 320);
-            };
-            item.addEventListener('click', complete);
-            item.addEventListener('keydown', e => {
-                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); complete(); }
-            });
+        this.todayList.innerHTML = line.map(entry => entry.kind === 'lesson'
+            ? this._todayLesson(entry.item, nowMin)
+            : this._todayTask(entry.item)).join('');
+        this.todayEmpty.hidden = line.length > 0;
+
+        const late = Agenda.overdue(this.tasks, todayKey).length;
+        this.todayLate.hidden = late === 0;
+        this.todayLate.textContent = late === 1 ? '1 tarefa atrasada' : `${late} tarefas atrasadas`;
+    }
+
+    _todayLesson(lesson, nowMin) {
+        const from = Timetable.minutes(lesson.start);
+        const to = Timetable.minutes(lesson.end);
+        const state = from <= nowMin && nowMin < to ? ' is-now' : to <= nowMin ? ' is-past' : '';
+        const meta = [`até ${lesson.end}`, lesson.place].filter(Boolean).join(' · ');
+        return `<li class="today-item is-lesson${state}">
+            <span class="today-time">${lesson.start}</span>
+            <span class="today-mark">${hubIcon('class')}</span>
+            <span class="today-text"><span class="today-name">${this._esc(lesson.subject)}</span><span class="today-meta">${this._esc(meta)}</span></span>
+            ${state === ' is-now' ? '<span class="today-badge">agora</span>' : ''}
+        </li>`;
+    }
+
+    _todayTask(task) {
+        return `<li class="today-item is-task${task.done ? ' is-done' : ''}" tabindex="0" data-id="${this._esc(task.id)}" aria-label="${this._esc(task.title || 'Sem título')}, ${task.done ? 'feita' : 'clique para concluir'}">
+            <span class="today-time">${task.time ? this._esc(task.time.slice(0, 5)) : ''}</span>
+            <span class="today-mark"><span class="upcoming-check">${hubIcon('check')}</span></span>
+            <span class="today-text"><span class="today-name">${this._esc(task.title || 'Sem título')}</span></span>
+        </li>`;
+    }
+
+    _bindToday() {
+        const toggle = (item) => {
+            const done = !item.classList.contains('is-done');
+            item.classList.toggle('is-done', done);
+            Utils.pulse(item);
+            // Deixa o pulso confirmar antes de a lista se redesenhar
+            setTimeout(() => this._setDone(item.dataset.id, done), 320);
+        };
+        this.todayList.addEventListener('click', e => {
+            const item = e.target.closest('.today-item.is-task');
+            if (item) toggle(item);
         });
+        this.todayList.addEventListener('keydown', e => {
+            const item = e.target.closest('.today-item.is-task');
+            if (item && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(item); }
+        });
+        this.todayAdd.addEventListener('submit', e => {
+            e.preventDefault();
+            const title = this.todayInput.value.trim();
+            if (!title) return;
+            const task = TasksStorage.createTask({ title, date: Utils.toDateKey(new Date()), urgency: 'medium' });
+            this.todayInput.value = '';
+            this._loadData();
+            this._refreshAll();
+            Utils.pulse(this.todayList.querySelector(`.today-item[data-id="${CSS.escape(task.id)}"]`));
+        });
+        window.addEventListener('timetable-changed', () => { this._renderDial(); this._renderToday(); });
+        // A aula de agora muda com o relógio
+        setInterval(() => this._renderToday(), 60000);
     }
 
     /* ============ PROVAS ============ */
@@ -555,7 +580,6 @@ class Dashboard {
             Utils.pulse(button && button.closest('.exam-item'));
         });
         window.addEventListener('exams-changed', () => { this._renderExams(); this._renderCalendar(); });
-        window.addEventListener('timetable-changed', () => this._renderDial());
     }
 
     /* ============ SEMANA ============ */
@@ -575,17 +599,16 @@ class Dashboard {
         const short = key => `${Number(key.slice(8, 10))} ${HUB_MONTHS_SHORT[Number(key.slice(5, 7)) - 1]}`;
         document.getElementById('week-range').textContent = `${short(report.from)} a ${short(report.to)}`;
         document.getElementById('week-focus').textContent = this._fmtTime(report.focusMinutes);
+        this._renderTodayFocus();
         document.getElementById('week-cards').textContent = String(report.cardsReviewed);
 
         const overdue = document.getElementById('week-overdue');
         overdue.textContent = String(report.overdue.length);
         overdue.classList.toggle('is-late', report.overdue.length > 0);
-        document.getElementById('week-overdue-list').textContent = report.overdue.length
-            ? report.overdue.slice(0, 3).map(t => t.title || 'Sem título').join(', ')
-            : 'nenhuma tarefa passou da data';
+        document.getElementById('week-overdue-list').textContent = report.overdue.slice(0, 3).map(t => t.title || 'Sem título').join(', ');
 
         const max = Math.max(1, ...report.byTag.map(r => r.minutes));
-        document.getElementById('week-tags-empty').hidden = report.byTag.length > 0;
+        document.getElementById('week-tags-box').hidden = report.byTag.length === 0;
         document.getElementById('week-tags').innerHTML = report.byTag.map(r => `
             <div class="week-tag" role="listitem">
                 <span class="week-tag-name${r.tag ? '' : ' is-none'}">${r.tag ? `#${this._esc(r.tag)}` : 'Sem matéria'}</span>
@@ -594,170 +617,15 @@ class Dashboard {
             </div>`).join('');
     }
 
-    /* ============ PROGRESSO + ANÉIS ============ */
-
-    _renderMetricsRings() {
-        const todayTasks = this._tasksOn(Utils.toDateKey(this.today));
-        const todayDone = todayTasks.filter(t => t.done).length;
-        const todayTotal = todayTasks.length;
-        const allPending = this.tasks.filter(t => !t.done).length;
-        const allDone = this.tasks.filter(t => t.done).length;
-        const allTotal = this.tasks.length;
-        const highPriority = this.tasks.filter(t => !t.done && (t.urgency === 'high' || t.urgency === 'extra')).length;
-
-        const day = Utils.toDateKey(this.today);
-        const focusMin = Focus.minutesOn(Focus.getSessions(), day);
-
-        this.progressDone.textContent = allDone;
-        this.progressTotal.textContent = allTotal;
-        this.progressLabel.textContent = allTotal > 0 ? 'tarefas concluídas no total' : 'Nenhuma tarefa ainda';
-        this.progressFill.style.setProperty('--progress', allTotal > 0 ? allDone / allTotal : 0);
-
-        const prodPct = todayTotal > 0 ? todayDone / todayTotal : 0;
-        this._setRing('ring-produtividade', prodPct);
-        document.getElementById('val-produtividade').textContent = `${Math.round(prodPct * 100)}%`;
-
-        this._setRing('ring-foco', Math.min(focusMin / FOCUS_GOAL_MIN, 1));
-        const focusVal = document.getElementById('val-foco');
-        focusVal.textContent = focusMin < 60 ? `${focusMin}m` : `${(focusMin / 60).toFixed(1).replace('.', ',')}h`;
-        // Pulse to confirm: um foco acabou de entrar na conta do dia
-        if (this._lastFocus && this._lastFocus.day === day && focusMin > this._lastFocus.minutes) {
-            Utils.pulse(focusVal.closest('.ring-card'));
-        }
-        this._lastFocus = { day, minutes: focusMin };
-
-        this._setRing('ring-concluidas', prodPct);
-        document.getElementById('val-concluidas').textContent = todayDone;
-
-        this._setRing('ring-prioridades', allPending > 0 ? Math.min(highPriority / allPending, 1) : 0);
-        document.getElementById('val-prioridades').textContent = highPriority;
-    }
-
-    _setRing(id, frac) {
-        const ring = document.getElementById(id);
-        if (!ring) return;
-        const circ = 2 * Math.PI * Number(ring.getAttribute('r'));
-        ring.style.strokeDasharray = circ;
-        ring.style.strokeDashoffset = circ * (1 - frac);
-    }
-
-    /* ============ ATIVIDADE ============ */
-
-    _renderActivityDashboard() {
-        this._renderActivityMetrics();
-        this._renderBarChart();
-        this._renderHeatmap();
-        this._renderActivityList();
-    }
-
-    _renderActivityMetrics() {
-        const dms = 86400000;
-        const sessions = Focus.getSessions();
-        const focusOn = (date) => Focus.minutesOn(sessions, Utils.toDateKey(date));
-
-        const todayMins = focusOn(this.today);
-        const yestMins = focusOn(new Date(this.today.getTime() - dms));
-
-        // Média dos dias da semana em que houve foco
-        let wkTotal = 0, wkDays = 0;
-        for (let i = 0; i < 7; i++) {
-            const mins = focusOn(new Date(this.today.getTime() - i * dms));
-            if (mins > 0) { wkTotal += mins; wkDays++; }
-        }
-        const avgMins = wkDays > 0 ? wkTotal / wkDays : 0;
-        const trendMins = todayMins - yestMins;
-
-        document.getElementById('metric-avg').textContent = this._fmtTime(avgMins);
-        document.getElementById('metric-avg-range').textContent = this._weekRange();
-        document.getElementById('metric-total').textContent = this._fmtTime(todayMins);
-        document.getElementById('metric-date').textContent = this._fmtDate(this.today);
-        document.getElementById('metric-trend-icon').innerHTML = hubIcon(trendMins > 0 ? 'up' : trendMins < 0 ? 'down' : 'flat');
-        document.getElementById('metric-trend').textContent = this._fmtTime(Math.abs(trendMins));
-    }
-
-    _renderBarChart() {
-        const dms = 86400000;
-        const data = [];
-        let maxVal = 1;
-        for (let i = 6; i >= 0; i--) {
-            const day = new Date(this.today.getTime() - i * dms);
-            const value = this._tasksOn(Utils.toDateKey(day)).filter(t => t.done).length;
-            data.push({ label: HUB_DAYS_SHORT[day.getDay()], value, isToday: i === 0 });
-            if (value > maxVal) maxVal = value;
-        }
-        // 85% no máximo para o número caber em cima da barra mais alta
-        document.getElementById('bar-chart').innerHTML = data.map(d => `
-            <div class="bar${d.isToday ? ' is-today' : ''}">
-                <span class="bar-val">${d.value}</span>
-                <div class="bar-fill" style="height:${(d.value / maxVal) * 85}%"></div>
-            </div>`).join('');
-        document.getElementById('bar-labels').innerHTML = data
-            .map(d => `<div class="bar-label${d.isToday ? ' is-today' : ''}">${d.label}</div>`).join('');
-    }
-
-    _renderHeatmap() {
-        const y = this.today.getFullYear(), m = this.today.getMonth();
-        document.getElementById('heatmap-month-title').textContent = capitalize(HUB_MONTHS[m]);
-
-        const firstDay = new Date(y, m, 1).getDay();
-        const daysInMonth = new Date(y, m + 1, 0).getDate();
-        const monthKey = `${y}-${String(m + 1).padStart(2, '0')}`;
-        const counts = {};
-        this.tasks.forEach(t => {
-            if (!t.date || !t.date.startsWith(monthKey)) return;
-            const day = Number(t.date.slice(8, 10));
-            counts[day] = (counts[day] || 0) + 1;
-        });
-        const maxCount = Math.max(1, ...Object.values(counts));
-
-        const cells = [];
-        for (let i = 0; i < firstDay; i++) cells.push('<div class="heat-cell is-pad"></div>');
-        for (let d = 1; d <= daysInMonth; d++) {
-            const c = counts[d] || 0;
-            const ratio = c / maxCount;
-            const level = c === 0 ? 0 : ratio <= 0.25 ? 1 : ratio <= 0.5 ? 2 : ratio <= 0.75 ? 3 : 4;
-            const today = d === this.today.getDate() ? ' is-today' : '';
-            cells.push(`<div class="heat-cell${today}" data-level="${level}" title="${d} de ${HUB_MONTHS[m]}: ${c} tarefa${c !== 1 ? 's' : ''}"></div>`);
-        }
-        document.getElementById('heatmap-grid').innerHTML = cells.join('');
-    }
-
-    _renderActivityList() {
-        const day = Utils.toDateKey(this.today);
-        const todayTasks = this._tasksOn(day);
-        const sessions = Focus.getSessions();
-        const list = document.getElementById('activity-list');
-        document.getElementById('activity-empty').hidden = todayTasks.length > 0;
-
-        // Ao lado de cada tarefa, quanto tempo de foco ela recebeu no dia
-        const focusedFor = (task) => {
-            const mins = Focus.minutesOn(sessions, day, task.id);
-            return mins ? this._fmtTime(mins) : '--';
-        };
-
-        list.innerHTML = todayTasks.map(task => `
-            <div class="act-row${task.done ? ' is-done' : ''}" role="listitem" tabindex="0" data-id="${task.id || ''}">
-                <div class="act-icon">${hubIcon(this._taskIcon(task.title || ''))}</div>
-                <div class="act-info">
-                    <span class="act-name">${this._esc(task.title || 'Sem título')}</span>
-                    <div class="act-track"><div class="act-fill"></div></div>
-                </div>
-                <span class="act-time">${focusedFor(task)}</span>
-            </div>`).join('');
-
-        list.querySelectorAll('.act-row').forEach(row => {
-            const toggle = () => {
-                const task = this.tasks.find(t => t.id === row.dataset.id);
-                if (!task) return;
-                row.classList.toggle('is-done', !task.done);
-                Utils.pulse(row);
-                setTimeout(() => this._setDone(task.id, !task.done), 320);
-            };
-            row.addEventListener('click', toggle);
-            row.addEventListener('keydown', e => {
-                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
-            });
-        });
+    /** Foco de hoje contra a meta de 4 h; pulsa quando um foco acaba de entrar */
+    _renderTodayFocus() {
+        const day = Utils.toDateKey(new Date());
+        const minutes = Focus.minutesOn(Focus.getSessions(), day);
+        const value = document.getElementById('today-focus');
+        value.textContent = this._fmtTime(minutes);
+        document.getElementById('today-focus-fill').style.setProperty('--progress', Math.min(minutes / FOCUS_GOAL_MIN, 1));
+        if (this._lastFocus && this._lastFocus.day === day && minutes > this._lastFocus.minutes) Utils.pulse(value.closest('.week-focus-today'));
+        this._lastFocus = { day, minutes };
     }
 
     /* ============ FOCO ============ */
@@ -861,8 +729,6 @@ class Dashboard {
         window.addEventListener('focus-changed', () => {
             this._renderFocus();
             this._renderDial();
-            this._renderMetricsRings();
-            this._renderActivityDashboard();
             this._renderWeek();
         });
         // Revisões feitas em outro aparelho mudam os cartões da semana
@@ -872,13 +738,6 @@ class Dashboard {
     /* ============ EVENTOS ============ */
 
     _bindEvents() {
-        const dms = 86400000;
-        const shiftDay = (delta) => {
-            this.today = delta === 0 ? new Date() : new Date(this.today.getTime() + delta * dms);
-            this.today.setHours(0, 0, 0, 0);
-            this._refreshAll();
-        };
-
         window.addEventListener('tasks-synced', () => { this._loadData(); this._refreshAll(); });
         window.addEventListener('notes-synced', () => { this._loadData(); this._refreshAll(); });
         this._compact.addEventListener('change', () => this._renderDial());
@@ -894,20 +753,7 @@ class Dashboard {
             this._renderCalendar();
         });
 
-        document.getElementById('btn-new-note').addEventListener('click', () => { window.location.href = '../notes/'; });
         document.getElementById('btn-today-note').addEventListener('click', () => { window.location.href = '../notes/?today=1'; });
-        document.getElementById('btn-new-task').addEventListener('click', () => { window.location.href = '../tasks/'; });
-        document.getElementById('btn-new-workspace').addEventListener('click', () => { window.location.href = '../workspace/'; });
-
-        document.getElementById('nav-prev').addEventListener('click', () => shiftDay(-1));
-        document.getElementById('nav-today').addEventListener('click', () => shiftDay(0));
-        document.getElementById('nav-next').addEventListener('click', () => shiftDay(1));
-
-        document.addEventListener('keydown', (e) => {
-            if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
-            if (e.key === 'ArrowLeft') { e.preventDefault(); shiftDay(-1); }
-            if (e.key === 'ArrowRight') { e.preventDefault(); shiftDay(1); }
-        });
     }
 
     /* ============ HELPERS ============ */
@@ -917,27 +763,6 @@ class Dashboard {
         if (h === 0) return `${m}m`;
         if (m === 0) return `${h}h`;
         return `${h}h ${m}m`;
-    }
-
-    _fmtDate(d) {
-        return `${d.getDate()} ${HUB_MONTHS_SHORT[d.getMonth()]}`;
-    }
-
-    _weekRange() {
-        const start = new Date(this.today.getTime() - 6 * 86400000);
-        return `${this._fmtDate(start)} a ${this._fmtDate(this.today)}`;
-    }
-
-    _taskIcon(title) {
-        const t = title.toLowerCase();
-        if (t.includes('estud') || t.includes('ler') || t.includes('leitura')) return 'book';
-        if (t.includes('revis')) return 'review';
-        if (t.includes('prova') || t.includes('teste') || t.includes('exame')) return 'exam';
-        if (t.includes('projeto') || t.includes('trabalho')) return 'project';
-        if (t.includes('exerc')) return 'exercise';
-        if (t.includes('reuni') || t.includes('aula')) return 'class';
-        if (t.includes('correr') || t.includes('treino') || t.includes('caminhada')) return 'sport';
-        return 'task';
     }
 
     // Escapa também aspas porque o texto vai para atributos (aria-label, title)

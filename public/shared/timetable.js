@@ -82,30 +82,6 @@ const Timetable = (() => {
         return lessons.filter(l => l.weekday === weekday).sort(byStart);
     }
 
-    /**
-     * A aula de agora e a próxima de hoje.
-     * @param {Date} now
-     * @returns {{ current: object|null, next: object|null }} com `left` (min até acabar) ou `in` (min até começar)
-     */
-    function status(lessons, now) {
-        const nowMin = now.getHours() * 60 + now.getMinutes();
-        const today = onWeekday(lessons, now.getDay());
-        const current = today.find(l => minutes(l.start) <= nowMin && nowMin < minutes(l.end));
-        const next = today.find(l => minutes(l.start) > nowMin);
-        return {
-            current: current ? { ...current, left: minutes(current.end) - nowMin } : null,
-            next: next ? { ...next, in: minutes(next.start) - nowMin } : null,
-        };
-    }
-
-    /** 5 → "5 min", 90 → "1 h 30" */
-    function duration(mins) {
-        const h = Math.floor(mins / 60);
-        const m = mins % 60;
-        if (!h) return `${m} min`;
-        return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
-    }
-
     /** As #tags das matérias da grade, sem repetir */
     function tags(lessons) {
         return [...new Set(lessons.map(l => l.tag).filter(Boolean))].sort();
@@ -148,8 +124,6 @@ const Timetable = (() => {
         minutes,
         validate,
         onWeekday,
-        status,
-        duration,
         tags,
         getLessons,
         addLessons,

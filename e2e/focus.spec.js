@@ -69,16 +69,15 @@ test.describe('Timer de foco', () => {
         await expect(page.locator('#focus-open')).toBeFocused();
     });
 
-    test('quando o tempo acaba, grava o foco no anel e na tarefa do dia', async ({ page }) => {
+    test('quando o tempo acaba, grava o foco de hoje e o da semana', async ({ page }) => {
         await seedTask(page);
         await seedRun(page, 25 * MIN - 1500);
         await page.goto('/hub/');
 
         await expect(page.locator('.toast', { hasText: 'Foco concluído: 25 min em Revisar cálculo' })).toBeVisible();
         await expect(page.locator('#focus')).toHaveAttribute('data-state', 'idle');
-        await expect(page.locator('#val-foco')).toHaveText('25m');
-        await expect(page.locator('#metric-total')).toHaveText('25m');
-        await expect(page.locator('.act-row[data-id="tarefa-calc"] .act-time')).toHaveText('25m');
+        await expect(page.locator('#today-focus')).toHaveText('25m');
+        await expect(page.locator('#week-focus')).toHaveText('25m');
     });
 
     test('encerrar depois de alguns minutos grava o que foi focado', async ({ page }) => {
@@ -88,7 +87,7 @@ test.describe('Timer de foco', () => {
 
         await page.click('#focus-stop');
         await expect(page.locator('.toast', { hasText: '3 min de foco registrados' })).toBeVisible();
-        await expect(page.locator('#val-foco')).toHaveText('3m');
+        await expect(page.locator('#today-focus')).toHaveText('3m');
     });
 
     test('em Tarefas, o botão do card começa o foco e o selo aparece na navbar', async ({ page }) => {

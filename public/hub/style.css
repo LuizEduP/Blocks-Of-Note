@@ -1,42 +1,43 @@
 /* ============================================
    hub/style.css — Hub de estudos
-   Direção: mesa de estudo à noite. O fundo é a lousa do tema,
-   o âmbar marca só o "agora" (hora atual, hoje, próxima tarefa)
+   Direção: mesa de estudo à noite, calma. O relógio no alto, o dia em
+   ordem embaixo e poucos números. O âmbar marca só o "agora"
+   (hora atual, hoje, a aula de agora, a próxima tarefa)
    ============================================ */
 
 body { background: var(--color-bg); color: var(--color-text); }
 
 /* ============ LAYOUT ============ */
 .hub {
-    max-width: 1440px;
+    max-width: 1280px;
     margin: 0 auto;
-    padding: 88px 32px 64px;
+    padding: 80px 40px 96px;
     display: grid;
-    grid-template-columns: 272px minmax(0, 1fr) 296px;
+    grid-template-columns: 272px minmax(0, 1fr) 272px;
     grid-template-areas:
-        "left center right"
-        "activity activity activity"
-        "week week week";
-    gap: 32px;
+        "hero hero hero"
+        "left today week";
+    column-gap: 40px;
+    row-gap: 16px;
     align-items: start;
 }
+.hub-hero { grid-area: hero; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .hub-col--left { grid-area: left; display: flex; flex-direction: column; gap: 32px; }
-.hub-col--center { grid-area: center; display: flex; flex-direction: column; align-items: center; gap: 24px; }
-.hub-col--right { grid-area: right; display: flex; flex-direction: column; gap: 12px; }
-.activity { grid-area: activity; }
+.hub-today { grid-area: today; }
+.hub-week { grid-area: week; }
 
-/* Uma entrada só: as colunas sobem e a atividade abre por máscara */
-@keyframes hub-rise { from { opacity: 0; transform: translateY(8px); } }
-.hub-col { animation: hub-rise var(--ui-enter) var(--ui-ease) both; }
-.hub-col--center { animation-delay: 50ms; }
-.hub-col--right { animation-delay: 100ms; }
-.activity { animation: ui-reveal 520ms var(--ui-ease) 150ms both; }
+/* Uma entrada só, devagar: o relógio primeiro, depois o resto sobe */
+@keyframes hub-rise { from { opacity: 0; transform: translateY(10px); } }
+.hub-hero, .hub-col--left, .hub-today, .hub-week { animation: hub-rise 600ms var(--ui-ease) both; }
+.hub-col--left { animation-delay: 120ms; }
+.hub-today { animation-delay: 180ms; }
+.hub-week { animation-delay: 240ms; }
 
 /* ============ BASE ============ */
 .hub-card {
     background: var(--ui-raised);
     border: 1px solid var(--ui-hair);
-    border-radius: 16px;
+    border-radius: 20px;
     padding: 20px;
 }
 .hub-section { display: flex; flex-direction: column; gap: 8px; }
@@ -134,7 +135,7 @@ body { background: var(--color-bg); color: var(--color-text); }
 }
 .cal-panel-input:focus { border-style: solid; border-color: var(--color-accent); }
 
-/* ============ PRÓXIMAS TAREFAS ============ */
+/* Tarefas do dia aberto no calendário */
 .upcoming { display: flex; flex-direction: column; gap: 2px; }
 .upcoming-item {
     display: grid;
@@ -240,9 +241,6 @@ body { background: var(--color-bg); color: var(--color-text); }
 .exam-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* ============ AULAS ============ */
-.lessons-now { margin: 0; display: flex; align-items: center; gap: 8px; font: 400 13px/20px var(--font-sans); color: var(--color-text-secondary); }
-.lessons-now strong { font-weight: 500; color: var(--color-text); }
-.lessons-now:empty { display: none; }
 .lessons-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
 .lessons-day {
     height: 28px;
@@ -335,7 +333,6 @@ body { background: var(--color-bg); color: var(--color-text); }
 .dial-task:hover .dial-label, .dial-task:focus-visible .dial-label { fill: var(--color-text); }
 .dial-task:focus-visible .dial-dot { stroke: var(--color-accent); stroke-width: 2.5; }
 
-.hub-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 
 /* ============ FOCO ============ */
 /* O centro do mostrador deixa passar cliques para as tarefas do anel; só os controles do foco recebem */
@@ -392,17 +389,15 @@ body { background: var(--color-bg); color: var(--color-text); }
 .dial-focus--left { stroke-opacity: 0.3; }
 
 /* Stage the focus: o resto do Hub recua enquanto o foco corre; passar o mouse traz de volta */
-.hub.is-focusing .hub-col--left > *,
-.hub.is-focusing .hub-col--right > *,
-.hub.is-focusing .hub-actions,
-.hub.is-focusing .activity > * {
+.hub.is-focusing .hub-col--left,
+.hub.is-focusing .hub-today,
+.hub.is-focusing .hub-week {
     opacity: 0.35;
     transition: opacity 300ms var(--ui-ease);
 }
-.hub.is-focusing .hub-col--left > *:hover,
-.hub.is-focusing .hub-col--right > *:hover,
-.hub.is-focusing .hub-actions:hover,
-.hub.is-focusing .activity > *:hover { opacity: 1; }
+.hub.is-focusing .hub-col--left:hover,
+.hub.is-focusing .hub-today:hover,
+.hub.is-focusing .hub-week:hover { opacity: 1; }
 
 /* ============ FOCAR JUNTO ============ */
 /* No preparo do foco só a escolha da tarefa importa */
@@ -468,232 +463,142 @@ body { background: var(--color-bg); color: var(--color-text); }
 .room-member.is-running .room-member-time { color: var(--color-accent); }
 .room-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
 
-/* ============ PROGRESSO + ANÉIS ============ */
-.progress-figure { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 16px; }
-#progress-done {
-    font: 500 48px/1 'Space Grotesk', var(--font-display);
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-text);
-}
-.progress-of { font: 400 15px/20px var(--font-sans); color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
-.progress-track { height: 6px; border-radius: 3px; background: var(--ui-hair); overflow: hidden; margin-bottom: 12px; }
-.progress-fill {
-    height: 100%;
-    border-radius: 3px;
-    background: var(--color-text);
-    transform: scaleX(var(--progress, 0));
-    transform-origin: left;
-    transition: transform 600ms var(--ui-ease);
-}
+/* ============ HOJE ============ */
+.hub-today { padding: 24px 24px 12px; display: flex; flex-direction: column; gap: 12px; }
+.today-head { display: flex; align-items: baseline; gap: 12px; }
+.today-title { margin: 0; font: 500 18px/24px 'Space Grotesk', var(--font-display); letter-spacing: -0.01em; color: var(--color-text); }
+.today-count { font-size: 12px; color: var(--color-text-muted); }
+.today-note { margin-left: auto; align-self: center; color: var(--color-text-secondary); }
 
-.rings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ring-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    padding: 16px 12px;
-    border-radius: 14px;
-    background: var(--ui-raised);
-    border: 1px solid var(--ui-hair);
-    text-align: center;
-}
-.ring { position: relative; width: 64px; height: 64px; margin-bottom: 10px; }
-.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.ring-track { fill: none; stroke: var(--ui-hair); stroke-width: 5; }
-.ring-fill {
-    fill: none;
-    stroke: var(--color-text-secondary);
-    stroke-width: 5;
-    stroke-linecap: round;
-    transition: stroke-dashoffset 700ms var(--ui-ease);
-}
-.ring-fill--accent { stroke: var(--color-accent); }
-.ring-value {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font: 500 14px/1 'Space Grotesk', var(--font-display);
-    font-variant-numeric: tabular-nums;
-    color: var(--color-text);
-}
-.ring-label { font: 500 13px/20px var(--font-sans); color: var(--color-text); }
-.ring-caption { font: 400 12px/16px var(--font-sans); color: var(--color-text-muted); }
-
-/* ============ ATIVIDADE ============ */
-.activity { padding: 0; overflow: hidden; }
-.act-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 24px;
-    border-bottom: 1px solid var(--ui-hair);
-}
-.act-title { display: flex; align-items: baseline; gap: 12px; }
-.act-title h2 { font: 500 16px/24px var(--font-sans); color: var(--color-text); margin: 0; }
-.act-nav { display: flex; align-items: center; gap: 4px; }
-.act-keys { display: flex; gap: 4px; margin-right: 8px; }
-
-.act-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--ui-hair); }
-.stat { display: flex; flex-direction: column; gap: 4px; padding: 20px 24px; }
-.stat + .stat { border-left: 1px solid var(--ui-hair); }
-.stat-label { font: 400 13px/20px var(--font-sans); color: var(--color-text-secondary); }
-.stat-value {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font: 500 28px/36px 'Space Grotesk', var(--font-display);
-    letter-spacing: -0.01em;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-text);
-}
-.stat-value--accent { color: var(--color-accent); }
-.stat-trend { display: inline-flex; color: var(--color-text-secondary); }
-.stat-trend svg { width: 20px; height: 20px; }
-.stat-sub { font: 400 12px/16px var(--font-sans); color: var(--color-text-muted); }
-
-.act-charts {
+.today-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.today-item {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    border-bottom: 1px solid var(--ui-hair);
-}
-.chart { display: flex; flex-direction: column; gap: 16px; padding: 20px 24px; min-width: 0; }
-.chart + .chart { border-left: 1px solid var(--ui-hair); }
-.chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-
-/* Gráfico principal: concluídas por dia, hoje em âmbar */
-.bars {
-    height: 200px;
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 16px;
-    align-items: end;
-    padding-top: 20px;
-    background: linear-gradient(var(--ui-hair) 1px, transparent 1px) 0 20px / 100% 45px;
-    border-bottom: 1px solid var(--ui-hair-strong);
-}
-.bar { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
-.bar-val { font: 400 12px/16px var(--font-mono-ui); color: var(--color-text-muted); }
-.bar-fill { width: 100%; max-width: 44px; min-height: 2px; border-radius: 6px 6px 2px 2px; background: var(--ui-raised-3); }
-.bar.is-today .bar-fill { background: var(--color-accent); }
-.bar.is-today .bar-val { color: var(--color-text); }
-.bar-labels { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 16px; margin-top: -8px; }
-.bar-label { font: 400 12px/16px var(--font-mono-ui); color: var(--color-text-muted); text-align: center; }
-.bar-label.is-today { color: var(--color-text); }
-
-/* Mapa do mês: uma cor só, em degraus */
-.heat-legend { display: flex; align-items: center; gap: 4px; font: 400 12px/16px var(--font-sans); color: var(--color-text-muted); }
-.heat-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 320px; }
-.heat-dot { width: 10px; height: 10px; border-radius: 3px; }
-.heat-cell { aspect-ratio: 1; border-radius: 4px; }
-.heat-cell.is-pad { visibility: hidden; }
-.heat-cell.is-today { box-shadow: inset 0 0 0 1.5px var(--color-text); }
-:is(.heat-cell, .heat-dot)[data-level="0"] { background: var(--ui-hair); }
-:is(.heat-cell, .heat-dot)[data-level="1"] { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
-:is(.heat-cell, .heat-dot)[data-level="2"] { background: color-mix(in srgb, var(--color-accent) 50%, transparent); }
-:is(.heat-cell, .heat-dot)[data-level="3"] { background: color-mix(in srgb, var(--color-accent) 75%, transparent); }
-:is(.heat-cell, .heat-dot)[data-level="4"] { background: var(--color-accent); }
-
-/* Lista do dia */
-.act-list-wrap { display: flex; flex-direction: column; gap: 8px; padding: 20px 24px 16px; }
-.act-list { display: flex; flex-direction: column; gap: 2px; }
-.act-row {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) 64px;
+    grid-template-columns: 44px 20px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px;
-    min-height: 48px;
-    padding: 0 8px;
+    column-gap: 12px;
+    min-height: 44px;
+    padding: 4px 8px;
     border-radius: 10px;
-    cursor: pointer;
+    transition: background-color var(--ui-fast) var(--ui-ease), opacity var(--ui-fast) var(--ui-ease);
+}
+.today-time { font: 400 12px/1 var(--font-mono-ui); color: var(--color-text-muted); }
+.today-mark { display: grid; place-items: center; color: var(--color-text-muted); }
+.today-mark > .ui-icon { width: 16px; height: 16px; }
+.today-text { display: flex; flex-direction: column; min-width: 0; }
+.today-name { font: 400 14px/20px var(--font-sans); color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.today-meta { font: 400 12px/16px var(--font-sans); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.today-badge { font: 500 11px/1 var(--font-sans); color: var(--color-accent); }
+
+.today-item.is-task { cursor: pointer; }
+.today-item.is-task:hover { background: var(--ui-raised-2); }
+.today-item.is-task:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.today-item.is-task:hover .upcoming-check { border-color: var(--color-text); }
+.today-item.is-done .upcoming-check { background: var(--color-text); border-color: var(--color-text); }
+.today-item.is-done .upcoming-check svg { opacity: 1; }
+.today-item.is-done .today-name { color: var(--color-text-muted); text-decoration: line-through; }
+/* Stage the focus: a aula de agora acende, as que passaram recuam */
+.today-item.is-now { background: color-mix(in srgb, var(--color-accent) 9%, transparent); }
+.today-item.is-now .today-time, .today-item.is-now .today-mark { color: var(--color-accent); }
+.today-item.is-past { opacity: 0.5; }
+
+.today-empty { margin: 4px 8px; font: 400 14px/22px var(--font-sans); color: var(--color-text-muted); }
+.today-empty[hidden], .today-late[hidden] { display: none; }
+.today-late { align-self: flex-start; margin: 0 8px; font: 400 13px/20px var(--font-sans); color: var(--color-accent); text-decoration: none; }
+.today-late:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Fitts: o campo de nova tarefa fica onde o dia termina, na mesma linha dos itens */
+.today-input {
+    width: 100%; height: 44px; padding: 0 8px 0 64px;
+    border: none; border-radius: 10px; outline: none;
+    background: transparent; color: var(--color-text);
+    font: 400 14px/1 var(--font-sans);
+    box-sizing: border-box;
     transition: background-color var(--ui-fast) var(--ui-ease);
 }
-.act-row:hover { background: var(--ui-raised-2); }
-.act-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
+.today-input::placeholder { color: var(--color-text-muted); }
+.today-input:hover { background: var(--ui-raised-2); }
+.today-input:focus { background: var(--ui-raised-2); box-shadow: inset 0 0 0 1px var(--ui-hair-strong); }
+
+/* Grade de aulas: fechada é só uma linha no pé do cartão */
+.lessons { border-top: 1px solid var(--ui-hair); margin: 4px -24px 0; padding: 4px 16px 0; }
+.lessons-toggle {
+    display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 8px;
+    border: none; border-radius: 8px; background: none; cursor: pointer;
+    color: var(--color-text-muted); font: 400 13px/1 var(--font-sans);
+}
+.lessons-toggle:hover { color: var(--color-text); }
+.lessons-toggle .ui-icon { width: 14px; height: 14px; }
+.lessons-chevron { margin-left: auto; transition: transform var(--ui-menu) var(--ui-ease); }
+.lessons-toggle[aria-expanded="true"] .lessons-chevron { transform: rotate(180deg); }
+.lessons-body { display: flex; flex-direction: column; gap: 8px; padding: 4px 8px 16px; }
+.lessons-body[hidden] { display: none; }
+
+/* ============ SUA SEMANA ============ */
+.hub-week { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.week-head { display: flex; align-items: baseline; gap: 12px; }
+.week-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; }
+.week-label { font: 400 13px/20px var(--font-sans); color: var(--color-text-secondary); }
+.week-value { margin: 0; font: 500 15px/20px 'Space Grotesk', var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-text); }
+.week-of { font: 400 13px/20px var(--font-sans); color: var(--color-text-muted); }
+#today-focus { color: var(--color-accent); }
+.week-focus-today { display: flex; flex-direction: column; gap: 8px; border-radius: 8px; }
+.week-track { height: 4px; border-radius: 2px; background: var(--ui-hair); overflow: hidden; }
+.week-fill {
+    height: 100%; border-radius: 2px; background: var(--color-accent);
+    transform: scaleX(var(--progress, 0)); transform-origin: left;
+    transition: transform 700ms var(--ui-ease);
+}
+.week-stats { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+#week-overdue.is-late { color: var(--color-accent); }
+.week-overdue-list { margin-top: -12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.week-overdue-list:empty { display: none; }
+.week-tags[hidden] { display: none; }
+.week-tags { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--ui-hair); }
+.week-tag-list { display: flex; flex-direction: column; gap: 8px; }
+.week-tag-list:empty { display: none; }
+.week-tag {
     display: grid;
-    place-items: center;
-    background: var(--ui-raised-2);
-    color: var(--color-text-secondary);
+    grid-template-columns: minmax(0, 1fr) 72px 44px;
+    align-items: center;
+    gap: 10px;
+    font: 400 13px/20px var(--font-sans);
 }
-.act-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.act-name { font: 400 14px/20px var(--font-sans); color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.act-row.is-done .act-name { color: var(--color-text-secondary); }
-.act-track { height: 4px; border-radius: 2px; background: var(--ui-hair); overflow: hidden; }
-.act-fill {
-    height: 100%;
-    border-radius: 2px;
-    background: var(--color-text-secondary);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 500ms var(--ui-ease);
-}
-.act-row.is-done .act-fill { transform: scaleX(1); }
-.act-time { font: 400 13px/20px var(--font-mono-ui); color: var(--color-text-secondary); text-align: right; }
+.week-tag-name { color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.week-tag-name.is-none { color: var(--color-text-muted); }
+.week-tag-track { height: 4px; border-radius: 2px; background: var(--ui-raised-2); overflow: hidden; }
+/* Reveal with masks: a barra cresce da esquerda */
+.week-tag-fill { display: block; height: 100%; border-radius: 2px; background: var(--color-accent); animation: week-grow 600ms var(--ui-ease) both; }
+@keyframes week-grow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.week-tag-min { font: 400 12px/16px var(--font-mono-ui); color: var(--color-text-secondary); text-align: right; }
 
 /* ============ RESPONSIVO ============ */
 @media (max-width: 1180px) {
     .hub {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         grid-template-areas:
-            "center center"
-            "left right"
-            "activity activity"
-            "week week";
+            "hero hero"
+            "today today"
+            "left week";
     }
 }
 
 @media (max-width: 720px) {
     .hub {
         padding: 72px 16px 48px;
-        gap: 24px;
+        row-gap: 24px;
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "center" "right" "left" "activity" "week";
+        grid-template-areas: "hero" "today" "week" "left";
     }
     .dial-label, .dial-leader, .dial-hour { display: none; }
     .dial-time { font-size: 40px; }
     .dial-seconds { font-size: 14px; }
     .dial-date { font-size: 13px; }
     .dial-next { max-width: 240px; margin-top: 8px !important; font-size: 12px; line-height: 16px; text-align: left; }
-    .act-keys { display: none; }
-    .act-head, .stat, .chart, .act-list-wrap { padding-left: 16px; padding-right: 16px; }
-    .act-stats, .act-charts { grid-template-columns: minmax(0, 1fr); }
-    .stat + .stat, .chart + .chart { border-left: none; border-top: 1px solid var(--ui-hair); }
-    .bars, .bar-labels { gap: 8px; }
-    .heat-grid { max-width: none; }
+    .hub-today { padding: 20px 16px 8px; }
+    .lessons { margin: 4px -16px 0; padding: 4px 8px 0; }
+    .today-input { padding-left: 8px; }
 }
-
-/* ============ SEMANA ============ */
-/* Usa o visual da Atividade, numa linha própria da grade */
-.activity.week { grid-area: week; }
-.week-overdue-list { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#week-overdue.is-late { color: var(--color-accent); }
-.week-tags { display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; }
-.week-tag-list { display: flex; flex-direction: column; gap: 8px; }
-.week-tag {
-    display: grid;
-    grid-template-columns: minmax(64px, min(160px, 30%)) minmax(0, 1fr) 56px;
-    align-items: center;
-    gap: 12px;
-    font: 400 13px/20px var(--font-sans);
-}
-.week-tag-name { color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.week-tag-name.is-none { color: var(--color-text-muted); }
-.week-tag-track { height: 6px; border-radius: 3px; background: var(--ui-raised-2); overflow: hidden; }
-/* Reveal with masks: a barra cresce da esquerda */
-.week-tag-fill { display: block; height: 100%; border-radius: 3px; background: var(--color-accent); transform-origin: left; animation: week-grow 600ms var(--ui-ease) both; }
-@keyframes week-grow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.week-tag-min { font: 400 12px/16px var(--font-mono-ui); color: var(--color-text-secondary); text-align: right; }
 
 @media (prefers-reduced-motion: reduce) {
-    .hub-col, .activity, .dial-elapsed.is-first, .focus-setup, .focus-controls, .week-tag-fill { animation: none; }
-}
-@media (max-width: 720px) {
-    .week-tags { padding-left: 16px; padding-right: 16px; }
+    .hub-hero, .hub-col--left, .hub-today, .hub-week, .dial-elapsed.is-first, .focus-setup, .focus-controls, .week-tag-fill { animation: none; }
 }

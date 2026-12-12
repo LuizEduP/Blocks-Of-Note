@@ -28,35 +28,45 @@ async function seed(page, url, lessons) {
 }
 
 test.describe('Grade de aulas', () => {
-    test('Hub: a aula de agora em destaque, a próxima, outro dia da semana e a faixa no relógio', async ({ page }) => {
+    test('Hub: as aulas entram em Hoje com as tarefas, a de agora em destaque, e a faixa no relógio', async ({ page }) => {
         await seed(page, '/hub/', [
             lesson('a', 'Física', 1, '10:00', '11:40', 'Sala 3', 'física'),
             lesson('b', 'Química', 1, '13:30', '15:10'),
             lesson('c', 'Cálculo', 3, '08:00', '09:40'),
         ]);
+        await page.evaluate(() => localStorage.setItem('my_3d_tasks', JSON.stringify([
+            { id: 't1', title: 'Lista 4', date: '2026-12-07', time: '11:00', location: '', description: '', urgency: 'medium', done: false, createdAt: '', updatedAt: '' },
+        ])));
+        await page.reload();
 
-        await expect(page.locator('#lessons-now')).toContainText('Agora: Física, até 11:40 · Sala 3');
-        const items = page.locator('#lessons-list .exam-item');
-        await expect(items).toHaveCount(2);
+        const items = page.locator('#today-list .today-item');
+        await expect(items.locator('.today-name')).toHaveText(['Física', 'Lista 4', 'Química']);
         await expect(items.first()).toHaveClass(/is-now/);
-        await expect(items.first()).toContainText('#física');
-        await expect(page.locator('#lessons-days [data-day="1"]')).toHaveAttribute('aria-pressed', 'true');
+        await expect(items.first()).toContainText('agora');
+        await expect(items.first().locator('.today-meta')).toHaveText('até 11:40 · Sala 3');
 
         // A faixa da aula no anel do relógio, a de agora em âmbar
         await expect(page.locator('#dial-svg .dial-lesson')).toHaveCount(2);
         await expect(page.locator('#dial-svg .dial-lesson.is-now')).toHaveCount(1);
 
+        // A grade fica fechada; abre no próprio cartão com o dia de hoje
+        await expect(page.locator('#lessons-body')).toBeHidden();
+        await page.click('#lessons-toggle');
+        await expect(page.locator('#lessons-body')).toBeVisible();
+        await expect(page.locator('#lessons-days [data-day="1"]')).toHaveAttribute('aria-pressed', 'true');
+        const grade = page.locator('#lessons-list .exam-item');
+        await expect(grade).toHaveCount(2);
         await page.locator('#lessons-days [data-day="3"]').click();
-        await expect(items).toHaveCount(1);
-        await expect(items.first()).toContainText('Cálculo');
-        await expect(items.first()).not.toHaveClass(/is-now/);
-
+        await expect(grade).toHaveCount(1);
+        await expect(grade.first()).toContainText('Cálculo');
         await page.locator('#lessons-days [data-day="5"]').click();
         await expect(page.locator('#lessons-empty')).toHaveText('Sem aula na sexta');
     });
 
     test('Hub: pôr a mesma aula em dois dias, com erro antes; tirar de um dia', async ({ page }) => {
-        await seed(page, '/hub/', []);
+        await seed(page, '/hub/#aulas', []);
+        // Chegar com #aulas (Ctrl+K "Grade de aulas") já abre a grade
+        await expect(page.locator('#lessons-body')).toBeVisible();
         await expect(page.locator('#lessons-empty')).toContainText('Ponha suas aulas');
 
         await page.click('#lesson-add-btn');
@@ -75,7 +85,8 @@ test.describe('Grade de aulas', () => {
         await page.locator('#lesson-form button[type="submit"]').click();
         await expect(page.locator('#lesson-form')).toBeHidden();
         await expect(page.locator('#lessons-list .exam-item')).toContainText(['História']);
-        await expect(page.locator('#lessons-now')).toContainText('Próxima: História às 11:00, em 30 min');
+        // E aparece em Hoje
+        await expect(page.locator('#today-list .today-item.is-lesson')).toContainText('História');
 
         const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
         expect(stored.map(l => l.weekday)).toEqual([1, 4]);
@@ -84,6 +95,7 @@ test.describe('Grade de aulas', () => {
         page.once('dialog', dialog => dialog.accept());
         await page.locator('#lessons-list .exam-delete').first().click({ force: true });
         await expect(page.locator('#lessons-list .exam-item')).toHaveCount(0);
+        await expect(page.locator('#today-list .today-item.is-lesson')).toHaveCount(0);
         await page.locator('#lessons-days [data-day="4"]').click();
         await expect(page.locator('#lessons-list .exam-item')).toHaveCount(1);
     });
