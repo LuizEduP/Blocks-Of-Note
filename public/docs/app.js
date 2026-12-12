@@ -35,6 +35,7 @@ const DocsApp = (() => {
         markdown: '',     // texto atual do editor
         dirty: false,     // há edição ainda não guardada
         saveTimer: null,
+        editSession: null, // marca desta abertura: as gravações dela viram uma versão só no histórico
         opening: 0,       // muda a cada abertura: editor que chegar atrasado é ignorado
         links: null,      // área "Vínculos" (shared/link-panel.js)
         focusText: false, // Enter no título antes de o editor carregar: vai para o texto ao carregar
@@ -112,6 +113,7 @@ const DocsApp = (() => {
             return false;
         }
         state.dirty = false;
+        VersionHistory.record({ kind: 'doc', id: state.id }, result.value, state.editSession);
         setSaved(`Salvo às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`);
         renderList();
         return true;
@@ -161,6 +163,9 @@ const DocsApp = (() => {
         state.dirty = false;
         state.focusText = false;
         const token = ++state.opening;
+        // Como o documento estava ao abrir; o que for escrito agora vira outra versão
+        state.editSession = VersionHistory.newSession();
+        VersionHistory.record({ kind: 'doc', id }, { title: doc.title, content: doc.content });
 
         history.replaceState(null, '', `?doc=${encodeURIComponent(id)}`);
         el.title.value = doc.title;
@@ -202,6 +207,19 @@ const DocsApp = (() => {
         const doc = DocsStorage.createDoc();
         DocsStorage.updateDoc(doc.id, { title, content });
         open(doc.id);
+    }
+
+    /** Volta o documento para uma versão do histórico: grava e abre de novo no editor */
+    function restoreVersion({ title, content }) {
+        const id = state.id;
+        if (!DocsStorage.updateDoc(id, { title, content })) {
+            Toast.show('Não deu para restaurar', { type: 'error', duration: 3000 });
+            return;
+        }
+        state.dirty = false;
+        DocEditor.destroy();
+        state.id = null;
+        open(id);
     }
 
     function backToList() {
@@ -253,6 +271,10 @@ const DocsApp = (() => {
         });
         el.back.addEventListener('click', backToList);
         el.remove.addEventListener('click', removeCurrent);
+        document.getElementById('doc-history').addEventListener('click', () => {
+            save();
+            HistoryView.open({ kind: 'doc', id: state.id }, restoreVersion);
+        });
         el.tocList.addEventListener('click', (e) => {
             const btn = e.target.closest('button[data-index]');
             if (btn) goToHeading(Number(btn.dataset.index));

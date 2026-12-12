@@ -402,6 +402,8 @@ const DocEditor = (() => {
         editor = new core.Editor({
             element: el.host,
             extensions: [
+                // O StarterKit já traz o TrailingNode: sempre um parágrafo no fim, para o documento
+                // que termina num bloco (mapa, quadro) não prender o cursor nele.
                 // Sublinhado não existe no Markdown: fica de fora para o texto voltar igual
                 starter.default.configure({ underline: false, link: { openOnClick: false, autolink: true, isAllowedUri: (url) => SAFE_HREF.test(url) } }),
                 md.Markdown,
@@ -410,8 +412,6 @@ const DocEditor = (() => {
                 table.TableKit.configure({ table: { resizable: false } }),
                 WorkspaceNode,
                 MapNode,
-                // Sempre um parágrafo no fim: o documento que termina num bloco (mapa, quadro) não prende o cursor nele
-                extensions.TrailingNode,
                 extensions.Placeholder.configure({ placeholder: 'Escreva, ou digite / para inserir um bloco' }),
             ],
             content: markdown,

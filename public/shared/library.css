@@ -5,6 +5,8 @@
 
 /* --- Janela (dialog nativo) --- */
 .lib-dialog {
+    /* O reset do base.css zera a margem; o <dialog> precisa dela em auto para ficar no centro */
+    margin: auto;
     width: min(560px, calc(100vw - 32px));
     max-height: min(640px, 82vh);
     padding: 0;
@@ -152,3 +154,26 @@
 .tpl-delete { display: grid; place-items: center; width: 32px; height: 32px; border: none; border-radius: 8px; background: none; cursor: pointer; color: var(--color-text-muted); }
 .tpl-delete:hover { background: var(--ui-raised-2); color: var(--color-text); }
 .tpl-tip { margin: 6px 8px 4px; padding-top: 8px; border-top: 1px solid var(--ui-hair); font: 400 12px/16px var(--font-sans); color: var(--color-text-muted); }
+
+/* --- Histórico (shared/history-view.js) --- */
+.history-dialog { width: min(880px, calc(100vw - 32px)); max-height: min(720px, 86vh); }
+.history-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 0; flex: 1; }
+.history-body[hidden] { display: none; }
+.history-list { list-style: none; margin: 0; padding: 8px; overflow-y: auto; border-right: 1px solid var(--ui-hair); }
+.history-item {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%;
+    padding: 8px 10px; border: none; border-radius: 8px; background: none; cursor: pointer; text-align: left;
+}
+.history-item:hover { background: var(--ui-raised-2); }
+.history-item.is-picked { background: var(--ui-raised-2); box-shadow: inset 2px 0 0 var(--color-accent); }
+.history-when { font: 500 13px/20px var(--font-sans); color: var(--color-text); }
+.history-meta { font: 400 12px/16px var(--font-sans); color: var(--color-text-muted); }
+.history-dialog .history-preview { padding: 16px 24px; border-top: none; overflow-y: auto; outline: none; }
+.history-preview h1 { margin-top: 0; }
+@media (max-width: 640px) {
+    .history-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+    .history-list { display: flex; gap: 4px; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--ui-hair); }
+    .history-list li { flex: none; }
+}
+.history-preview.doc-prose { min-height: 0; }
+.history-dialog [data-history="restore"][hidden] { display: none; }

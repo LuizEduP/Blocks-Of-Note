@@ -198,3 +198,9 @@ describe('Markdown.readingStats e readingLabel', () => {
         expect(Markdown.readingLabel('uma')).toBe('1 palavra · 1 min de leitura');
     });
 });
+
+describe('Markdown.plainText com caixa de destaque', () => {
+    it('tira o [!tipo] da prévia', () => {
+        expect(Markdown.plainText('> [!dica] Leve um casaco')).toBe('Leve um casaco');
+    });
+});

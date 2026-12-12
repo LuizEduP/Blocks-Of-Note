@@ -240,6 +240,11 @@ Commentarium/
 
 ## 📋 Changelog
 
+### 12/12/2026 — Histórico de versões
+- O botão de relógio na nota e no documento abre o **Histórico**: como o texto estava ao abrir e como ficou a cada vez que você editou
+- Escolha uma versão para ver formatada e **Restaurar**; a versão de agora continua no histórico, então dá para voltar atrás
+- Fica neste aparelho (IndexedDB), até 30 versões por nota ou documento
+
 ### 12/12/2026 — Leitura: caixas de destaque, prévia do link, palavras e sumário
 - Caixas de destaque nas notas: `> [!nota]`, `> [!dica]`, `> [!atenção]` e `> [!importante]` viram uma caixa colorida com título no modo leitura
 - Passar o mouse num `[[link]]` mostra o começo da nota, sem precisar abrir

@@ -122,6 +122,7 @@
                         PDF
                     </button>
                     <input type="file" id="pdf-file" accept="application/pdf,.pdf" hidden>
+                    <button id="btn-history" class="ui-btn ui-btn--ghost ui-btn--sm ui-icon-btn" type="button" aria-label="Histórico de versões desta nota" title="Histórico"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></button>
                     <!-- Alterna escrever (Markdown) e ler (renderizado); o ícone troca com desfoque -->
                     <button id="btn-mode" class="ui-btn ui-btn--sm note-mode" aria-pressed="false" title="Alternar leitura e escrita (Ctrl E)">
                         <span class="ui-swap">
@@ -272,6 +273,8 @@
     <script src="../shared/templates.js"></script>
     <script src="../shared/template-menu.js"></script>
     <script src="../shared/md-files.js"></script>
+    <script src="../shared/history.js"></script>
+    <script src="../shared/history-view.js"></script>
     <script src="../shared/tasks-storage-supabase.js"></script>
     <script src="../shared/markdown.js"></script>
     <script src="../shared/note-tasks.js"></script>

@@ -32,6 +32,7 @@ const NotesApp = (() => {
         saved: { title: '', content: '' },   // o que já está gravado
         linkTitle: '',           // título para o qual os [[links]] das outras notas apontam
         saveTimer: null,
+        editSession: null,       // marca desta abertura: as gravações dela viram uma versão só no histórico
         suggest: null,           // { kind: 'link'|'tag', items, index, start, query } enquanto a lista de [[ ou # está aberta
         tag: null,               // tag escolhida para filtrar a grade (minúsculas, sem #)
         tagBarKey: '',           // tags e contagens desenhadas na barra, para não redesenhar à toa
@@ -275,6 +276,7 @@ const NotesApp = (() => {
 
         updateNote(state.currentNoteId, { title, content });
         state.saved = { title, content };
+        VersionHistory.record({ kind: 'note', id: state.currentNoteId }, { title, content }, state.editSession);
         const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         setSaveStatus('saved', `Salvo às ${time}`);
         Utils.pulse(elements.saveStatus);
@@ -708,6 +710,9 @@ const NotesApp = (() => {
         elements.dateDisplay.textContent = new Date(note?.createdAt || id).toLocaleDateString('pt-BR');
         state.opened = currentFields();
         state.saved = currentFields();
+        // Como a nota estava ao abrir; o que for escrito agora vira outra versão
+        state.editSession = VersionHistory.newSession();
+        VersionHistory.record({ kind: 'note', id }, state.opened);
         state.linkTitle = elements.titleInput.value.trim();
         updateCharCount();
         updateUndo();
@@ -812,6 +817,18 @@ const NotesApp = (() => {
         Utils.pulse(btn);
         btn.focus();
         Toast.show(`Modelo "${result.template.name}" salvo. Está na setinha ao lado de Nova nota`, { type: 'success', duration: 3000 });
+    }
+
+    /** Volta a nota para uma versão do histórico; a de agora continua no histórico */
+    function restoreVersion({ title, content }) {
+        elements.titleInput.value = title;
+        elements.noteText.value = content;
+        state.editSession = VersionHistory.newSession();
+        flushSave();
+        updateCharCount();
+        updateUndo();
+        setMode(state.mode);
+        Utils.pulse(elements.noteText.hidden ? elements.noteView : elements.noteText);
     }
 
     function createAndRender() {
@@ -942,6 +959,10 @@ const NotesApp = (() => {
     function bindEvents() {
         elements.btnCreate.addEventListener('click', handleCreate);
         TemplateMenu.attach(document.getElementById('btn-templates'), createFromTemplate);
+        document.getElementById('btn-history').addEventListener('click', () => {
+            flushSave();
+            HistoryView.open({ kind: 'note', id: state.currentNoteId }, restoreVersion);
+        });
         document.getElementById('btn-save-template').addEventListener('click', startSaveTemplate);
         document.getElementById('save-template').addEventListener('submit', saveTemplate);
         document.getElementById('save-template-name').addEventListener('keydown', (e) => {
