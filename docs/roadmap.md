@@ -1,6 +1,6 @@
 # Roadmap — Commentarium
 
-> **Atualizado em:** 06/12/2026
+> **Atualizado em:** 12/12/2026
 > **Propósito:** O que já foi feito e o que falta, em ordem de prioridade.
 > **Documentos relacionados:** [`arquitetura.md`](arquitetura.md), [`visão.md`](visão.md), [`banco-de-dados.md`](banco-de-dados.md)
 
@@ -40,6 +40,7 @@
 | 06/12/2026 | Documentos (`/docs/`), fase 1: aba própria com o texto já formatado ao digitar (TipTap), menu "/", barra ao selecionar, checklist, tabela e código; salva sozinho em Markdown e sincroniza na tabela `documents` |
 | 06/12/2026 | Bloco de workspace nos Documentos: "Novo workspace" e "Trazer workspace" no menu "/", miniatura do quadro e "Abrir" expandindo o próprio bloco com o Workspace de verdade (`/workspace/?sala=CÓDIGO&embed=1`). Salas salvas em `data/rooms/` (`workspace-rooms.js`), com `POST /api/rooms` e `GET /api/rooms/:código` |
 | 06/12/2026 | Hub: clicar num dia do calendário abre o dia (provas, tarefas, "+ tarefa neste dia"); dias de prova marcados no calendário |
+| 12/12/2026 | Grade de aulas (`shared/timetable.js`, `hub/lessons.js`): aula de agora e próxima no Hub, aulas por dia da semana, faixas no anel do relógio e as aulas na Semana das Tarefas; tabela `timetable` |
 
 ---
 
@@ -49,7 +50,7 @@
 Feito: links `[[Nota]]` com backlinks, salvar sozinho, busca com Ctrl+K, tags, timer de foco e revisão espaçada. Falta: **exportar e importar `.md`** (hoje o botão Exportar gera um JSON) e **PWA offline**.
 
 ### 1. Rodar o `supabase/migration.sql` no Supabase
-O script foi consertado (ver [`banco-de-dados.md`](banco-de-dados.md), seção 2) e ganhou as tabelas `exams` e `documents`, mas ainda precisa rodar no SQL Editor, junto com a publicação do site.
+O script foi consertado (ver [`banco-de-dados.md`](banco-de-dados.md), seção 2) e ganhou as tabelas `exams`, `documents` e `timetable`, mas ainda precisa rodar no SQL Editor, junto com a publicação do site.
 
 ### 2. Cores de sucesso e erro trocadas
 Em `theme.js`, `success` usa a cor terciária e `error` usa a secundária. No tema padrão isso deixa o sucesso **coral** e o erro **menta**, o contrário do que o README descreve.

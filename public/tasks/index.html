@@ -168,6 +168,7 @@
     <script src="../shared/markdown.js"></script>
     <script src="../shared/note-tasks.js"></script>
     <script src="../shared/exams.js"></script>
+    <script src="../shared/timetable.js"></script>
     <script src="../shared/agenda.js"></script>
     <script src="../shared/ics.js"></script>
     <script src="../shared/chat-storage-supabase.js"></script>
@@ -183,6 +184,7 @@
             Auth.renderButton('auth-google');
             if (typeof TasksStorage?.init === 'function') TasksStorage.init();
             Exams.init();
+            Timetable.init();
             ProfilesSync.syncMyProfile();
         });
     </script>

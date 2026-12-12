@@ -62,7 +62,20 @@ describe('Agenda: semana', () => {
         const [mon, tue] = Agenda.byDay(tasks, exams, ['2026-12-07', '2026-12-08']);
         expect(mon.tasks.map(t => t.id)).toEqual(['b', 'c', 'a']);
         expect(mon.exams).toEqual([]);
-        expect(tue).toMatchObject({ date: '2026-12-08', exams: [{ id: 'p' }] });
+        expect(tue).toMatchObject({ date: '2026-12-08', exams: [{ id: 'p' }], lessons: [] });
+    });
+
+    it('byDay põe as aulas da grade pelo dia da semana, pela hora', () => {
+        const lessons = [
+            { id: 'q', weekday: 1, start: '13:30' },
+            { id: 'f', weekday: 1, start: '10:00' },
+            { id: 't', weekday: 2, start: '08:00' },
+        ];
+        // 7/12/2026 é segunda e 14/12 também
+        const [mon, tue, nextMon] = Agenda.byDay([], [], ['2026-12-07', '2026-12-08', '2026-12-14'], lessons);
+        expect(mon.lessons.map(l => l.id)).toEqual(['f', 'q']);
+        expect(tue.lessons.map(l => l.id)).toEqual(['t']);
+        expect(nextMon.lessons).toHaveLength(2);
     });
 
     it('overdue: só pendentes com data antes de hoje, a mais antiga primeiro', () => {

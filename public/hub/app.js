@@ -203,6 +203,7 @@ class Dashboard {
         this._nextTask = next;
 
         let svg = `<ellipse class="dial-ring" cx="${DIAL.cx}" cy="${DIAL.cy}" rx="${DIAL.rx}" ry="${DIAL.ry}" transform="rotate(${DIAL.tiltDeg} ${DIAL.cx} ${DIAL.cy})"/>`;
+        svg += this._dialLessons(now);
         svg += this._dialElapsedPath(nowFrac);
         svg += this._dialFocusArc(now);
         svg += this._dialTicks();
@@ -232,6 +233,17 @@ class Dashboard {
     _dialElapsedPath(nowFrac) {
         const first = this._dialDrawn ? '' : ' is-first';
         return `<path class="dial-elapsed${first}" d="${this._arcD(0, nowFrac)}" pathLength="1"/>`;
+    }
+
+    /** As aulas de hoje como faixas no anel; a de agora em âmbar */
+    _dialLessons(now) {
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        return Timetable.onWeekday(Timetable.getLessons(), now.getDay()).map(lesson => {
+            const from = Timetable.minutes(lesson.start);
+            const to = Timetable.minutes(lesson.end);
+            const cls = from <= nowMin && nowMin < to ? 'dial-lesson is-now' : 'dial-lesson';
+            return `<path class="${cls}" d="${this._arcD(from / 1440, to / 1440)}"><title>${lesson.start}–${lesson.end} ${this._esc(lesson.subject)}</title></path>`;
+        }).join('');
     }
 
     /** O foco no anel: o que já passou em âmbar cheio, o que falta mais fraco */
@@ -543,6 +555,7 @@ class Dashboard {
             Utils.pulse(button && button.closest('.exam-item'));
         });
         window.addEventListener('exams-changed', () => { this._renderExams(); this._renderCalendar(); });
+        window.addEventListener('timetable-changed', () => this._renderDial());
     }
 
     /* ============ SEMANA ============ */

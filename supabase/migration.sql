@@ -339,6 +339,31 @@ CREATE POLICY "Users can manage their own exams"
 
 CREATE INDEX IF NOT EXISTS idx_exams_user_date ON exams(user_id, date);
 
+-- Grade de aulas: uma linha por aula em cada dia da semana (0 = domingo).
+-- A tag liga a aula às notas, tarefas e provas da matéria. O id vem do aparelho.
+CREATE TABLE IF NOT EXISTS timetable (
+    id TEXT PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    subject TEXT NOT NULL CHECK (char_length(subject) BETWEEN 1 AND 60),
+    tag TEXT NOT NULL DEFAULT '' CHECK (char_length(tag) <= 40),
+    weekday SMALLINT NOT NULL CHECK (weekday BETWEEN 0 AND 6),
+    start_time TEXT NOT NULL CHECK (start_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+    end_time TEXT NOT NULL CHECK (end_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND end_time > start_time),
+    place TEXT NOT NULL DEFAULT '' CHECK (char_length(place) <= 60),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE timetable ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can manage their own timetable" ON timetable;
+CREATE POLICY "Users can manage their own timetable"
+    ON timetable FOR ALL
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+CREATE INDEX IF NOT EXISTS idx_timetable_user_weekday ON timetable(user_id, weekday);
+
 -- Documentos (página /docs/): texto em Markdown, separado das notas.
 -- O id vem do aparelho; o limite do texto acompanha o do front (shared/documents.js).
 CREATE TABLE IF NOT EXISTS documents (

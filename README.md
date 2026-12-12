@@ -40,6 +40,7 @@ A paleta é aplicada consistentemente em **todas** as páginas via CSS custom pr
 - **Painel de Atividade** completo: cartões de métricas (Média Diária, Total do Dia, Tendência vs dia anterior), gráfico de barras semanal (7 dias com destaque no dia atual), heatmap mensal (grid de intensidade), lista de atividades com ícones e barras de progresso
 - Navegação entre dias com setas e atalhos de teclado (← →)
 - Contador de progresso geral (X/Y tarefas concluídas)
+- **Grade de aulas**: a aula de agora e a próxima, as aulas de cada dia da semana e as faixas das aulas no anel do relógio
 
 ### 📝 Notas
 - CRUD completo com editor modal
@@ -239,6 +240,14 @@ Commentarium/
 ---
 
 ## 📋 Changelog
+
+### 12/12/2026 — Grade de aulas
+- Grade de aulas no Hub: "Pôr uma aula na grade" pede a matéria, a `#tag`, os dias, o início, o fim e o local. A mesma aula entra em vários dias de uma vez
+- O Hub mostra "Agora: Física, até 11:40 · Sala 3" ou a próxima aula do dia, e as aulas de cada dia da semana (hoje primeiro, a de agora em destaque e as que passaram mais apagadas)
+- As aulas de hoje aparecem como faixas no anel do relógio; a de agora fica em âmbar
+- A Semana das Tarefas mostra as aulas de cada dia numa linha acima das tarefas
+- "Grade de aulas" no Ctrl+K leva direto para as aulas no Hub
+- As aulas sincronizam com o login (tabela `timetable` no `supabase/migration.sql`)
 
 ### 06/12/2026 — Estudo e agenda
 - Captura rápida no Ctrl+K: `> texto` cria uma tarefa para hoje e `+ texto` cria uma nota, sem sair da página

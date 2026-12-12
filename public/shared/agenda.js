@@ -1,7 +1,7 @@
 /* ============================================
    agenda.js — Datas da agenda (Tarefas e Hub)
    Confere os campos de uma tarefa editada, monta a semana e separa
-   tarefas e provas por dia. Funções puras, testadas em tests/agenda.test.js
+   tarefas, provas e aulas por dia. Funções puras, testadas em tests/agenda.test.js
    ============================================ */
 
 const Agenda = (() => {
@@ -100,14 +100,15 @@ const Agenda = (() => {
     }
 
     /**
-     * O que cai em cada dia.
-     * @returns {Array<{ date: string, tasks: Array, exams: Array }>} na ordem de `days`
+     * O que cai em cada dia. As aulas (grade, shared/timetable.js) valem pelo dia da semana.
+     * @returns {Array<{ date: string, tasks: Array, exams: Array, lessons: Array }>} na ordem de `days`
      */
-    function byDay(tasks, exams, days) {
+    function byDay(tasks, exams, days, lessons = []) {
         return days.map(date => ({
             date,
             tasks: tasks.filter(t => t.date === date).sort(byTime),
             exams: exams.filter(e => e.date === date),
+            lessons: lessons.filter(l => l.weekday === parseKey(date).getDay()).sort((a, b) => a.start.localeCompare(b.start)),
         }));
     }
 

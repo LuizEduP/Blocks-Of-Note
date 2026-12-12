@@ -112,6 +112,8 @@ test.describe('Tarefas — semana', () => {
     });
 
     test('arrastar a tarefa atrasada para um dia remarca', async ({ page }) => {
+        // A semana toda na tela: no sábado o dia de hoje é o último, e rolar até ele tiraria a atrasada de vista
+        await page.setViewportSize({ width: 1280, height: 1600 });
         await seed(page, [task('late', 'Resumo atrasado', daysFromToday(-9))]);
         await page.goto('/tasks/?semana=1');
 

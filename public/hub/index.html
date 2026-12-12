@@ -39,6 +39,7 @@
     <script defer src="../shared/markdown.js"></script>
     <script defer src="../shared/note-tasks.js"></script>
     <script defer src="../shared/exams.js"></script>
+    <script defer src="../shared/timetable.js"></script>
     <script defer src="../shared/agenda.js"></script>
     <script defer src="../shared/review.js"></script>
     <script defer src="../shared/week-report.js"></script>
@@ -96,6 +97,39 @@
                 <h2 id="upcoming-title" class="hub-label">Próximas tarefas</h2>
                 <div id="upcoming-list" class="upcoming" role="list"></div>
                 <p id="upcoming-empty" class="hub-empty" hidden>Nenhuma tarefa pendente</p>
+            </section>
+
+            <!-- Aulas: a de agora, a próxima e a grade de cada dia da semana -->
+            <section class="hub-section lessons" id="aulas" aria-labelledby="lessons-title">
+                <h2 id="lessons-title" class="hub-label">Aulas</h2>
+                <p id="lessons-now" class="lessons-now" aria-live="polite"></p>
+                <div id="lessons-days" class="lessons-days" role="group" aria-label="Dia da semana da grade"></div>
+                <div id="lessons-list" class="exams-list" role="list"></div>
+                <p id="lessons-empty" class="hub-empty" hidden></p>
+                <!-- Expand the same element: o botão vira o formulário -->
+                <div id="lesson-add" class="exam-add">
+                    <button id="lesson-add-btn" class="exam-add-btn" type="button" aria-expanded="false" aria-controls="lesson-form">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        Pôr uma aula na grade
+                    </button>
+                    <form id="lesson-form" class="exam-form" hidden novalidate>
+                        <div class="exam-form-row">
+                            <input id="lesson-subject" class="exam-input" type="text" maxlength="60" placeholder="Física" aria-label="Matéria" autocomplete="off">
+                            <input id="lesson-tag" class="exam-input" type="text" maxlength="40" placeholder="#física" list="lesson-tags" aria-label="Tag da matéria nas notas e tarefas" autocomplete="off">
+                            <datalist id="lesson-tags"></datalist>
+                        </div>
+                        <div id="lesson-form-days" class="lessons-days lessons-days--pick" role="group" aria-label="Dias da aula"></div>
+                        <div class="exam-form-row">
+                            <input id="lesson-start" class="exam-input" type="time" aria-label="Começa às">
+                            <input id="lesson-end" class="exam-input" type="time" aria-label="Termina às">
+                        </div>
+                        <input id="lesson-place" class="exam-input" type="text" maxlength="60" placeholder="Local (opcional), ex.: sala 3" aria-label="Local" autocomplete="off">
+                        <div class="exam-form-actions">
+                            <button type="button" id="lesson-cancel" class="ui-btn ui-btn--sm ui-btn--ghost">Cancelar</button>
+                            <button type="submit" class="ui-btn ui-btn--sm ui-btn--primary">Salvar</button>
+                        </div>
+                    </form>
+                </div>
             </section>
 
             <!-- Provas: na semana da prova, os cartões e as tarefas com a #tag vêm primeiro -->
@@ -379,6 +413,7 @@
 
     <script src="app.js"></script>
     <script src="focus-room.js"></script>
+    <script src="lessons.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('navbar').classList.add('visible');
@@ -388,6 +423,7 @@
             if (typeof NotesStorage?.init === 'function') NotesStorage.init();
             if (typeof TasksStorage?.init === 'function') TasksStorage.init();
             Exams.init();
+            Timetable.init();
             ProfilesSync.syncMyProfile();
         });
     </script>
